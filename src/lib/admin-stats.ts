@@ -1,6 +1,9 @@
 import "server-only";
 import { prisma } from "./db";
 
+/** yyyy-mm-dd in the server's own timezone (toISOString would shift IST dates back a day). */
+const dayKey = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
 export async function getAdminStats() {
   const now = new Date();
   const d30 = new Date(now.getTime() - 30 * 86400000);
@@ -25,11 +28,11 @@ export async function getAdminStats() {
   const days: { day: string; signups: number; downloads: number }[] = [];
   for (let i = 0; i < 14; i++) {
     const d = new Date(d14.getTime() + i * 86400000);
-    const key = d.toISOString().slice(0, 10);
+    const key = dayKey(d);
     days.push({
       day: key,
-      signups: recentUsers.filter((u) => u.createdAt.toISOString().slice(0, 10) === key).length,
-      downloads: recentDownloads.filter((u) => u.createdAt.toISOString().slice(0, 10) === key).length,
+      signups: recentUsers.filter((u) => dayKey(u.createdAt) === key).length,
+      downloads: recentDownloads.filter((u) => dayKey(u.createdAt) === key).length,
     });
   }
   return {

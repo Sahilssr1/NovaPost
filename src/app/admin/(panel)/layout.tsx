@@ -1,0 +1,35 @@
+import { requireAdmin } from "@/lib/auth";
+import { AdminNav, type AdminNavItem } from "@/components/admin/AdminNav";
+
+export const metadata = { title: { default: "Admin", template: "%s · Kalavix Admin" }, robots: { index: false } };
+
+/** Every /admin page except the full-screen template editor. */
+export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  const user = await requireAdmin();
+  const full = user.role === "ADMIN";
+  const items: AdminNavItem[] = [
+    { href: "/admin", label: "Overview", icon: "LayoutDashboard" },
+    { href: "/admin/templates", label: "Templates", icon: "LayoutTemplate", group: "Content" },
+    ...(full
+      ? [
+          { href: "/admin/catalog/categories", label: "Categories", icon: "Shapes", group: "Content" },
+          { href: "/admin/catalog/festivals", label: "Festivals", icon: "CalendarHeart", group: "Content" },
+          { href: "/admin/catalog/industries", label: "Industries", icon: "Store", group: "Content" },
+          { href: "/admin/catalog/languages", label: "Languages", icon: "Languages", group: "Content" },
+          { href: "/admin/catalog/licenses", label: "Licences", icon: "ScrollText", group: "Content" },
+          { href: "/admin/users", label: "Users", icon: "Users", group: "People & money" },
+          { href: "/admin/subscriptions", label: "Subscriptions", icon: "Crown", group: "People & money" },
+          { href: "/admin/catalog/plans", label: "Plans & pricing", icon: "IndianRupee", group: "People & money" },
+          { href: "/admin/settings", label: "Settings", icon: "Settings", group: "System" },
+        ]
+      : []),
+  ];
+  return (
+    <div className="min-h-dvh bg-paper">
+      <AdminNav items={items} user={{ name: user.name, email: user.email, role: user.role }} />
+      <main className="lg:pl-[248px]">
+        <div className="mx-auto max-w-[1280px] px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">{children}</div>
+      </main>
+    </div>
+  );
+}

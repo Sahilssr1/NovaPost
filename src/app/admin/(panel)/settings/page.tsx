@@ -1,0 +1,72 @@
+import { prisma } from "@/lib/db";
+import { requireFullAdmin } from "@/lib/auth";
+import { getFlags } from "@/lib/settings";
+import { aiConfigured } from "@/lib/ai";
+import { razorpayConfigured } from "@/lib/razorpay";
+import { providerStatus } from "@/lib/assets/providers";
+import { PageHead, Panel } from "@/components/admin/ui";
+import { FlagsForm } from "@/components/admin/FlagsForm";
+
+export const metadata = { title: "Settings" };
+const KEY_NAMES: Record<string, string> = { pixabay: "PIXABAY_API_KEY", unsplash: "UNSPLASH_ACCESS_KEY", pexels: "PEXELS_API_KEY" };
+export const dynamic = "force-dynamic";
+
+function Row({ name, ok, okText = "Connected", offText, where }: { name: string; ok: boolean; okText?: string; offText: string; where?: string }) {
+  return (
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${ok ? "bg-mint-soft text-[#0F6B4F]" : "bg-ink/5 text-muted"}`}>
+        <span className={`size-1.5 rounded-full ${ok ? "bg-[#12B76A]" : "bg-muted"}`} aria-hidden />
+        {ok ? okText : "Off"}
+      </span>
+      <span className="font-semibold">{name}</span>
+      {!ok && <span className="w-full text-xs text-muted sm:ml-auto sm:w-auto">{offText}{where && <> — set <code className="rounded bg-ink/5 px-1">{where}</code> in .env</>}</span>}
+    </li>
+  );
+}
+
+export default async function AdminSettingsPage() {
+  await requireFullAdmin();
+  const [flags, uploads, assets] = await Promise.all([getFlags(), prisma.upload.aggregate({ _sum: { size: true }, _count: true }), prisma.asset.count()]);
+  const providers = providerStatus();
+  const mb = ((uploads._sum.size ?? 0) / 1024 / 1024).toFixed(1);
+  return (
+    <>
+      <PageHead title="Settings" sub="Switch features on or off for everyone, and see which services are connected." />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Panel title="Features">
+          <FlagsForm initial={flags} aiReady={aiConfigured().text} />
+        </Panel>
+        <div className="space-y-4">
+          <Panel title="Connected services">
+            <ul className="divide-y divide-line text-sm">
+              <Row name="Razorpay payments" ok={razorpayConfigured()} offText="Paid plans can't be bought yet" where="RAZORPAY_KEY_ID / _SECRET" />
+              <Row name="Razorpay webhook" ok={!!process.env.RAZORPAY_WEBHOOK_SECRET} offText="Payments still work; webhook adds a safety check" where="RAZORPAY_WEBHOOK_SECRET" />
+              <Row name="AI (Claude)" ok={aiConfigured().text} offText="AI writer and AI poster are hidden" where="ANTHROPIC_API_KEY" />
+              <Row name="Background remover" ok={aiConfigured().backgroundRemoval} offText="Remove-background button is hidden" where="REMOVE_BG_API_KEY" />
+              {providers.map((p) => (
+                <Row key={p.id} name={`${p.name} photos`} ok={p.enabled} okText={p.needsKey ? "Connected" : "Free · no key"} offText="Not shown in the Photos tab" where={p.needsKey ? KEY_NAMES[p.id] ?? `${p.id.toUpperCase()}_API_KEY` : undefined} />
+              ))}
+            </ul>
+            <p className="mt-3 text-xs text-muted">Keys live in the server’s .env file. After changing it, restart the app (docker compose up -d app).</p>
+          </Panel>
+          <Panel title="Storage">
+            <dl className="grid grid-cols-3 gap-3 text-center">
+              <div className="rounded-xl bg-paper p-3">
+                <dt className="text-xs text-muted">User uploads</dt>
+                <dd className="font-display text-xl font-bold tabular-nums">{uploads._count}</dd>
+              </div>
+              <div className="rounded-xl bg-paper p-3">
+                <dt className="text-xs text-muted">Upload space</dt>
+                <dd className="font-display text-xl font-bold tabular-nums">{mb} MB</dd>
+              </div>
+              <div className="rounded-xl bg-paper p-3">
+                <dt className="text-xs text-muted">Stock assets</dt>
+                <dd className="font-display text-xl font-bold tabular-nums">{assets}</dd>
+              </div>
+            </dl>
+          </Panel>
+        </div>
+      </div>
+    </>
+  );
+}

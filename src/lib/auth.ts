@@ -46,4 +46,11 @@ export async function requireAdmin(): Promise<CurrentUser> {
   return user;
 }
 
+/** Admin-only pages (users, billing, catalogue, settings); editors go back to the admin overview. */
+export async function requireFullAdmin(): Promise<CurrentUser> {
+  const user = await requireAdmin();
+  if (user.role !== "ADMIN") redirect("/admin");
+  return user;
+}
+
 export const isStaff = (u: CurrentUser | null) => !!u && (u.role === "ADMIN" || u.role === "EDITOR");
