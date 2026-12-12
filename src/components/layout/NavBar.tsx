@@ -1,0 +1,123 @@
+"use client";
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { Menu, Search, X, LayoutDashboard, Shield, LogOut } from "lucide-react";
+import { Logo } from "./Logo";
+import { ButtonLink } from "@/components/ui/Button";
+import { LangToggle } from "./LangToggle";
+
+type Labels = Record<"templates" | "festivals" | "business" | "video" | "ai" | "pricing" | "login" | "signup" | "start" | "dashboard" | "admin" | "search", string>;
+
+export function NavBar({ user, locale, labels }: { user: { name: string; staff: boolean } | null; locale: "en" | "hi"; labels: Labels }) {
+  const [open, setOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [q, setQ] = useState("");
+  const pathname = usePathname();
+  const router = useRouter();
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 8);
+    on();
+    window.addEventListener("scroll", on, { passive: true });
+    return () => window.removeEventListener("scroll", on);
+  }, []);
+  useEffect(() => setOpen(false), [pathname]);
+
+  const links = [
+    { href: "/templates", label: labels.templates },
+    { href: "/festivals", label: labels.festivals },
+    { href: "/business", label: labels.business },
+    { href: "/templates?kind=VIDEO", label: labels.video },
+    { href: "/ai", label: labels.ai },
+    { href: "/pricing", label: labels.pricing },
+  ];
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    router.push(`/templates${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`);
+  };
+  const logout = async () => {
+    await fetch("/api/auth/logout", { method: "POST" });
+    router.push("/");
+    router.refresh();
+  };
+
+  return (
+    <header className={`sticky top-0 z-50 transition-all ${scrolled ? "border-b border-line/70 bg-paper/85 backdrop-blur-xl" : "bg-transparent"}`}>
+      <div className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-4 px-4 sm:px-6">
+        <Logo />
+        <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Main">
+          {links.map((l) => (
+            <Link key={l.href} href={l.href} className={`whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-semibold transition hover:bg-ink/5 ${pathname === l.href.split("?")[0] ? "text-brand" : "text-ink/80"}`}>
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <form onSubmit={submit} className="ml-auto hidden max-w-xs flex-1 lg:block xl:hidden 2xl:block" role="search">
+          <label className="relative block">
+            <span className="sr-only">Search templates</span>
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={labels.search} className="h-10 w-full rounded-full border border-line bg-white/80 pl-10 pr-4 text-sm outline-none transition focus:border-brand focus:ring-4 focus:ring-brand/10" />
+          </label>
+        </form>
+        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2 lg:ml-0 xl:ml-auto 2xl:ml-0">
+          <LangToggle locale={locale} />
+          {user ? (
+            <>
+              {user.staff && (
+                <Link href="/admin" className="hidden rounded-full p-2.5 text-ink/70 hover:bg-ink/5 sm:inline-flex" title={labels.admin} aria-label={labels.admin}>
+                  <Shield className="size-5" />
+                </Link>
+              )}
+              <span className="hidden sm:contents">
+                <ButtonLink href="/dashboard" variant="outline" size="sm" className="whitespace-nowrap">
+                  <LayoutDashboard className="size-4" /> {labels.dashboard}
+                </ButtonLink>
+              </span>
+              <button onClick={logout} className="hidden rounded-full p-2.5 text-ink/70 hover:bg-ink/5 sm:inline-flex" title="Log out" aria-label="Log out">
+                <LogOut className="size-5" />
+              </button>
+            </>
+          ) : (
+            <Link href="/login" className="hidden rounded-full px-3 py-2 text-[15px] font-semibold text-ink/80 hover:bg-ink/5 sm:inline-flex">
+              {labels.login}
+            </Link>
+          )}
+          <span className="hidden sm:contents">
+            <ButtonLink href={user ? "/create" : "/signup"} variant="coral" size="sm" className="whitespace-nowrap">
+              {labels.start}
+            </ButtonLink>
+          </span>
+          <button className="rounded-full p-2.5 hover:bg-ink/5 xl:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Menu">
+            {open ? <X className="size-6" /> : <Menu className="size-6" />}
+          </button>
+        </div>
+      </div>
+      {open && (
+        <div className="border-t border-line bg-paper px-4 pb-6 pt-3 xl:hidden">
+          <form onSubmit={submit} className="mb-3 lg:hidden xl:block" role="search">
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={labels.search} className="h-12 w-full rounded-2xl border border-line bg-white px-4 text-base outline-none focus:border-brand" />
+          </form>
+          <nav className="grid gap-1" aria-label="Mobile">
+            {links.map((l) => (
+              <Link key={l.href} href={l.href} className="rounded-xl px-3 py-3 text-lg font-semibold hover:bg-ink/5">
+                {l.label}
+              </Link>
+            ))}
+            {user ? (
+              <>
+                <Link href="/dashboard" className="rounded-xl px-3 py-3 text-lg font-semibold hover:bg-ink/5">{labels.dashboard}</Link>
+                {user.staff && <Link href="/admin" className="rounded-xl px-3 py-3 text-lg font-semibold hover:bg-ink/5">{labels.admin}</Link>}
+                <button onClick={logout} className="rounded-xl px-3 py-3 text-left text-lg font-semibold hover:bg-ink/5">Log out</button>
+              </>
+            ) : (
+              <Link href="/login" className="rounded-xl px-3 py-3 text-lg font-semibold hover:bg-ink/5">{labels.login}</Link>
+            )}
+          </nav>
+          <ButtonLink href={user ? "/create" : "/signup"} variant="coral" className="mt-4 w-full">
+            {labels.start}
+          </ButtonLink>
+        </div>
+      )}
+    </header>
+  );
+}

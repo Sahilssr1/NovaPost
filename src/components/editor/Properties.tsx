@@ -1,0 +1,478 @@
+"use client";
+import { useState } from "react";
+import {
+  AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bold, BringToFront, Copy, FlipHorizontal2, FlipVertical2, Group as GroupIcon, Italic, Lock, SendToBack,
+  Trash2, Underline, Ungroup, Unlock, CaseUpper, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
+  ChevronUp, ChevronDown, Replace, Eraser, Sparkles, Maximize2,
+} from "lucide-react";
+import type { DesignElement, ImageElement, ShapeElement, TextElement, IconElement, Animation } from "@/lib/design/types";
+import { BRAND_ROLES } from "@/lib/design/types";
+import { FONTS } from "@/lib/design/fonts";
+import { useEditor } from "./store";
+import { useEditorCtx } from "./context";
+import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } from "./controls";
+import { alignBox } from "./ops";
+import { useImage } from "./render-utils";
+import { api } from "@/lib/client";
+import { useToast } from "@/components/ui/Toast";
+
+const ROLE_LABEL: Record<string, string> = {
+  "brand.name": "Business name", "brand.tagline": "Tagline", "brand.phone": "Phone", "brand.whatsapp": "WhatsApp", "brand.website": "Website",
+  "brand.email": "Email", "brand.address": "Address", "brand.social": "Social handle", "brand.logo": "Logo",
+};
+
+export function Properties({ open = false, onClose }: { open?: boolean; onClose?: () => void }) {
+  const doc = useEditor((s) => s.doc);
+  const pageIndex = useEditor((s) => s.pageIndex);
+  const selected = useEditor((s) => s.selected);
+  const page = doc.pages[pageIndex];
+  const els = page?.elements.filter((e) => selected.includes(e.id)) ?? [];
+
+  return (
+    <aside
+      className={`${open ? "fixed inset-y-0 right-0 z-40 flex shadow-2xl" : "hidden"} w-[min(88vw,300px)] shrink-0 flex-col overflow-y-auto border-l border-line bg-white lg:static lg:z-auto lg:flex lg:w-72 lg:shadow-none`}
+      aria-label="Properties"
+    >
+      {onClose && (
+        <button type="button" onClick={onClose} className="sticky top-0 z-10 flex items-center justify-between border-b border-line bg-white px-4 py-2.5 text-sm font-semibold lg:hidden">
+          Properties <span className="text-xs text-brand">Done</span>
+        </button>
+      )}
+      {els.length === 0 ? <PageProps /> : els.length === 1 ? <SingleProps el={els[0]} /> : <MultiProps els={els} />}
+    </aside>
+  );
+}
+
+/* ---------- helpers ---------- */
+
+function useUpdate(ids: string[]) {
+  const s = useEditor.getState;
+  return {
+    set: (patch: Partial<DesignElement> | ((el: DesignElement) => Partial<DesignElement>)) => s().updateElements(ids, patch),
+    live: (patch: Partial<DesignElement> | ((el: DesignElement) => Partial<DesignElement>)) => s().updateElements(ids, patch, true),
+    done: () => s().commit(),
+  };
+}
+
+function ArrangeBar({ ids, locked }: { ids: string[]; locked: boolean }) {
+  const st = useEditor.getState;
+  const multi = ids.length > 1;
+  const page = useEditor((s) => s.doc.pages[s.pageIndex]);
+  const grouped = page.elements.some((e) => ids.includes(e.id) && e.groupId);
+  return (
+    <div className="flex flex-wrap items-center gap-0.5 border-b border-line px-3 py-2">
+      <IconBtn label="Bring forward (Ctrl+])" onClick={() => st().reorder("forward")}><ChevronUp className="size-4" /></IconBtn>
+      <IconBtn label="Send backward (Ctrl+[)" onClick={() => st().reorder("backward")}><ChevronDown className="size-4" /></IconBtn>
+      <IconBtn label="Bring to front" onClick={() => st().reorder("front")}><BringToFront className="size-4" /></IconBtn>
+      <IconBtn label="Send to back" onClick={() => st().reorder("back")}><SendToBack className="size-4" /></IconBtn>
+      {multi && !grouped && <IconBtn label="Group (Ctrl+G)" onClick={() => st().group()}><GroupIcon className="size-4" /></IconBtn>}
+      {grouped && <IconBtn label="Ungroup (Ctrl+Shift+G)" onClick={() => st().ungroup()}><Ungroup className="size-4" /></IconBtn>}
+      <IconBtn label={locked ? "Unlock" : "Lock"} active={locked} onClick={() => st().updateElements(ids, { locked: !locked })}>{locked ? <Lock className="size-4" /> : <Unlock className="size-4" />}</IconBtn>
+      <IconBtn label="Duplicate (Ctrl+D)" onClick={() => st().duplicateSelected()}><Copy className="size-4" /></IconBtn>
+      <IconBtn label="Delete (Del)" disabled={locked} onClick={() => st().removeSelected()} className="text-coral"><Trash2 className="size-4" /></IconBtn>
+    </div>
+  );
+}
+
+function AlignToPage({ ids }: { ids: string[] }) {
+  const st = useEditor.getState;
+  const go = (how: Parameters<typeof alignBox>[2]) => {
+    const { doc } = st();
+    const els = doc.pages[st().pageIndex].elements.filter((e) => ids.includes(e.id));
+    if (els.length === 1) return st().updateElements(ids, alignBox(els[0], doc, how));
+    // align a multi-selection as one block
+    const minX = Math.min(...els.map((e) => e.x)), maxX = Math.max(...els.map((e) => e.x + e.width));
+    const minY = Math.min(...els.map((e) => e.y)), maxY = Math.max(...els.map((e) => e.y + e.height));
+    const block = { x: minX, y: minY, width: maxX - minX, height: maxY - minY } as DesignElement;
+    const target = alignBox(block, doc, how);
+    const dx = target.x != null ? target.x - minX : 0, dy = target.y != null ? target.y - minY : 0;
+    st().updateElements(ids, (e) => ({ x: e.x + dx, y: e.y + dy }));
+  };
+  return (
+    <div className="grid grid-cols-6 gap-0.5">
+      <IconBtn label="Align left" onClick={() => go("left")}><AlignStartVertical className="size-4" /></IconBtn>
+      <IconBtn label="Align centre" onClick={() => go("hcenter")}><AlignCenterVertical className="size-4" /></IconBtn>
+      <IconBtn label="Align right" onClick={() => go("right")}><AlignEndVertical className="size-4" /></IconBtn>
+      <IconBtn label="Align top" onClick={() => go("top")}><AlignStartHorizontal className="size-4" /></IconBtn>
+      <IconBtn label="Align middle" onClick={() => go("vcenter")}><AlignCenterHorizontal className="size-4" /></IconBtn>
+      <IconBtn label="Align bottom" onClick={() => go("bottom")}><AlignEndHorizontal className="size-4" /></IconBtn>
+    </div>
+  );
+}
+
+/* ---------- multi ---------- */
+
+function MultiProps({ els }: { els: DesignElement[] }) {
+  const ids = els.map((e) => e.id);
+  const u = useUpdate(ids);
+  const locked = els.every((e) => e.locked);
+  const op = els[0].opacity ?? 1;
+  return (
+    <>
+      <div className="px-4 pt-4 text-sm font-semibold">{els.length} elements selected</div>
+      <ArrangeBar ids={ids} locked={locked} />
+      <Section title="Align to page"><AlignToPage ids={ids} /></Section>
+      <Section title="Transparency">
+        <Slider label="Opacity" value={op * 100} min={0} max={100} onLive={(v) => u.live({ opacity: v / 100 })} onDone={u.done} />
+      </Section>
+    </>
+  );
+}
+
+/* ---------- single ---------- */
+
+function SingleProps({ el }: { el: DesignElement }) {
+  const ids = [el.id];
+  const u = useUpdate(ids);
+  const { brandColors } = useEditorCtx();
+  return (
+    <>
+      <div className="flex items-center justify-between px-4 pt-4">
+        <input
+          aria-label="Layer name"
+          defaultValue={el.name ?? el.type}
+          key={el.id}
+          onBlur={(e) => e.target.value !== el.name && u.set({ name: e.target.value.slice(0, 120) })}
+          className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-0.5 text-sm font-semibold capitalize outline-none hover:bg-ink/5 focus:bg-ink/5"
+        />
+        {el.role && <span className="ml-2 shrink-0 rounded-full bg-mint px-2 py-0.5 text-[10px] font-semibold text-ink">{ROLE_LABEL[el.role]}</span>}
+      </div>
+      <ArrangeBar ids={ids} locked={!!el.locked} />
+      {el.type === "text" && <TextProps el={el} />}
+      {el.type === "image" && <ImageProps el={el} />}
+      {el.type === "shape" && <ShapeProps el={el} brandColors={brandColors} />}
+      {el.type === "icon" && <IconProps el={el} brandColors={brandColors} />}
+      <Section title="Position & size">
+        <AlignToPage ids={ids} />
+        <div className="grid grid-cols-2 gap-2">
+          <Row label="X"><NumberInput label="X" value={el.x} onChange={(v) => u.set({ x: v })} className="w-[5.5rem]" /></Row>
+          <Row label="Y"><NumberInput label="Y" value={el.y} onChange={(v) => u.set({ y: v })} className="w-[5.5rem]" /></Row>
+          <Row label="W"><NumberInput label="Width" value={el.width} min={4} onChange={(v) => u.set({ width: v })} className="w-[5.5rem]" /></Row>
+          <Row label="H"><NumberInput label="Height" value={el.height} min={4} onChange={(v) => u.set({ height: v })} className="w-[5.5rem]" /></Row>
+        </div>
+        <Row label="Rotation"><NumberInput label="Rotation" value={el.rotation} min={-360} max={360} suffix="°" onChange={(v) => u.set({ rotation: v })} /></Row>
+        <div className="flex gap-1">
+          <IconBtn label="Flip horizontal" active={el.flipX} onClick={() => u.set({ flipX: !el.flipX })}><FlipHorizontal2 className="size-4" /></IconBtn>
+          <IconBtn label="Flip vertical" active={el.flipY} onClick={() => u.set({ flipY: !el.flipY })}><FlipVertical2 className="size-4" /></IconBtn>
+        </div>
+      </Section>
+      <Section title="Transparency">
+        <Slider label="Opacity" value={(el.opacity ?? 1) * 100} min={0} max={100} onLive={(v) => u.live({ opacity: v / 100 })} onDone={u.done} />
+      </Section>
+      <EffectsProps el={el} />
+      <AnimationProps el={el} />
+      <Section title="Business detail slot">
+        <Row label="Fills with">
+          <select
+            aria-label="Brand role"
+            value={el.role ?? ""}
+            onChange={(e) => u.set({ role: (e.target.value || undefined) as DesignElement["role"] })}
+            className="max-w-[9.5rem] rounded-lg border border-line bg-white px-2 py-1.5 text-xs"
+          >
+            <option value="">Nothing</option>
+            {BRAND_ROLES.filter((r) => (el.type === "image" ? r === "brand.logo" : el.type === "text" ? r !== "brand.logo" : false)).map((r) => (
+              <option key={r} value={r}>{ROLE_LABEL[r]}</option>
+            ))}
+          </select>
+        </Row>
+        <p className="text-xs text-muted">Slots are filled automatically by “Apply business details”.</p>
+      </Section>
+    </>
+  );
+}
+
+function TextProps({ el }: { el: TextElement }) {
+  const u = useUpdate([el.id]);
+  const { brandColors, openTab } = useEditorCtx();
+  const font = FONTS.find((f) => f.family === el.fontFamily);
+  const weights = font?.weights ?? [400, 700];
+  return (
+    <Section title="Text">
+      <textarea
+        aria-label="Text content"
+        key={el.id + el.text}
+        defaultValue={el.text}
+        rows={3}
+        onBlur={(e) => e.target.value !== el.text && u.set({ text: e.target.value })}
+        className="w-full resize-y rounded-lg border border-line px-2.5 py-2 text-sm outline-none focus:border-brand"
+      />
+      <select
+        aria-label="Font"
+        value={el.fontFamily}
+        onChange={(e) => {
+          const f = FONTS.find((x) => x.family === e.target.value);
+          const w = f && !f.weights.includes(el.fontWeight) ? f.weights.reduce((a, b) => (Math.abs(b - el.fontWeight) < Math.abs(a - el.fontWeight) ? b : a)) : el.fontWeight;
+          u.set({ fontFamily: e.target.value, fontWeight: w });
+        }}
+        className="w-full rounded-lg border border-line bg-white px-2.5 py-2 text-sm"
+        style={{ fontFamily: `"${el.fontFamily}"` }}
+      >
+        {(["sans", "display", "serif", "script", "devanagari"] as const).map((cat) => (
+          <optgroup key={cat} label={cat === "devanagari" ? "Hindi / Devanagari" : cat[0].toUpperCase() + cat.slice(1)}>
+            {FONTS.filter((f) => f.category === cat).map((f) => (
+              <option key={f.family} value={f.family} style={{ fontFamily: `"${f.family}"` }}>{f.family}</option>
+            ))}
+          </optgroup>
+        ))}
+        {!font && <option value={el.fontFamily}>{el.fontFamily}</option>}
+      </select>
+      <div className="flex gap-2">
+        <select aria-label="Font weight" value={el.fontWeight} onChange={(e) => u.set({ fontWeight: Number(e.target.value) })} className="flex-1 rounded-lg border border-line bg-white px-2 py-1.5 text-sm">
+          {weights.map((w) => <option key={w} value={w}>{({ 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" } as Record<number, string>)[w]}</option>)}
+        </select>
+        <NumberInput label="Font size" value={el.fontSize} min={4} max={2000} onChange={(v) => u.set({ fontSize: v })} className="w-20" suffix="px" />
+      </div>
+      <div className="flex flex-wrap gap-0.5">
+        <IconBtn label="Bold" active={el.fontWeight >= 700} onClick={() => u.set({ fontWeight: el.fontWeight >= 700 ? 400 : Math.max(...weights.filter((w) => w >= 700), 700) })}><Bold className="size-4" /></IconBtn>
+        <IconBtn label="Italic" active={el.italic} onClick={() => u.set({ italic: !el.italic })}><Italic className="size-4" /></IconBtn>
+        <IconBtn label="Underline" active={el.underline} onClick={() => u.set({ underline: !el.underline })}><Underline className="size-4" /></IconBtn>
+        <IconBtn label="Uppercase" active={el.uppercase} onClick={() => u.set({ uppercase: !el.uppercase })}><CaseUpper className="size-4" /></IconBtn>
+        <span className="mx-1 w-px self-stretch bg-line" />
+        <IconBtn label="Align left" active={el.align === "left"} onClick={() => u.set({ align: "left" })}><AlignLeft className="size-4" /></IconBtn>
+        <IconBtn label="Align centre" active={el.align === "center"} onClick={() => u.set({ align: "center" })}><AlignCenter className="size-4" /></IconBtn>
+        <IconBtn label="Align right" active={el.align === "right"} onClick={() => u.set({ align: "right" })}><AlignRight className="size-4" /></IconBtn>
+      </div>
+      <Row label="Vertical">
+        <div className="flex gap-0.5">
+          <IconBtn label="Top" active={el.verticalAlign === "top"} onClick={() => u.set({ verticalAlign: "top" })}><ArrowUpToLine className="size-4" /></IconBtn>
+          <IconBtn label="Middle" active={el.verticalAlign === "middle"} onClick={() => u.set({ verticalAlign: "middle" })}><AlignCenterHorizontal className="size-4" /></IconBtn>
+          <IconBtn label="Bottom" active={el.verticalAlign === "bottom"} onClick={() => u.set({ verticalAlign: "bottom" })}><ArrowDownToLine className="size-4" /></IconBtn>
+        </div>
+      </Row>
+      <Row label="Line height"><NumberInput label="Line height" value={el.lineHeight} min={0.5} max={4} step={0.05} onChange={(v) => u.set({ lineHeight: v })} /></Row>
+      <Row label="Letter spacing"><NumberInput label="Letter spacing" value={el.letterSpacing} min={-20} max={200} step={0.5} onChange={(v) => u.set({ letterSpacing: v })} /></Row>
+      <label className="flex items-center justify-between text-sm">
+        <span className="text-ink/70">Auto-fit to box</span>
+        <input type="checkbox" checked={!!el.autoFit} onChange={(e) => u.set({ autoFit: e.target.checked })} className="size-4 accent-[#7955E9]" />
+      </label>
+      <FillEditor fill={el.fill} brandColors={brandColors} onChange={(fill) => u.set({ fill })} />
+      <label className="flex items-center justify-between text-sm">
+        <span className="text-ink/70">Highlight background</span>
+        <input type="checkbox" checked={!!el.background} onChange={(e) => u.set({ background: e.target.checked ? { color: "#FFD447", padding: el.fontSize * 0.25, radius: el.fontSize * 0.2 } : undefined })} className="size-4 accent-[#7955E9]" />
+      </label>
+      {el.background && (
+        <>
+          <Row label="Highlight"><ColorInput value={el.background.color} extra={brandColors} onChange={(c) => u.set({ background: { ...el.background!, color: c } })} /></Row>
+          <Row label="Padding"><NumberInput label="Highlight padding" value={el.background.padding} min={0} max={200} onChange={(v) => u.set({ background: { ...el.background!, padding: v } })} /></Row>
+          <Row label="Roundness"><NumberInput label="Highlight radius" value={el.background.radius} min={0} max={500} onChange={(v) => u.set({ background: { ...el.background!, radius: v } })} /></Row>
+        </>
+      )}
+      <button type="button" onClick={() => openTab("ai")} className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand/5 py-2 text-xs font-semibold text-brand hover:bg-brand/10">
+        <Sparkles className="size-3.5" /> Rewrite with AI
+      </button>
+    </Section>
+  );
+}
+
+function ImageProps({ el }: { el: ImageElement }) {
+  const u = useUpdate([el.id]);
+  const { openTab, setReplaceTarget, ai } = useEditorCtx();
+  const toast = useToast();
+  const [busy, setBusy] = useState(false);
+  const img = useImage(el.src);
+  const crop = el.crop ?? null;
+  const zoom = crop ? 1 / crop.width : 1;
+  const f = el.filters ?? {};
+
+  /** crop expressed as zoom + focal point; keeps the box aspect */
+  const setCrop = (z: number, fx: number, fy: number, live = true) => {
+    const iw = img?.naturalWidth || el.width;
+    const ih = img?.naturalHeight || el.height;
+    const boxR = el.width / el.height;
+    const imgR = iw / ih;
+    // base (cover) crop in fractions
+    let bw = 1, bh = 1;
+    if (imgR > boxR) bw = boxR / imgR;
+    else bh = imgR / boxR;
+    const w = bw / z, h = bh / z;
+    const c = { x: Math.max(0, Math.min(1 - w, fx - w / 2)), y: Math.max(0, Math.min(1 - h, fy - h / 2)), width: w, height: h };
+    if (live) u.live({ crop: c });
+    else u.set({ crop: c });
+  };
+  const fx = crop ? crop.x + crop.width / 2 : 0.5;
+  const fy = crop ? crop.y + crop.height / 2 : 0.5;
+
+  const removeBg = async () => {
+    setBusy(true);
+    try {
+      const r = await api<{ upload: { url: string } }>("/api/ai/remove-bg", { method: "POST", json: { src: el.src } });
+      u.set({ src: r.upload.url });
+      toast.success("Background removed");
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <>
+      <Section title="Image">
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => { setReplaceTarget(el.id); openTab("uploads"); }} className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">
+            <Replace className="size-3.5" /> Replace
+          </button>
+          <button
+            type="button"
+            disabled={busy || !el.src.startsWith("/uploads/users/") || !ai?.features.backgroundRemoval}
+            title={!ai?.features.backgroundRemoval ? "Add REMOVE_BG_API_KEY to .env to enable" : !el.src.startsWith("/uploads/users/") ? "Works on images you uploaded" : "Remove background"}
+            onClick={removeBg}
+            className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand disabled:opacity-40"
+          >
+            <Eraser className="size-3.5" /> {busy ? "Working…" : "Remove BG"}
+          </button>
+        </div>
+        {el.placeholder && <p className="rounded-lg bg-sun/30 px-2.5 py-2 text-xs">This is a placeholder — replace it with your own photo or logo.</p>}
+        <Row label="Corner radius"><NumberInput label="Corner radius" value={el.cornerRadius ?? 0} min={0} max={2000} onChange={(v) => u.set({ cornerRadius: v })} /></Row>
+      </Section>
+      <Section title="Crop" right={crop && <button type="button" className="text-xs font-semibold text-brand" onClick={() => u.set({ crop: undefined })}>Reset</button>}>
+        <Row label="Zoom"><span className="text-xs tabular-nums text-muted">{zoom.toFixed(2)}×</span></Row>
+        <Slider label="Crop zoom" value={zoom} min={1} max={4} step={0.01} onLive={(z) => setCrop(z, fx, fy)} onDone={u.done} />
+        <Row label="Horizontal"><span /></Row>
+        <Slider label="Crop horizontal" value={fx} min={0} max={1} step={0.005} onLive={(x) => setCrop(zoom, x, fy)} onDone={u.done} />
+        <Row label="Vertical"><span /></Row>
+        <Slider label="Crop vertical" value={fy} min={0} max={1} step={0.005} onLive={(y) => setCrop(zoom, fx, y)} onDone={u.done} />
+      </Section>
+      <Section title="Adjust">
+        <Row label="Brightness"><span className="text-xs tabular-nums text-muted">{Math.round((f.brightness ?? 0) * 100)}</span></Row>
+        <Slider label="Brightness" value={f.brightness ?? 0} min={-0.6} max={0.6} step={0.01} onLive={(v) => u.live({ filters: { ...f, brightness: v } })} onDone={u.done} />
+        <Row label="Blur"><span className="text-xs tabular-nums text-muted">{f.blur ?? 0}</span></Row>
+        <Slider label="Blur" value={f.blur ?? 0} min={0} max={40} onLive={(v) => u.live({ filters: { ...f, blur: v } })} onDone={u.done} />
+        <label className="flex items-center justify-between text-sm">
+          <span className="text-ink/70">Black & white</span>
+          <input type="checkbox" checked={!!f.grayscale} onChange={(e) => u.set({ filters: { ...f, grayscale: e.target.checked } })} className="size-4 accent-[#7955E9]" />
+        </label>
+      </Section>
+    </>
+  );
+}
+
+function ShapeProps({ el, brandColors }: { el: ShapeElement; brandColors: string[] }) {
+  const u = useUpdate([el.id]);
+  return (
+    <Section title="Shape">
+      <FillEditor fill={el.fill} brandColors={brandColors} onChange={(fill) => u.set({ fill })} />
+      {(el.shape === "rect" || el.shape === "line") && <Row label="Corner radius"><NumberInput label="Corner radius" value={el.cornerRadius ?? 0} min={0} max={2000} onChange={(v) => u.set({ cornerRadius: v })} /></Row>}
+      {el.shape === "polygon" && <Row label="Sides"><NumberInput label="Sides" value={el.sides ?? 6} min={3} max={24} onChange={(v) => u.set({ sides: Math.round(v) })} /></Row>}
+      {el.shape === "star" && (
+        <>
+          <Row label="Points"><NumberInput label="Points" value={el.points ?? 5} min={3} max={40} onChange={(v) => u.set({ points: Math.round(v) })} /></Row>
+          <Row label="Inner size"><NumberInput label="Inner ratio" value={el.innerRatio ?? 0.45} min={0.05} max={0.95} step={0.05} onChange={(v) => u.set({ innerRatio: v })} /></Row>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function IconProps({ el, brandColors }: { el: IconElement; brandColors: string[] }) {
+  const u = useUpdate([el.id]);
+  return (
+    <Section title="Icon">
+      <Row label="Colour"><ColorInput value={el.color} extra={brandColors} onChange={(c) => u.set({ color: c })} /></Row>
+      <p className="truncate text-xs text-muted">{el.icon}</p>
+    </Section>
+  );
+}
+
+function EffectsProps({ el }: { el: DesignElement }) {
+  const u = useUpdate([el.id]);
+  const { brandColors } = useEditorCtx();
+  const base = Math.max(el.width, el.height);
+  return (
+    <>
+      <Section title="Shadow" right={<input type="checkbox" aria-label="Shadow" checked={!!el.shadow} onChange={(e) => u.set({ shadow: e.target.checked ? { color: "rgba(0,0,0,0.35)", blur: Math.round(base * 0.06), offsetX: 0, offsetY: Math.round(base * 0.03) } : undefined })} className="size-4 accent-[#7955E9]" />}>
+        {el.shadow && (
+          <>
+            <Row label="Colour"><ColorInput value={el.shadow.color} extra={brandColors} onChange={(c) => u.set({ shadow: { ...el.shadow!, color: c } })} /></Row>
+            <Row label="Blur"><NumberInput label="Shadow blur" value={el.shadow.blur} min={0} max={200} onChange={(v) => u.set({ shadow: { ...el.shadow!, blur: v } })} /></Row>
+            <Row label="Offset X"><NumberInput label="Shadow X" value={el.shadow.offsetX} onChange={(v) => u.set({ shadow: { ...el.shadow!, offsetX: v } })} /></Row>
+            <Row label="Offset Y"><NumberInput label="Shadow Y" value={el.shadow.offsetY} onChange={(v) => u.set({ shadow: { ...el.shadow!, offsetY: v } })} /></Row>
+          </>
+        )}
+      </Section>
+      {el.type !== "icon" && (
+        <Section title="Border" right={<input type="checkbox" aria-label="Border" checked={!!el.stroke && el.stroke.width > 0} onChange={(e) => u.set({ stroke: e.target.checked ? { color: "#101828", width: Math.max(2, Math.round(base * 0.01)) } : undefined })} className="size-4 accent-[#7955E9]" />}>
+          {el.stroke && el.stroke.width > 0 && (
+            <>
+              <Row label="Colour"><ColorInput value={el.stroke.color} extra={brandColors} onChange={(c) => u.set({ stroke: { ...el.stroke!, color: c } })} /></Row>
+              <Row label="Width"><NumberInput label="Border width" value={el.stroke.width} min={0} max={200} onChange={(v) => u.set({ stroke: { ...el.stroke!, width: v } })} /></Row>
+            </>
+          )}
+        </Section>
+      )}
+    </>
+  );
+}
+
+const ANIMS: Animation["type"][] = ["none", "fade", "slide-up", "slide-left", "zoom", "pop", "spin"];
+
+function AnimationProps({ el }: { el: DesignElement }) {
+  const u = useUpdate([el.id]);
+  const a = el.animation ?? { type: "none" as const, delayMs: 0, durationMs: 700 };
+  return (
+    <Section title="Animation">
+      <div className="grid grid-cols-4 gap-1">
+        {ANIMS.map((t) => (
+          <button key={t} type="button" onClick={() => u.set({ animation: t === "none" ? undefined : { ...a, type: t } })} className={`rounded-md border px-1 py-1.5 text-[11px] font-medium capitalize ${a.type === t ? "border-brand bg-brand/5 text-brand" : "border-line hover:border-ink/30"}`}>
+            {t.replace("-", " ")}
+          </button>
+        ))}
+      </div>
+      {a.type !== "none" && (
+        <>
+          <Row label="Delay"><NumberInput label="Animation delay" value={a.delayMs / 1000} min={0} max={60} step={0.1} suffix="s" onChange={(v) => u.set({ animation: { ...a, delayMs: Math.round(v * 1000) } })} /></Row>
+          <Row label="Duration"><NumberInput label="Animation duration" value={a.durationMs / 1000} min={0.05} max={60} step={0.1} suffix="s" onChange={(v) => u.set({ animation: { ...a, durationMs: Math.round(v * 1000) } })} /></Row>
+        </>
+      )}
+    </Section>
+  );
+}
+
+/* ---------- page ---------- */
+
+function PageProps() {
+  const doc = useEditor((s) => s.doc);
+  const pageIndex = useEditor((s) => s.pageIndex);
+  const bg = doc.pages[pageIndex].background;
+  const { brandColors, openTab } = useEditorCtx();
+  const st = useEditor.getState;
+  return (
+    <>
+      <div className="px-4 pt-4 text-sm font-semibold">Page {pageIndex + 1}</div>
+      <Section title="Background">
+        {bg.type === "image" ? (
+          <div className="space-y-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={bg.src} alt="" className="h-24 w-full rounded-lg object-cover" />
+            <Row label="Tint"><ColorInput value={bg.overlay ?? "#00000000"} onChange={(c) => st().setBackground({ ...bg, overlay: c })} /></Row>
+            <button type="button" className="text-xs font-semibold text-coral" onClick={() => st().setBackground({ type: "solid", color: "#ffffff" })}>Remove image</button>
+          </div>
+        ) : (
+          <FillEditor fill={bg} brandColors={brandColors} onChange={(f) => st().setBackground(f)} />
+        )}
+        <div className="flex gap-2">
+          <button type="button" onClick={() => openTab("background")} className="flex-1 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">More backgrounds</button>
+          <button type="button" onClick={() => st().setBackground(bg, true)} className="flex-1 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">Apply to all pages</button>
+        </div>
+      </Section>
+      <Section title="Size">
+        <p className="text-sm tabular-nums">{doc.width} × {doc.height} px</p>
+        <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("np:resize"))} className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">
+          <Maximize2 className="size-3.5" /> Magic resize
+        </button>
+      </Section>
+      {doc.durationMs != null && (
+        <Section title="Video">
+          <Row label="Length"><NumberInput label="Video length" value={doc.durationMs / 1000} min={1} max={60} step={0.5} suffix="s" onChange={(v) => st().commitDoc((d) => ({ ...d, durationMs: Math.round(v * 1000) }))} /></Row>
+        </Section>
+      )}
+      <Section title="Tips">
+        <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
+          <li>Double-click text to edit it on the canvas.</li>
+          <li>Shift-click or drag a box to select several elements.</li>
+          <li>Ctrl/⌘ + scroll to zoom. Arrow keys nudge.</li>
+        </ul>
+      </Section>
+    </>
+  );
+}

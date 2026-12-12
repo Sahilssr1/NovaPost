@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+.env
+*.db
+*.db-journal
+prisma/dev.db*
+public/uploads/*
+!public/uploads/.gitkeep
+storage/
+next-env.d.ts
+*.tsbuildinfo

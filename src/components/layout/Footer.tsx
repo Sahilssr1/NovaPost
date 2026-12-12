@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { Logo } from "./Logo";
+
+const cols = [
+  { title: "Create", links: [["Instagram posts", "/templates?format=instagram-post"], ["Stories & status", "/templates?format=instagram-story"], ["Business posters", "/templates?format=business-poster"], ["Invitations", "/templates?category=invitation"], ["Visiting cards", "/templates?category=visiting-card"], ["Video & reels", "/templates?kind=VIDEO"]] },
+  { title: "Discover", links: [["Festival calendar", "/festivals"], ["Business categories", "/business"], ["Free templates", "/templates?price=free"], ["New arrivals", "/templates?sort=newest"], ["Hindi templates", "/templates?lang=hi"]] },
+  { title: "Product", links: [["AI Design", "/ai"], ["Pricing", "/pricing"], ["Brand kit", "/dashboard/brand-kit"], ["My designs", "/dashboard"]] },
+];
+
+export function Footer() {
+  return (
+    <footer className="relative mt-24 overflow-hidden bg-night text-white">
+      <div className="absolute -right-24 -top-24 size-80 rounded-full bg-brand/40 blur-3xl" aria-hidden />
+      <div className="absolute -bottom-32 left-10 size-80 rounded-full bg-coral/25 blur-3xl" aria-hidden />
+      <div className="relative mx-auto max-w-[1320px] px-4 py-16 sm:px-6">
+        <div className="grid gap-12 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
+          <div>
+            <Logo dark />
+            <p className="mt-4 max-w-sm text-white/70">Design festival wishes, business promotions and everyday marketing in minutes — in English and हिन्दी.</p>
+            <p className="mt-6 font-display text-3xl font-bold leading-tight">
+              Har din, <span className="text-sun">har tyohaar,</span>
+              <br /> <span className="text-coral">har business</span> ke liye.
+            </p>
+          </div>
+          {cols.map((c) => (
+            <div key={c.title}>
+              <h3 className="mb-4 text-sm font-bold uppercase tracking-widest text-white/50">{c.title}</h3>
+              <ul className="space-y-2.5">
+                {c.links.map(([label, href]) => (
+                  <li key={href}>
+                    <Link href={href} className="text-white/80 transition hover:text-sun">
+                      {label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+        <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/50 sm:flex-row sm:justify-between">
+          <p>© {new Date().getFullYear()} Kalavix. All templates are original Kalavix designs unless credited.</p>
+          <p>Photos via Openverse & Wikimedia Commons are credited with their licences.</p>
+        </div>
+      </div>
+    </footer>
+  );
+}

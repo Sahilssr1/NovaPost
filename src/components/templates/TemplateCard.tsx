@@ -1,0 +1,117 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import { Heart, Crown, Play } from "lucide-react";
+import { api, cn } from "@/lib/client";
+import { useToast } from "@/components/ui/Toast";
+import { thumbSrc } from "@/lib/thumbs";
+export { thumbSrc };
+
+export type CardTemplate = {
+  id: string;
+  slug: string;
+  title: string;
+  format: string;
+  kind: string;
+  width: number;
+  height: number;
+  isPremium: boolean;
+  thumbnailUrl: string | null;
+  updatedAt: string | Date;
+  languageCode?: string;
+  category?: { name: string; nameHi?: string | null } | null;
+  festival?: { name: string } | null;
+  industry?: { name: string } | null;
+  favorite?: boolean;
+};
+
+
+export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; layout?: "grid" | "list"; labels?: { use: string; free: string; premium: string } }) {
+  const [fav, setFav] = useState(!!t.favorite);
+  const [loaded, setLoaded] = useState(false);
+  const toast = useToast();
+  const L = labels ?? { use: "Use template", free: "Free", premium: "Premium" };
+  const toggleFav = async (e: React.MouseEvent) => {
+    e.preventDefault();
+    const prev = fav;
+    setFav(!prev);
+    try {
+      const r = await api<{ favorite: boolean }>("/api/favorites", { method: "POST", json: { templateId: t.id } });
+      setFav(r.favorite);
+    } catch (err) {
+      setFav(prev);
+      toast.error(err);
+    }
+  };
+  const meta = t.festival?.name ?? t.industry?.name ?? t.category?.name ?? "";
+
+  if (layout === "list") {
+    return (
+      <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-3 transition hover:shadow-card">
+        <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={thumbSrc(t)} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold">{t.title}</p>
+          <p className="text-sm text-muted">{meta} · {t.width}×{t.height}</p>
+          <div className="mt-1.5 flex gap-1.5">
+            {t.isPremium ? <span className="rounded-full bg-sun-soft px-2 py-0.5 text-xs font-bold text-[#7A5B00]">{L.premium}</span> : <span className="rounded-full bg-mint-soft px-2 py-0.5 text-xs font-bold text-[#0F6B4F]">{L.free}</span>}
+            {t.kind === "VIDEO" && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand">Video</span>}
+          </div>
+        </div>
+        <button onClick={toggleFav} className="rounded-full p-2 hover:bg-ink/5" aria-label={fav ? "Remove from favourites" : "Add to favourites"} aria-pressed={fav}>
+          <Heart className={cn("size-5", fav ? "fill-coral text-coral" : "text-muted")} />
+        </button>
+        <Link href={`/create?template=${t.id}`} prefetch={false} className="rounded-full bg-brand px-4 py-2 text-sm font-bold text-white hover:bg-brand-deep">
+          {L.use}
+        </Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="group mb-4 break-inside-avoid">
+      <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-white shadow-card ring-1 ring-ink/5 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lift">
+        <div className="relative w-full" style={{ aspectRatio: `${t.width} / ${t.height}` }}>
+          {!loaded && <div className="skeleton absolute inset-0" />}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={thumbSrc(t)} alt={t.title} loading="lazy" decoding="async" onLoad={() => setLoaded(true)} className="absolute inset-0 size-full object-cover" />
+        </div>
+        <div className="absolute left-2.5 top-2.5 flex gap-1.5">
+          {t.isPremium && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#FFD447] to-[#FF9F43] px-2 py-0.5 text-[11px] font-extrabold text-[#3A2400] shadow">
+              <Crown className="size-3" /> {L.premium}
+            </span>
+          )}
+          {t.kind === "VIDEO" && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-night/80 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur">
+              <Play className="size-3 fill-white" /> Video
+            </span>
+          )}
+        </div>
+        <button
+          onClick={toggleFav}
+          className={cn("absolute right-2.5 top-2.5 grid size-9 place-items-center rounded-full bg-white/90 shadow backdrop-blur transition", fav ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100")}
+          aria-label={fav ? "Remove from favourites" : "Add to favourites"}
+          aria-pressed={fav}
+        >
+          <Heart className={cn("size-4.5", fav ? "fill-coral text-coral" : "text-ink")} />
+        </button>
+        <div className="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-night/80 to-transparent p-3 pt-10 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+          <Link href={`/create?template=${t.id}`} prefetch={false} className="block rounded-full bg-white py-2 text-center text-sm font-bold text-ink hover:bg-sun">
+            {L.use}
+          </Link>
+        </div>
+      </div>
+      <div className="mt-2 px-1">
+        <p className="truncate text-sm font-semibold">{t.title}</p>
+        <p className="flex items-center gap-1.5 text-xs text-muted">
+          {!t.isPremium && <span className="font-bold text-[#0F7B5C]">{L.free}</span>}
+          {!t.isPremium && meta && <span>·</span>}
+          <span className="truncate">{meta}</span>
+        </p>
+      </div>
+    </div>
+  );
+}

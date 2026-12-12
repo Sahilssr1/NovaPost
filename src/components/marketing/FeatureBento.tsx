@@ -1,0 +1,101 @@
+import Link from "next/link";
+import { ArrowUpRight, BellRing, Play, Sparkles } from "lucide-react";
+
+const UPCOMING = ["Makar Sankranti", "Republic Day", "Holi", "Eid", "Raksha Bandhan", "Diwali"];
+
+/** Bento grid of Kalavix's core promises — each tile has a tiny CSS illustration. */
+export function FeatureBento({ locale }: { locale: "en" | "hi" }) {
+  return (
+    <div className="grid auto-rows-[minmax(200px,auto)] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* festival calendar — big */}
+      <Tile href="/festivals" className="grain bg-brand-deep text-white sm:col-span-2 lg:row-span-2">
+        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/15"><BellRing className="size-3.5 text-sun" /> Never miss a festival</span>
+        <h3 className="mt-4 max-w-sm font-display text-3xl font-extrabold leading-tight sm:text-4xl">A festival calendar that reminds you first.</h3>
+        <p className="mt-2 max-w-md text-white/70">Ready-made posts for 100+ Indian festivals and national days, with a nudge before each one — so your shop posts on time, every time.</p>
+        <div className="mt-auto flex flex-wrap gap-2 pt-8">
+          {UPCOMING.map((f, i) => (
+            <span key={f} className={`rounded-xl px-3 py-2 text-sm font-semibold ${i === 0 ? "bg-sun text-ink" : "bg-white/10 text-white/85 ring-1 ring-white/10"}`}>
+              {i === 0 && "⏰ "}{f}
+            </span>
+          ))}
+        </div>
+      </Tile>
+
+      {/* brand kit */}
+      <Tile href="/dashboard/brand" className="bg-coral text-white">
+        <h3 className="font-display text-xl font-bold">Your logo & number, everywhere.</h3>
+        <p className="mt-1 text-sm text-white/80">Save your Brand Kit once. Apply it to any design in one tap.</p>
+        <div className="mt-auto flex items-center gap-3 rounded-2xl bg-white p-3 text-ink shadow-lg">
+          <span className="grid size-10 place-items-center rounded-xl bg-sun font-display font-extrabold">SK</span>
+          <span className="min-w-0 flex-1 space-y-1.5">
+            <span className="block h-2.5 w-3/4 rounded-full bg-ink/80" />
+            <span className="block h-2 w-1/2 rounded-full bg-ink/20" />
+          </span>
+          <span className="rounded-full bg-mint px-2 py-1 text-[11px] font-bold">Applied ✓</span>
+        </div>
+      </Tile>
+
+      {/* bilingual */}
+      <Tile href="/templates" className="bg-sun text-ink">
+        <h3 className="font-display text-xl font-bold">{locale === "hi" ? "हिन्दी और English, दोनों।" : "Hindi & English, side by side."}</h3>
+        <p className="mt-1 text-sm text-ink/70">Devanagari fonts that render properly, plus English — in the same design.</p>
+        <div className="mt-auto flex items-end gap-2 font-display font-extrabold leading-none">
+          <span className="hindi text-7xl">अ</span>
+          <span className="pb-2 text-2xl text-ink/40">+</span>
+          <span className="text-7xl">A</span>
+        </div>
+      </Tile>
+
+      {/* AI */}
+      <Tile href="/ai" className="bg-mint text-ink">
+        <h3 className="flex items-center gap-2 font-display text-xl font-bold"><Sparkles className="size-5 text-[#0F7B5C]" /> Words, written for you.</h3>
+        <p className="mt-1 text-sm text-ink/70">Captions, offers and festival wishes in seconds.</p>
+        <div className="mt-auto space-y-2 text-sm">
+          <p className="ml-auto w-fit rounded-2xl rounded-br-md bg-white px-3 py-2 shadow-sm">Diwali offer for my sweet shop</p>
+          <p className="w-fit rounded-2xl rounded-bl-md bg-ink px-3 py-2 text-white">🪔 Is Diwali, mithaas dugni! Flat 20% off on all gift boxes.</p>
+        </div>
+      </Tile>
+
+      {/* video */}
+      <Tile href="/templates?kind=VIDEO" className="bg-night text-white">
+        <h3 className="font-display text-xl font-bold">Posts that move.</h3>
+        <p className="mt-1 text-sm text-white/70">Animate any design and download a reel-ready video.</p>
+        <div className="mt-auto flex items-center gap-3">
+          <span className="grid size-11 place-items-center rounded-full bg-coral"><Play className="size-5 fill-white" /></span>
+          <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/15"><span className="block h-full w-2/3 rounded-full bg-gradient-to-r from-sun to-coral" /></span>
+          <span className="text-xs tabular-nums text-white/60">0:06</span>
+        </div>
+      </Tile>
+
+      {/* resize — full-width strip */}
+      <Tile href="/create" className="border border-line bg-white text-ink sm:col-span-2 lg:col-span-4 lg:flex-row lg:items-center lg:gap-10">
+        <div className="lg:max-w-md">
+          <h3 className="font-display text-2xl font-bold">One design. Every size.</h3>
+          <p className="mt-1 text-muted">Turn an Instagram post into a WhatsApp status, a story or a print flyer — without starting again.</p>
+        </div>
+        <div className="mt-6 flex flex-1 items-end justify-center gap-4 lg:mt-0 lg:justify-end">
+          {[
+            { w: 92, h: 92, l: "Post 1:1", c: "bg-brand-soft ring-brand/30" },
+            { w: 58, h: 104, l: "Status 9:16", c: "bg-coral-soft ring-coral/30" },
+            { w: 140, h: 80, l: "Banner 16:9", c: "bg-mint-soft ring-[#0F7B5C]/30" },
+            { w: 74, h: 104, l: "Flyer A4", c: "bg-sun/30 ring-amber-500/30" },
+          ].map((s) => (
+            <span key={s.l} className="flex flex-col items-center gap-2">
+              <span className={`rounded-xl ring-2 ${s.c}`} style={{ width: s.w, height: s.h }} />
+              <span className="text-xs font-semibold text-muted">{s.l}</span>
+            </span>
+          ))}
+        </div>
+      </Tile>
+    </div>
+  );
+}
+
+function Tile({ href, className = "", children }: { href: string; className?: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className={`group relative flex flex-col overflow-hidden rounded-[2rem] p-6 transition duration-300 hover:-translate-y-1 hover:shadow-lift sm:p-7 ${className}`}>
+      <ArrowUpRight className="absolute right-5 top-5 size-5 opacity-0 transition group-hover:opacity-70" />
+      {children}
+    </Link>
+  );
+}

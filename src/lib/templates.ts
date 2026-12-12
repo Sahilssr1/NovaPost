@@ -1,0 +1,128 @@
+import "server-only";
+import type { Prisma } from "@prisma/client";
+import { z } from "zod";
+import { prisma } from "./db";
+
+export const templateQuerySchema = z.object({
+  q: z.string().trim().max(100).optional(),
+  category: z.string().max(60).optional(),
+  industry: z.string().max(60).optional(),
+  festival: z.string().max(80).optional(),
+  lang: z.string().max(8).optional(),
+  format: z.string().max(40).optional(),
+  kind: z.enum(["STATIC", "VIDEO"]).optional(),
+  price: z.enum(["free", "premium"]).optional(),
+  sort: z.enum(["trending", "newest", "popular"]).default("trending"),
+  page: z.coerce.number().int().min(1).max(500).default(1),
+  pageSize: z.coerce.number().int().min(1).max(60).default(24),
+  favorites: z.enum(["1"]).optional(),
+});
+export type TemplateQuery = z.infer<typeof templateQuerySchema>;
+
+export const templateCardSelect = {
+  id: true,
+  slug: true,
+  title: true,
+  format: true,
+  kind: true,
+  width: true,
+  height: true,
+  isPremium: true,
+  isTrending: true,
+  thumbnailUrl: true,
+  updatedAt: true,
+  languageCode: true,
+  category: { select: { slug: true, name: true, nameHi: true } },
+  industry: { select: { slug: true, name: true } },
+  festival: { select: { slug: true, name: true } },
+} satisfies Prisma.TemplateSelect;
+
+export type TemplateCardData = Prisma.TemplateGetPayload<{ select: typeof templateCardSelect }> & { favorite?: boolean };
+
+export async function searchTemplates(query: TemplateQuery, userId?: string | null) {
+  const where: Prisma.TemplateWhereInput = { status: "PUBLISHED" };
+  const and: Prisma.TemplateWhereInput[] = [];
+  if (query.q) {
+    const terms = query.q.split(/\s+/).filter(Boolean).slice(0, 5);
+    for (const term of terms) {
+      and.push({
+        OR: [
+          { title: { contains: term } },
+          { description: { contains: term } },
+          { tags: { some: { tag: { name: { contains: term.toLowerCase() } } } } },
+          { festival: { name: { contains: term } } },
+          { festival: { nameHi: { contains: term } } },
+          { industry: { name: { contains: term } } },
+          { category: { name: { contains: term } } },
+        ],
+      });
+    }
+  }
+  if (query.category) and.push({ category: { slug: query.category } });
+  if (query.industry) and.push({ industry: { slug: query.industry } });
+  if (query.festival) and.push({ festival: { slug: query.festival } });
+  if (query.lang) and.push({ languageCode: query.lang });
+  if (query.format) and.push({ format: query.format });
+  if (query.kind) and.push({ kind: query.kind });
+  if (query.price) and.push({ isPremium: query.price === "premium" });
+  if (query.favorites && userId) and.push({ favorites: { some: { userId } } });
+  if (and.length) where.AND = and;
+
+  const orderBy: Prisma.TemplateOrderByWithRelationInput[] =
+    query.sort === "newest"
+      ? [{ publishedAt: "desc" }, { createdAt: "desc" }]
+      : query.sort === "popular"
+        ? [{ useCount: "desc" }, { popularity: "desc" }]
+        : [{ isTrending: "desc" }, { popularity: "desc" }];
+
+  const [total, items] = await Promise.all([
+    prisma.template.count({ where }),
+    prisma.template.findMany({ where, orderBy, skip: (query.page - 1) * query.pageSize, take: query.pageSize, select: templateCardSelect }),
+  ]);
+
+  let favSet = new Set<string>();
+  if (userId && items.length) {
+    const favs = await prisma.favorite.findMany({ where: { userId, templateId: { in: items.map((i) => i.id) } }, select: { templateId: true } });
+    favSet = new Set(favs.map((f) => f.templateId));
+  }
+  return {
+    total,
+    page: query.page,
+    pageSize: query.pageSize,
+    pages: Math.max(1, Math.ceil(total / query.pageSize)),
+    items: items.map((i) => ({ ...i, favorite: favSet.has(i.id) })) as TemplateCardData[],
+  };
+}
+
+export async function upcomingFestivals(limit = 12) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return prisma.festival.findMany({
+    where: { active: true, date: { gte: today } },
+    orderBy: { date: "asc" },
+    take: limit,
+    include: { _count: { select: { templates: { where: { status: "PUBLISHED" } } } } },
+  });
+}
+
+export async function getFacets(locale: "en" | "hi" = "en") {
+  const { FORMATS } = await import("./design/formats");
+  const [categories, industries, festivals, languages] = await Promise.all([
+    prisma.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    prisma.industry.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
+    prisma.festival.findMany({ where: { active: true, templates: { some: { status: "PUBLISHED" } } }, orderBy: { date: "asc" } }),
+    prisma.language.findMany({ where: { active: true } }),
+  ]);
+  const hi = locale === "hi";
+  return {
+    categories: categories.map((c) => ({ value: c.slug, label: hi && c.nameHi ? c.nameHi : c.name })),
+    industries: industries.map((c) => ({ value: c.slug, label: hi && c.nameHi ? c.nameHi : c.name })),
+    festivals: festivals.map((c) => ({ value: c.slug, label: `${hi && c.nameHi ? c.nameHi : c.name} · ${c.date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" })}` })),
+    languages: languages.map((l) => ({ value: l.code, label: `${l.nativeName} (${l.name})` })),
+    formats: FORMATS.map((f) => ({ value: f.key, label: hi ? f.nameHi : f.name })),
+  };
+}
+
+export async function templatesFor(where: Prisma.TemplateWhereInput, take: number, orderBy: Prisma.TemplateOrderByWithRelationInput[] = [{ isTrending: "desc" }, { popularity: "desc" }]) {
+  return prisma.template.findMany({ where: { status: "PUBLISHED", ...where }, orderBy, take, select: templateCardSelect });
+}

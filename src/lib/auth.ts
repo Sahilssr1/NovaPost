@@ -1,0 +1,49 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import bcrypt from "bcryptjs";
+import { prisma } from "./db";
+import { SESSION_COOKIE, SESSION_TTL_SECONDS, signSession, verifySession } from "./session";
+
+export type CurrentUser = { id: string; email: string; name: string; role: "USER" | "EDITOR" | "ADMIN"; locale: string };
+
+export const hashPassword = (pw: string) => bcrypt.hash(pw, 12);
+export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
+
+export async function startSession(user: { id: string; role: string; name: string }) {
+  const token = await signSession({ sub: user.id, role: user.role as CurrentUser["role"], name: user.name });
+  (await cookies()).set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: SESSION_TTL_SECONDS,
+  });
+}
+
+export async function endSession() {
+  (await cookies()).delete(SESSION_COOKIE);
+}
+
+/** Reads the session cookie and re-checks the user in the DB (role/suspension changes apply immediately). */
+export async function getCurrentUser(): Promise<CurrentUser | null> {
+  const session = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
+  if (!session) return null;
+  const user = await prisma.user.findUnique({ where: { id: session.sub }, select: { id: true, email: true, name: true, role: true, status: true, locale: true } });
+  if (!user || user.status !== "ACTIVE") return null;
+  return { id: user.id, email: user.email, name: user.name, role: user.role as CurrentUser["role"], locale: user.locale };
+}
+
+export async function requireUser(next?: string): Promise<CurrentUser> {
+  const user = await getCurrentUser();
+  if (!user) redirect(`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`);
+  return user;
+}
+
+export async function requireAdmin(): Promise<CurrentUser> {
+  const user = await requireUser("/admin");
+  if (user.role !== "ADMIN" && user.role !== "EDITOR") redirect("/dashboard");
+  return user;
+}
+
+export const isStaff = (u: CurrentUser | null) => !!u && (u.role === "ADMIN" || u.role === "EDITOR");

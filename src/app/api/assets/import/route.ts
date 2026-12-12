@@ -1,0 +1,39 @@
+import { z } from "zod";
+import { prisma } from "@/lib/db";
+import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
+import { PROVIDERS } from "@/lib/assets/providers";
+import { newKey, sniffImage, storage, ALLOWED_IMAGE_TYPES } from "@/lib/storage";
+
+/**
+ * Mirrors a third-party image into local storage with its licence metadata.
+ * The item is re-fetched from the provider so licence data can't be spoofed.
+ */
+export const POST = handler(async (req: Request) => {
+  await apiUser();
+  const { provider, externalId } = await parseBody(req, z.object({ provider: z.string().max(30), externalId: z.string().max(80) }));
+  const existing = await prisma.asset.findUnique({ where: { provider_externalId: { provider, externalId } }, include: { license: true } });
+  if (existing) return ok({ asset: existing });
+
+  const p = PROVIDERS[provider];
+  if (!p || !p.enabled()) throw new HttpError(400, "Provider unavailable");
+  const item = await p.get(externalId);
+  if (!item) throw new HttpError(404, "Asset not found or its licence doesn't allow commercial use.");
+  const license = await prisma.license.findUnique({ where: { code: item.licenseCode } });
+  if (!license?.commercialUse) throw new HttpError(422, "This asset's licence doesn't permit commercial use.");
+
+  const res = await fetch(item.fullUrl, { headers: { "User-Agent": "Kalavix/0.1" }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) throw new HttpError(502, "Couldn't download the image from the provider.");
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (buf.length > 15 * 1024 * 1024) throw new HttpError(413, "Image is too large to import.");
+  const mime = sniffImage(buf);
+  if (!mime || mime === "image/svg+xml") throw new HttpError(415, "Unsupported image type from provider.");
+  const { url } = await storage.put(newKey(`assets/${provider}`, ALLOWED_IMAGE_TYPES[mime]), buf, mime);
+  const asset = await prisma.asset.create({
+    data: {
+      provider, externalId, kind: "IMAGE", title: item.title.slice(0, 200), url, thumbUrl: item.thumbUrl, sourceUrl: item.sourceUrl, creator: item.creator?.slice(0, 200),
+      attribution: item.attribution?.slice(0, 500), width: item.width, height: item.height, licenseId: license.id,
+    },
+    include: { license: true },
+  });
+  return ok({ asset }, { status: 201 });
+});

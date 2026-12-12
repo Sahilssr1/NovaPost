@@ -1,0 +1,164 @@
+import Link from "next/link";
+import { ArrowRight, CalendarDays } from "lucide-react";
+import { FORMATS } from "@/lib/design/formats";
+import { DynamicIcon } from "@/components/ui/DynamicIcon";
+import { TemplateCard, type CardTemplate } from "@/components/templates/TemplateCard";
+import { thumbSrc } from "@/lib/thumbs";
+import { Reveal } from "./Reveal";
+
+export function SectionHead({ eyebrow, title, sub, href, linkLabel }: { eyebrow?: string; title: string; sub?: string; href?: string; linkLabel?: string }) {
+  return (
+    <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <div className="max-w-2xl">
+        {eyebrow && <p className="mb-2 text-sm font-bold uppercase tracking-[0.18em] text-coral">{eyebrow}</p>}
+        <h2 className="font-display text-3xl font-extrabold leading-[1.05] tracking-tight sm:text-[42px]">{title}</h2>
+        {sub && <p className="mt-3 text-lg text-muted">{sub}</p>}
+      </div>
+      {href && (
+        <Link href={href} className="group inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-4 py-2 text-sm font-bold text-ink hover:border-ink">
+          {linkLabel ?? "View all"} <ArrowRight className="size-4 transition group-hover:translate-x-0.5" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+const QUICK = ["instagram-post", "instagram-story", "facebook-post", "whatsapp-status", "youtube-thumbnail", "business-poster", "festival-greeting", "flyer", "visiting-card", "banner", "invitation", "presentation"];
+
+export function QuickCreate({ locale }: { locale: "en" | "hi" }) {
+  const items = QUICK.map((k) => FORMATS.find((f) => f.key === k)!);
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      {items.map((f, i) => {
+        const ratio = f.width / f.height;
+        const w = ratio >= 1 ? 64 : 64 * ratio;
+        const h = ratio >= 1 ? 64 / ratio : 64;
+        return (
+          <Reveal key={f.key} delay={i * 0.03}>
+            <Link href={`/create?format=${f.key}`} prefetch={false} className="group flex h-full flex-col items-start gap-4 rounded-3xl p-4 ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-card" style={{ background: f.tint }}>
+              <div className="flex h-20 w-full items-center justify-center">
+                <div className="grid place-items-center rounded-lg border-2 border-ink/80 bg-white/70 text-ink transition group-hover:rotate-[-4deg] group-hover:scale-110" style={{ width: w, height: h }}>
+                  <DynamicIcon name={f.icon} className="size-5" />
+                </div>
+              </div>
+              <div>
+                <p className="font-bold leading-tight">{locale === "hi" ? f.nameHi : f.name}</p>
+                <p className="text-xs font-medium text-ink/60">{f.width} × {f.height}</p>
+              </div>
+            </Link>
+          </Reveal>
+        );
+      })}
+    </div>
+  );
+}
+
+export function TemplateRow({ items, labels }: { items: CardTemplate[]; labels: { use: string; free: string; premium: string } }) {
+  return (
+    <div className="columns-2 gap-4 sm:columns-3 lg:columns-5">
+      {items.map((t) => (
+        <TemplateCard key={t.id} t={t} labels={labels} />
+      ))}
+    </div>
+  );
+}
+
+const TYPE_STYLE: Record<string, string> = {
+  HINDU: "bg-[#FFE7D1] text-[#9A3B00]", MUSLIM: "bg-[#D9F2E6] text-[#0B4F3C]", SIKH: "bg-[#FFE9C7] text-[#7A4A00]", CHRISTIAN: "bg-[#FFE0E3] text-[#8E0F2A]",
+  JAIN: "bg-[#FFF3C4] text-[#6B5200]", BUDDHIST: "bg-[#FFF3C4] text-[#6B5200]", NATIONAL: "bg-[#E2E8FF] text-[#0B1F5C]", INTERNATIONAL: "bg-brand-soft text-brand",
+  REGIONAL: "bg-mint-soft text-[#0F6B4F]", ANNIVERSARY: "bg-[#EDE3FF] text-[#4B1F8C]", AWARENESS: "bg-[#E3F2FF] text-[#0A4F8C]",
+};
+export const typeLabel = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
+
+export type FestivalWithTemplates = {
+  id: string; slug: string; name: string; nameHi: string | null; type: string; date: Date; isTentative: boolean; region: string | null; color: string | null;
+  templates: { id: string; title: string; width: number; height: number; thumbnailUrl: string | null; updatedAt: Date }[];
+};
+
+export function FestivalCard({ f, locale }: { f: FestivalWithTemplates; locale: "en" | "hi" }) {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(f.date).getTime() - today.getTime()) / 86400000);
+  const when = days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;
+  return (
+    <Link href={`/templates?festival=${f.slug}`} className="group flex w-[290px] shrink-0 flex-col overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-lift sm:w-auto">
+      <div className="flex items-start gap-4 p-5">
+        <div className="grid w-16 shrink-0 place-items-center rounded-2xl py-2 text-white" style={{ background: f.color ?? "#7955E9" }}>
+          <span className="text-2xl font-extrabold leading-none">{new Date(f.date).getDate()}</span>
+          <span className="text-xs font-bold uppercase">{new Date(f.date).toLocaleDateString("en-IN", { month: "short" })}</span>
+        </div>
+        <div className="min-w-0">
+          <p className={`font-display text-lg font-bold leading-tight ${locale === "hi" ? "hindi" : ""}`}>{locale === "hi" && f.nameHi ? f.nameHi : f.name}</p>
+          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+            <span className={`rounded-full px-2 py-0.5 font-bold ${TYPE_STYLE[f.type] ?? "bg-ink/5"}`}>{typeLabel(f.type)}</span>
+            <span className="font-semibold text-coral">{when}</span>
+            {f.isTentative && <span className="text-muted" title="Lunar date — may vary by a day by region">· tentative</span>}
+          </p>
+        </div>
+      </div>
+      <div className="mt-auto grid grid-cols-3 gap-1.5 px-5 pb-5">
+        {f.templates.slice(0, 3).map((t) => (
+          <div key={t.id} className="aspect-square overflow-hidden rounded-xl bg-paper">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={thumbSrc(t)} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
+          </div>
+        ))}
+        {f.templates.length === 0 && <p className="col-span-3 flex items-center gap-2 text-sm text-muted"><CalendarDays className="size-4" /> Designs coming soon</p>}
+      </div>
+    </Link>
+  );
+}
+
+export function BusinessGrid({ industries, locale }: { industries: { slug: string; name: string; nameHi: string | null; icon: string | null; color: string | null; _count: { templates: number } }[]; locale: "en" | "hi" }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {industries.map((ind, i) => (
+        <Reveal key={ind.slug} delay={(i % 4) * 0.05}>
+          <Link href={`/templates?industry=${ind.slug}`} className="group relative flex h-36 flex-col justify-between overflow-hidden rounded-3xl p-5 text-white transition hover:-translate-y-1 hover:shadow-lift" style={{ background: `linear-gradient(140deg, ${ind.color ?? "#7955E9"}, ${shade(ind.color ?? "#7955E9")})` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/icons/svg?name=${encodeURIComponent(ind.icon ?? "ph:storefront-fill")}&color=%23ffffff`} alt="" className="absolute -bottom-4 -right-4 size-28 opacity-25 transition duration-500 group-hover:rotate-[-8deg] group-hover:scale-110" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={`/api/icons/svg?name=${encodeURIComponent(ind.icon ?? "ph:storefront-fill")}&color=%23ffffff`} alt="" className="size-8" />
+            <div className="relative">
+              <p className={`text-lg font-bold leading-tight ${locale === "hi" ? "hindi" : ""}`}>{locale === "hi" && ind.nameHi ? ind.nameHi : ind.name}</p>
+              <p className="text-sm text-white/80">{ind._count.templates} designs</p>
+            </div>
+          </Link>
+        </Reveal>
+      ))}
+    </div>
+  );
+}
+
+function shade(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.max(0, ((n >> 16) & 255) - 60);
+  const g = Math.max(0, ((n >> 8) & 255) - 60);
+  const b = Math.max(0, (n & 255) - 60);
+  return `rgb(${r},${g},${b})`;
+}
+
+export const FAQS = [
+  { q: "Is Kalavix free to use?", a: "Yes. The Free plan includes every free template, PNG/JPG downloads, a brand kit and one-click business details. Paid plans unlock premium templates, high-resolution and PDF/video exports, more brand kits and AI credits." },
+  { q: "Can I add my logo, phone number and address automatically?", a: "Save your details once in Brand Kit. In the editor, click “Add your business details” and Kalavix fills the name, logo, phone, WhatsApp, website and address into the template — shrinking text so it always fits." },
+  { q: "Are the templates safe to use for my business?", a: "Every template is an original Kalavix design with editable layers. Photos you add from Openverse or Wikimedia Commons are filtered to licences that allow commercial use, and their attribution is saved with the asset." },
+  { q: "Do you have Hindi templates?", a: "Yes — there are Hindi versions of festival greetings, offers and invitations, with Devanagari fonts like Mukta, Baloo 2, Rozha One and Tiro Devanagari built in. The whole site can also be switched to हिन्दी." },
+  { q: "Which download formats are supported?", a: "PNG and JPG on every plan; PDF and animated video (WebM) from the Starter plan; up to 4× print resolution on Professional and Agency." },
+  { q: "How do festival dates work?", a: "The calendar lists upcoming Indian festivals and important days. Festivals that follow the lunar calendar are marked “tentative”, since the date can vary by a day by region or moon sighting." },
+];
+
+export function FAQ() {
+  return (
+    <div className="mx-auto max-w-3xl divide-y divide-line rounded-3xl border border-line bg-white">
+      {FAQS.map((f) => (
+        <details key={f.q} className="group p-6 [&_summary::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold">
+            {f.q}
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-paper text-xl transition group-open:rotate-45">+</span>
+          </summary>
+          <p className="mt-3 text-muted">{f.a}</p>
+        </details>
+      ))}
+    </div>
+  );
+}

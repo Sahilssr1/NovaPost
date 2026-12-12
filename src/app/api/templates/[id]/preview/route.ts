@@ -1,0 +1,33 @@
+import { prisma } from "@/lib/db";
+import { getCurrentUser, isStaff } from "@/lib/auth";
+import { designToSvg, iconNamesIn } from "@/lib/design/svg";
+import { getIcons } from "@/lib/icons";
+import type { DesignDoc } from "@/lib/design/types";
+
+// Rendered previews, keyed by id + version + width (templates change rarely).
+const cache = new Map<string, string>();
+const MAX = 1500;
+
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const t = await prisma.template.findUnique({ where: { id }, select: { design: true, status: true, updatedAt: true } });
+  if (!t) return new Response("Not found", { status: 404 });
+  if (t.status !== "PUBLISHED" && !isStaff(await getCurrentUser())) return new Response("Not found", { status: 404 });
+  const etag = `"${t.updatedAt.getTime()}"`;
+  if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304 });
+  const url = new URL(req.url);
+  const w = Math.min(800, Math.max(120, Number(url.searchParams.get("w")) || 480));
+  const key = `${id}:${t.updatedAt.getTime()}:${w}`;
+  let svg = cache.get(key);
+  if (!svg) {
+    const doc = t.design as unknown as DesignDoc;
+    svg = designToSvg(doc, { icons: await getIcons(iconNamesIn(doc)), maxWidth: w });
+    if (cache.size >= MAX) cache.delete(cache.keys().next().value as string);
+    cache.set(key, svg);
+  }
+  // the URL carries ?v=<updatedAt>, so a versioned request can be cached for good
+  const cacheControl = url.searchParams.get("v") ? "public, max-age=31536000, immutable" : "public, max-age=300, stale-while-revalidate=86400";
+  return new Response(svg, {
+    headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": cacheControl, ETag: etag, "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'" },
+  });
+}

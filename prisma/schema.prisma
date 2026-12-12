@@ -1,0 +1,384 @@
+// Kalavix data model.
+// Local development runs on SQLite (zero setup). For production, change the
+// provider to "postgresql" — the schema avoids SQLite-only features so it ports
+// directly. String "enums" are validated in the app layer (src/lib/validation.ts).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ── Identity ────────────────────────────────────────────────────────────────
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String
+  name         String
+  role         String    @default("USER") // USER | EDITOR | ADMIN
+  status       String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  locale       String    @default("en")
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  profile       UserProfile?
+  designs       Design[]
+  brandKits     BrandKit[]
+  uploads       Upload[]
+  favorites     Favorite[]
+  downloads     Download[]
+  subscriptions Subscription[]
+  payments      Payment[]
+  activity      ActivityLog[]
+  templates     Template[]     @relation("TemplateAuthor")
+}
+
+model UserProfile {
+  id        String  @id @default(cuid())
+  userId    String  @unique
+  user      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  phone     String?
+  company   String?
+  avatarUrl String?
+  jobRole   String?
+}
+
+// ── Taxonomy ────────────────────────────────────────────────────────────────
+
+model Category {
+  id        String     @id @default(cuid())
+  slug      String     @unique
+  name      String
+  nameHi    String?
+  icon      String?
+  color     String?
+  sortOrder Int        @default(0)
+  active    Boolean    @default(true)
+  templates Template[]
+}
+
+model Industry {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  name        String
+  nameHi      String?
+  description String?
+  icon        String?
+  color       String?
+  sortOrder   Int        @default(0)
+  active      Boolean    @default(true)
+  templates   Template[]
+}
+
+model Festival {
+  id          String     @id @default(cuid())
+  slug        String     @unique
+  name        String
+  nameHi      String?
+  type        String // HINDU | MUSLIM | SIKH | CHRISTIAN | JAIN | BUDDHIST | NATIONAL | INTERNATIONAL | REGIONAL | ANNIVERSARY | AWARENESS
+  date        DateTime
+  endDate     DateTime?
+  isTentative Boolean    @default(false) // lunar / moon-sighting dates
+  region      String?
+  description String?
+  color       String?
+  active      Boolean    @default(true)
+  templates   Template[]
+
+  @@index([date])
+}
+
+model Language {
+  code       String     @id // en, hi, mr, ...
+  name       String
+  nativeName String
+  active     Boolean    @default(true)
+  templates  Template[]
+}
+
+model Tag {
+  id        String        @id @default(cuid())
+  name      String        @unique
+  templates TemplateTag[]
+}
+
+model License {
+  id                  String     @id @default(cuid())
+  code                String     @unique // KALAVIX-ORIGINAL, CC0-1.0, CC-BY-4.0, ...
+  name                String
+  url                 String?
+  commercialUse       Boolean    @default(true)
+  requiresAttribution Boolean    @default(false)
+  allowsModification  Boolean    @default(true)
+  notes               String?
+  templates           Template[]
+  assets              Asset[]
+}
+
+// ── Templates ───────────────────────────────────────────────────────────────
+
+model Template {
+  id            String    @id @default(cuid())
+  slug          String    @unique
+  title         String
+  description   String?
+  format        String // instagram-post, instagram-story, ... (src/lib/design/formats.ts)
+  kind          String    @default("STATIC") // STATIC | VIDEO
+  width         Int
+  height        Int
+  design        Json // versioned DesignDoc (src/lib/design/types.ts)
+  schemaVersion Int       @default(1)
+  thumbnailUrl  String?
+  previewUrl    String?
+  isPremium     Boolean   @default(false)
+  status        String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  isFeatured    Boolean   @default(false)
+  isTrending    Boolean   @default(false)
+  popularity    Int       @default(0)
+  useCount      Int       @default(0)
+  publishedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  categoryId   String?
+  category     Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  industryId   String?
+  industry     Industry? @relation(fields: [industryId], references: [id], onDelete: SetNull)
+  festivalId   String?
+  festival     Festival? @relation(fields: [festivalId], references: [id], onDelete: SetNull)
+  languageCode String    @default("en")
+  language     Language  @relation(fields: [languageCode], references: [code])
+  licenseId    String?
+  license      License?  @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  createdById  String?
+  createdBy    User?     @relation("TemplateAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+
+  tags      TemplateTag[]
+  assets    TemplateAsset[]
+  favorites Favorite[]
+  designs   Design[]
+
+  @@index([status, format])
+  @@index([categoryId])
+  @@index([industryId])
+  @@index([festivalId])
+}
+
+model TemplateTag {
+  templateId String
+  tagId      String
+  template   Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([templateId, tagId])
+}
+
+// Third-party or internal assets with license + attribution metadata.
+model Asset {
+  id          String          @id @default(cuid())
+  provider    String // internal | upload | openverse | wikimedia | iconify | pixabay | unsplash | pexels
+  externalId  String?
+  kind        String // IMAGE | ICON | FONT | VIDEO | SHAPE
+  title       String?
+  url         String // local storage URL (assets are mirrored so exports work offline)
+  thumbUrl    String?
+  sourceUrl   String? // original page for attribution
+  creator     String?
+  attribution String?
+  width       Int?
+  height      Int?
+  licenseId   String?
+  license     License?        @relation(fields: [licenseId], references: [id], onDelete: SetNull)
+  createdAt   DateTime        @default(now())
+  templates   TemplateAsset[]
+
+  @@unique([provider, externalId])
+}
+
+model TemplateAsset {
+  templateId String
+  assetId    String
+  template   Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  asset      Asset    @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@id([templateId, assetId])
+}
+
+// ── User content ────────────────────────────────────────────────────────────
+
+model Design {
+  id           String          @id @default(cuid())
+  userId       String
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title        String
+  format       String
+  width        Int
+  height       Int
+  data         Json
+  version      Int             @default(1)
+  thumbnailUrl String?
+  templateId   String?
+  template     Template?       @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  deletedAt    DateTime?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  versions     DesignVersion[]
+  downloads    Download[]
+
+  @@index([userId, updatedAt])
+}
+
+model DesignVersion {
+  id        String   @id @default(cuid())
+  designId  String
+  design    Design   @relation(fields: [designId], references: [id], onDelete: Cascade)
+  version   Int
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@unique([designId, version])
+}
+
+model BrandKit {
+  id           String   @id @default(cuid())
+  userId       String
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name         String   @default("My Brand")
+  businessName String?
+  tagline      String?
+  logoUrl      String?
+  phone        String?
+  whatsapp     String?
+  website      String?
+  email        String?
+  address      String?
+  colors       Json // string[]
+  fonts        Json // { heading, body }
+  socials      Json // { instagram, facebook, youtube, x, linkedin }
+  isDefault    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Upload {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name       String
+  url        String
+  storageKey String
+  mime       String
+  size       Int
+  width      Int?
+  height     Int?
+  createdAt  DateTime @default(now())
+}
+
+model Favorite {
+  userId     String
+  templateId String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  template   Template @relation(fields: [templateId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+
+  @@id([userId, templateId])
+}
+
+model Download {
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  designId   String?
+  design     Design?  @relation(fields: [designId], references: [id], onDelete: SetNull)
+  templateId String?
+  format     String // PNG | JPG | PDF | WEBM
+  scale      Float    @default(1)
+  createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+// ── Billing ─────────────────────────────────────────────────────────────────
+
+model Plan {
+  id                String         @id @default(cuid())
+  code              String         @unique // FREE | STARTER | PRO | AGENCY
+  name              String
+  tagline           String?
+  priceMonthlyPaise Int            @default(0)
+  priceYearlyPaise  Int            @default(0)
+  currency          String         @default("INR")
+  features          Json // string[] shown on pricing page
+  limits            Json // PlanLimits (src/lib/plans.ts)
+  highlight         Boolean        @default(false)
+  active            Boolean        @default(true)
+  sortOrder         Int            @default(0)
+  subscriptions     Subscription[]
+  payments          Payment[]
+}
+
+model Subscription {
+  id                 String   @id @default(cuid())
+  userId             String
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId             String
+  plan               Plan     @relation(fields: [planId], references: [id])
+  status             String // ACTIVE | EXPIRED | CANCELLED
+  interval           String // MONTHLY | YEARLY
+  currentPeriodStart DateTime
+  currentPeriodEnd   DateTime
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  @@index([userId, status])
+}
+
+model Payment {
+  id                String   @id @default(cuid())
+  userId            String
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId            String
+  plan              Plan     @relation(fields: [planId], references: [id])
+  interval          String
+  amountPaise       Int
+  currency          String   @default("INR")
+  razorpayOrderId   String   @unique
+  razorpayPaymentId String?  @unique
+  status            String   @default("CREATED") // CREATED | PAID | FAILED
+  failureReason     String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model WebhookEvent {
+  id          String   @id // x-razorpay-event-id
+  type        String
+  payload     String
+  processedAt DateTime @default(now())
+}
+
+// ── Ops ─────────────────────────────────────────────────────────────────────
+
+model ActivityLog {
+  id         String   @id @default(cuid())
+  userId     String?
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String // e.g. design.create, template.publish, payment.paid
+  entityType String?
+  entityId   String?
+  meta       Json?
+  createdAt  DateTime @default(now())
+
+  @@index([action, createdAt])
+}
+
+model Setting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
