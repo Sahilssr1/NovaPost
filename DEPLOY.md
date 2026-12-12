@@ -1,101 +1,81 @@
-# Putting Kalavix live on kalavix.in (VPS)
+# Putting Kalavix live on kalavix.in
 
-This guide assumes an **Ubuntu 22.04 or 24.04** VPS where you can log in as `root`.
-Replace `YOUR_SERVER_IP` with your VPS's IP address everywhere below.
+Kalavix goes on the **same Hostinger VPS as BHC** (`srv1833635.hstgr.cloud`, IP `200.97.172.67`)
+and is set up **the same way BHC was**:
 
-Commands in **PowerShell** boxes run on your Windows PC. Everything else runs on the
-server after you have logged in with `ssh`.
+- Kalavix runs in its own Docker project (`kalavix`) in `/opt/kalavix`.
+- NovaStay's Nginx container (`novastay-nginx-1`) already owns ports 80/443. Kalavix only
+  **adds** its own blocks to the end of that Nginx file; nothing of NovaStay or BHC is changed,
+  restarted or removed.
+- Its data (database, uploaded images) lives in `/opt/kalavix/data`, so rebuilding the app never loses it.
+
+Commands in **PowerShell** boxes run on your Windows PC. Everything else runs on the server.
+
+> **Never run** `docker system prune`, `docker compose down -v`, or anything inside
+> `/root/NovaStay` or `/opt/bhc2026`. Never edit the Nginx file with `nano`/`sed -i`
+> (it's mounted into the container; only append with `>>` as shown below).
 
 ---
 
-## Step 1 — Point the domain at the server (DNS)
+## Step 1 — DNS (Hostinger → Domains → kalavix.in → DNS / Nameservers)
 
-In your domain panel (where you bought kalavix.in), open **DNS / Manage DNS records** and set:
+| Type | Name | Points to        | TTL |
+|------|------|------------------|-----|
+| A    | @    | 200.97.172.67    | 300 |
+| A    | www  | 200.97.172.67    | 300 |
 
-| Type | Name | Value            | TTL  |
-|------|------|------------------|------|
-| A    | @    | YOUR_SERVER_IP   | 3600 |
-| A    | www  | YOUR_SERVER_IP   | 3600 |
-
-Delete any other **A** or **AAAA** records for `@` and `www` (for example a "parking" page).
-DNS can take from a few minutes to a few hours. Check it from your PC:
+Delete any other `A`/`AAAA` record for `@` or `www` (Hostinger adds a "parking" one, e.g. `2.57.91.91`).
+Keep any `MX`/`TXT` (email) records. Check from your PC until it shows `200.97.172.67`:
 
 ```powershell
 nslookup kalavix.in
 ```
 
-It should show your server's IP.
-
----
-
-## Step 2 — Log in to the server
+## Step 2 — Log in and look before touching anything
 
 ```powershell
-ssh root@YOUR_SERVER_IP
+ssh root@200.97.172.67
 ```
 
-## Step 3 — Update the server and install the tools
-
 ```bash
-apt update && apt upgrade -y
-apt install -y git nginx curl ufw sqlite3
-
-# Node.js 22 (LTS)
-curl -fsSL https://deb.nodesource.com/setup_22.x | bash -
-apt install -y nodejs
-node -v      # should print v22.x
-
-# PM2 keeps the app running and restarts it after a reboot
-npm install -g pm2
-
-# Firewall: allow SSH and web traffic only
-ufw allow OpenSSH
-ufw allow 'Nginx Full'
-ufw --force enable
+docker ps --format 'table {{.Names}}\t{{.Status}}'      # NovaStay + BHC should all be "Up (healthy)"
+free -h && df -h /                                       # need ~2 GB free RAM for the build
+ss -ltn | grep -c ':3107 ' || true                       # must print 0 (port free)
+docker inspect novastay-nginx-1 --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
+certbot certificates | grep -E 'Certificate Name|Expiry'
 ```
 
-## Step 4 — Put the code on the server
+The `inspect` line must show `/root/NovaStay/nginx/compose.conf -> /etc/nginx/conf.d/default.conf`
+and `/etc/letsencrypt`. If the names differ, stop and use the names you see in the steps below.
 
-**Option A — from GitHub (recommended, makes updates easy).**
-First commit and push the project from your PC (`.env`, the database and uploads are
-already excluded by `.gitignore`). Then on the server:
+## Step 3 — Get the code and make the folders
 
 ```bash
-mkdir -p /var/www && cd /var/www
-git clone https://github.com/Sahilssr1/NovaPost.git kalavix
-cd kalavix
+mkdir -p /opt/kalavix && cd /opt/kalavix
+git clone https://github.com/Sahilssr1/NovaPost.git source
+install -d -o 1001 -g 1001 /opt/kalavix/data/db /opt/kalavix/data/uploads /opt/kalavix/data/cache
+mkdir -p /opt/kalavix/acme/.well-known/acme-challenge /opt/kalavix/backups /opt/kalavix/rollback
 ```
 
-(If the repository is private, GitHub will ask for your username and a
-**personal access token** instead of a password.)
-
-**Option B — upload a zip.** Zip the `NovaPost` folder **without** `node_modules` and `.next`,
-upload it with WinSCP/FileZilla to `/var/www/`, then:
+## Step 4 — Settings file
 
 ```bash
-cd /var/www && apt install -y unzip && unzip NovaPost.zip && mv NovaPost kalavix && cd kalavix
-```
-
-## Step 5 — Create the production settings file
-
-```bash
-cd /var/www/kalavix
-openssl rand -base64 48      # copy the output — this is your AUTH_SECRET
+cd /opt/kalavix/source
+openssl rand -base64 48        # copy this — it's your AUTH_SECRET
 nano .env
 ```
 
-Paste this, fill in your values, then save with `Ctrl+O`, `Enter`, `Ctrl+X`:
+Paste, fill in, save (`Ctrl+O`, `Enter`, `Ctrl+X`):
 
 ```env
-DATABASE_URL="file:./prod.db"
-AUTH_SECRET="PASTE-THE-RANDOM-STRING-HERE"
+AUTH_SECRET="PASTE-THE-RANDOM-STRING"
 APP_URL="https://kalavix.in"
 
-# Your real admin login (used once by the seed in step 6)
+# Your real admin login — created once by the seed in step 5
 SEED_ADMIN_EMAIL="you@yourmail.com"
 SEED_ADMIN_PASSWORD="a-long-strong-password"
 
-# Optional — leave empty until you have them
+# Optional — fill in later (see "Turning on paid features")
 RAZORPAY_KEY_ID=""
 RAZORPAY_KEY_SECRET=""
 RAZORPAY_WEBHOOK_SECRET=""
@@ -111,148 +91,174 @@ PEXELS_API_KEY=""
 chmod 600 .env
 ```
 
-## Step 6 — Install, create the database, build
+(`DATABASE_URL` is set by `compose.yml`; don't add it here.)
+
+## Step 5 — Build, create the database, add templates
+
+The build takes ~5–10 minutes and uses the CPU heavily, so do it at a quiet time.
 
 ```bash
-cd /var/www/kalavix
-npm ci                 # installs packages (takes a few minutes)
-npx prisma db push     # creates prisma/prod.db with all tables
-npm run db:seed        # adds templates, festivals, plans and your admin account
-npm run build          # production build (a few minutes)
-mkdir -p public/uploads storage
+cd /opt/kalavix/source
+docker compose build app tools
+docker compose --profile tools run --rm tools npx prisma db push --skip-generate
+docker compose --profile tools run --rm tools npm run db:seed
+chown -R 1001:1001 /opt/kalavix/data/db
 ```
 
-> **Want to keep your local designs and uploads instead of starting fresh?**
-> Skip `npm run db:seed` and copy two things from your PC to the server:
-> `prisma/dev.db` → `/var/www/kalavix/prisma/prod.db`, and the contents of
-> `public/uploads/` → `/var/www/kalavix/public/uploads/`.
-> Your login is then the same as on your PC.
+> **Keep your local designs instead of starting fresh?** Skip the `db:seed` line. From your PC
+> (in the `NovaPost` folder) copy the database and uploads, then fix ownership on the server:
+>
+> ```powershell
+> scp prisma\dev.db root@200.97.172.67:/opt/kalavix/data/db/kalavix.db
+> ```
+> ```powershell
+> scp -r public\uploads root@200.97.172.67:/opt/kalavix/data/
+> ```
+> ```bash
+> chown -R 1001:1001 /opt/kalavix/data
+> ```
+> Your login is then `admin@kalavix.local` with your local password — change it after step 9.
 
-## Step 7 — Start the app with PM2
+## Step 6 — Start Kalavix
 
 ```bash
-cd /var/www/kalavix
-pm2 start npm --name kalavix -- start
-pm2 save
-pm2 startup systemd -u root --hp /root    # run the command it prints, if any
-curl -I http://127.0.0.1:3000              # should say "HTTP/1.1 200 OK"
+docker compose up -d app acme
+docker compose ps                                  # app should become "healthy" within ~1 min
+curl -s http://127.0.0.1:3107/api/health           # {"ok":true}
+docker network inspect novastay-network --format '{{range .Containers}}{{.Name}} {{end}}'
 ```
 
-## Step 8 — Nginx (connects kalavix.in to the app)
+The last line must list `kalavix-app-1` and `kalavix-acme-1`. If either is missing:
 
 ```bash
-nano /etc/nginx/sites-available/kalavix
+docker network connect --alias kalavix-app  novastay-network kalavix-app-1
+docker network connect --alias kalavix-acme novastay-network kalavix-acme-1
 ```
 
-Paste:
+## Step 7 — Add kalavix.in to the shared Nginx (HTTP first)
 
-```nginx
-server {
-    listen 80;
-    server_name kalavix.in www.kalavix.in;
-
-    client_max_body_size 15m;   # image uploads are up to 10 MB
-
-    # Images users upload are written to disk after the build,
-    # so Nginx serves them directly.
-    location /uploads/ {
-        alias /var/www/kalavix/public/uploads/;
-        expires 30d;
-        add_header Cache-Control "public";
-        try_files $uri =404;
-    }
-
-    location / {
-        proxy_pass http://127.0.0.1:3000;
-        proxy_http_version 1.1;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-        proxy_read_timeout 120s;
-    }
-}
-```
+Back up the file, append the Kalavix block, test, and reload only if the test passes:
 
 ```bash
-ln -s /etc/nginx/sites-available/kalavix /etc/nginx/sites-enabled/
-rm -f /etc/nginx/sites-enabled/default
-nginx -t && systemctl reload nginx
+CONF=/root/NovaStay/nginx/compose.conf
+cp -p $CONF /opt/kalavix/rollback/compose.conf.before-kalavix
+cat /opt/kalavix/source/deploy/nginx-kalavix-http.conf >> $CONF
+docker exec novastay-nginx-1 nginx -t && docker exec novastay-nginx-1 nginx -s reload
 ```
 
-Open **http://kalavix.in** — the site should load (without the padlock yet).
-
-## Step 9 — Free HTTPS certificate (padlock)
-
-Only do this after step 1's DNS check shows your server IP.
+If `nginx -t` prints an error, put the original back (this keeps the mounted file intact):
 
 ```bash
-apt install -y certbot python3-certbot-nginx
-certbot --nginx -d kalavix.in -d www.kalavix.in
+cat /opt/kalavix/rollback/compose.conf.before-kalavix > $CONF && docker exec novastay-nginx-1 nginx -t
 ```
 
-Enter your email, agree, and choose **redirect HTTP to HTTPS** if asked.
-Certificates renew automatically. Now open **https://kalavix.in**.
-
-## Step 10 — Check everything works
-
-- Home page, Templates, a template opening in the editor
-- Sign up a test account, log in, log out
-- Upload an image (Dashboard → Uploads) and see it appear
-- Download a design as PNG
-
-If something fails, look at the app's log:
+Check the certificate path works (needs step 1's DNS to be live):
 
 ```bash
-pm2 logs kalavix --lines 100
+echo ok > /opt/kalavix/acme/.well-known/acme-challenge/ping
+curl -s http://kalavix.in/.well-known/acme-challenge/ping       # prints: ok
+rm /opt/kalavix/acme/.well-known/acme-challenge/ping
 ```
+
+## Step 8 — Free HTTPS certificate
+
+Uses the certbot already on the server; NovaStay's and BHC's certificates are not touched.
+
+```bash
+certbot certonly --webroot -w /opt/kalavix/acme -d kalavix.in -d www.kalavix.in
+```
+
+Then add the HTTPS block the same careful way:
+
+```bash
+CONF=/root/NovaStay/nginx/compose.conf
+cp -p $CONF /opt/kalavix/rollback/compose.conf.before-kalavix-https
+cat /opt/kalavix/source/deploy/nginx-kalavix-https.conf >> $CONF
+docker exec novastay-nginx-1 nginx -t && docker exec novastay-nginx-1 nginx -s reload
+```
+
+Open **https://kalavix.in** 🎉
+
+**Auto-renewal.** Certbot renews by itself, but Nginx only picks up a renewed certificate when it
+reloads. If `ls /etc/letsencrypt/renewal-hooks/deploy/` shows no script that reloads
+`novastay-nginx-1`, add one (it only reloads Nginx after a successful renewal — also helps NovaStay/BHC):
+
+```bash
+cat > /etc/letsencrypt/renewal-hooks/deploy/reload-shared-nginx.sh <<'EOF'
+#!/bin/sh
+docker exec novastay-nginx-1 nginx -t && docker exec novastay-nginx-1 nginx -s reload
+EOF
+chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-shared-nginx.sh
+certbot renew --dry-run --cert-name kalavix.in
+```
+
+## Step 9 — Check everything
+
+- https://kalavix.in, Templates, open a template in the editor, download a PNG
+- Sign up a test account, log in, upload an image (Dashboard → Uploads), log out
+- Log in as admin and change the password in Dashboard → Settings
+- NovaStay and BHC still fine: `docker ps` all healthy, and both sites open in the browser
+
+App errors: `docker compose -f /opt/kalavix/source/compose.yml logs --tail 100 app`
 
 ---
 
 ## Updating the site later
 
-After you change code on your PC and push it to GitHub:
+Push changes from your PC to GitHub, then on the server:
 
 ```bash
-cd /var/www/kalavix
+cd /opt/kalavix/source
 git pull
-npm ci
-npx prisma db push
-npm run build
-pm2 restart kalavix
+docker compose build app tools
+docker compose --profile tools run --rm tools npx prisma db push --skip-generate
+chown -R 1001:1001 /opt/kalavix/data/db
+docker compose up -d app
+docker exec novastay-nginx-1 nginx -s reload
 ```
 
-## Daily backups (database + uploads)
+## Nightly backups (database + uploads, keeps 14 days)
 
 ```bash
-mkdir -p /root/backups
+apt install -y sqlite3
 crontab -e
 ```
 
-Add this line (runs every night at 2:30 and keeps 14 days):
+Add:
 
 ```cron
-30 2 * * * sqlite3 /var/www/kalavix/prisma/prod.db ".backup '/root/backups/kalavix-$(date +\%F).db'" && tar -czf /root/backups/uploads-$(date +\%F).tgz -C /var/www/kalavix/public uploads && find /root/backups -mtime +14 -delete
+30 2 * * * sh /opt/kalavix/source/deploy/backup.sh >> /opt/kalavix/backups/backup.log 2>&1
 ```
 
-Download `/root/backups` to your PC now and then (WinSCP) so a copy lives off the server.
+Now and then download `/opt/kalavix/backups` to your PC (WinSCP) so a copy lives off the server.
 
-## Turning on the optional features
+## Turning on paid features
 
-Edit `/var/www/kalavix/.env`, then run `pm2 restart kalavix --update-env`.
+Edit `/opt/kalavix/source/.env`, then `cd /opt/kalavix/source && docker compose up -d app`.
 
-| Feature | Keys | Where to get them |
+| Feature | Keys | Where |
 |---|---|---|
-| Payments | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay Dashboard → Settings → API Keys. Add a webhook to `https://kalavix.in/api/payments/webhook` for `payment.captured` and `payment.failed`, and copy its secret. |
+| Payments | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay Dashboard → API Keys. Webhook URL `https://kalavix.in/api/payments/webhook`, events `payment.captured`, `payment.failed`. |
 | AI writer & AI poster | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys |
 | Background remover | `REMOVE_BG_API_KEY` | remove.bg → API |
 | More stock photos | `PIXABAY_API_KEY`, `UNSPLASH_ACCESS_KEY` | pixabay.com/api/docs, unsplash.com/developers |
 
-## Good to know
+## Taking Kalavix off the server (if ever needed)
 
-- **SQLite is fine on one server** for a launch. If traffic grows a lot, move to PostgreSQL
-  (change `provider` in `prisma/schema.prisma` and `DATABASE_URL`).
-- Never share or commit the `.env` file — it holds your secrets.
-- Change the admin password from **Dashboard → Settings** after first login.
+```bash
+cd /opt/kalavix/source && docker compose down          # no -v; data stays in /opt/kalavix/data
+cat /opt/kalavix/rollback/compose.conf.before-kalavix > /root/NovaStay/nginx/compose.conf
+docker exec novastay-nginx-1 nginx -t && docker exec novastay-nginx-1 nginx -s reload
+```
+
+## What's where
+
+| Thing | Location |
+|---|---|
+| Code | `/opt/kalavix/source` (git clone) |
+| Settings / secrets | `/opt/kalavix/source/.env` |
+| Database | `/opt/kalavix/data/db/kalavix.db` |
+| Uploaded images | `/opt/kalavix/data/uploads` |
+| Backups | `/opt/kalavix/backups` |
+| Nginx backups | `/opt/kalavix/rollback` |
+| App on the server | `127.0.0.1:3107` (inside Docker: `kalavix-app:3000`) |

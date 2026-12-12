@@ -1,0 +1,61 @@
+# Kalavix on the shared VPS. Runs beside NovaStay and BHC without touching them:
+# only the app joins novastay-network so the existing Nginx container can reach it.
+name: kalavix
+services:
+  app:
+    build: { context: ., target: runner }
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: file:/app/data/kalavix.db
+    ports: ["127.0.0.1:3107:3000"]
+    volumes:
+      - /opt/kalavix/data/db:/app/data
+      - /opt/kalavix/data/uploads:/app/public/uploads
+      - /opt/kalavix/data/cache:/app/storage
+    networks:
+      default: {}
+      edge:
+        aliases: [kalavix-app]
+    cpus: 1.0
+    mem_limit: 1g
+    read_only: true
+    tmpfs: ["/tmp", "/app/.next/cache"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Tiny web server for Let's Encrypt HTTP challenges (certificate issue + renewal)
+  acme:
+    image: nginx:1.27-alpine
+    restart: unless-stopped
+    volumes: ["/opt/kalavix/acme:/usr/share/nginx/html:ro"]
+    networks:
+      edge:
+        aliases: [kalavix-acme]
+    cpus: 0.10
+    mem_limit: 64m
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+
+  # One-off jobs only: docker compose --profile tools run --rm tools <command>
+  tools:
+    build: { context: ., target: tools }
+    profiles: [tools]
+    env_file: .env
+    environment:
+      DATABASE_URL: file:/app/data/kalavix.db
+    volumes:
+      - /opt/kalavix/data/db:/app/data
+    cpus: 0.75
+    mem_limit: 768m
+
+networks:
+  edge:
+    external: true
+    name: novastay-network
