@@ -4,7 +4,7 @@ import { ArrowUpRight, BellRing, Play, Sparkles } from "lucide-react";
 const UPCOMING = ["Makar Sankranti", "Republic Day", "Holi", "Eid", "Raksha Bandhan", "Diwali"];
 
 /** Bento grid of Kalavix's core promises — each tile has a tiny CSS illustration. */
-export function FeatureBento({ locale }: { locale: "en" | "hi" }) {
+export function FeatureBento({ locale, resizeSample }: { locale: "en" | "hi"; resizeSample?: { id: string; updatedAt: Date } | null }) {
   return (
     <div className="grid auto-rows-[minmax(200px,auto)] grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       {/* festival calendar — big */}
@@ -73,15 +73,24 @@ export function FeatureBento({ locale }: { locale: "en" | "hi" }) {
           <h3 className="font-display text-2xl font-bold">One design. Every size.</h3>
           <p className="mt-1 text-muted">Turn an Instagram post into a WhatsApp status, a story or a print flyer — without starting again.</p>
         </div>
-        <div className="mt-6 flex flex-1 items-end justify-center gap-4 lg:mt-0 lg:justify-end">
+        <div className="mt-6 flex flex-1 flex-wrap items-end justify-center gap-x-5 gap-y-4 lg:mt-0 lg:justify-end">
           {[
-            { w: 92, h: 92, l: "Post 1:1", c: "bg-brand-soft ring-brand/30" },
-            { w: 58, h: 104, l: "Status 9:16", c: "bg-coral-soft ring-coral/30" },
-            { w: 140, h: 80, l: "Banner 16:9", c: "bg-mint-soft ring-[#0F7B5C]/30" },
-            { w: 74, h: 104, l: "Flyer A4", c: "bg-sun/30 ring-amber-500/30" },
-          ].map((s) => (
-            <span key={s.l} className="flex flex-col items-center gap-2">
-              <span className={`rounded-xl ring-2 ${s.c}`} style={{ width: s.w, height: s.h }} />
+            { f: "instagram-post", w: 104, h: 104, l: "Post 1:1", c: "ring-brand/25" },
+            { f: "whatsapp-status", w: 66, h: 118, l: "Status 9:16", c: "ring-coral/30" },
+            { f: "facebook-post", w: 168, h: 88, l: "Facebook 1.9:1", c: "ring-[#0F7B5C]/25" },
+            { f: "flyer", w: 84, h: 118, l: "Flyer A4", c: "ring-amber-500/30" },
+          ].map((s, i) => (
+            <span key={s.f} className="flex flex-col items-center gap-2">
+              {resizeSample ? (
+                <img
+                  src={`/api/templates/${resizeSample.id}/preview?w=360&format=${s.f}&v=${new Date(resizeSample.updatedAt).getTime()}`}
+                  alt="" loading="lazy" width={s.w} height={s.h}
+                  className={`rounded-lg bg-paper object-cover shadow-md ring-2 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg ${s.c}`}
+                  style={{ width: s.w, height: s.h, transitionDelay: `${i * 50}ms` }}
+                />
+              ) : (
+                <span className="rounded-lg bg-paper ring-2 ring-line" style={{ width: s.w, height: s.h }} />
+              )}
               <span className="text-xs font-semibold text-muted">{s.l}</span>
             </span>
           ))}

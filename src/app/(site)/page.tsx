@@ -23,7 +23,15 @@ export default async function HomePage() {
   if (user) return <SignedInHome user={user} />;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const [quickPreviews, sFest, sBiz, sSocial, sVideo, sPrint, trending, newest, free, video, festivals, industries, plans, testimonials, totalTemplates] = await Promise.all([
+  const [resizeSample, quickPreviews, sFest, sBiz, sSocial, sVideo, sPrint, trending, newest, free, video, festivals, industries, plans, testimonials, totalTemplates] = await Promise.all([
+    // "One design. Every size." — a square design for the next festival, else any featured post.
+    prisma.template
+      .findFirst({
+        where: { status: "PUBLISHED", kind: "STATIC", format: { in: ["festival-greeting", "instagram-post"] }, festival: { date: { gte: today }, active: true } },
+        orderBy: [{ festival: { date: "asc" } }, { isFeatured: "desc" }],
+        select: { id: true, updatedAt: true },
+      })
+      .then((t) => t ?? prisma.template.findFirst({ where: { status: "PUBLISHED", kind: "STATIC", format: "instagram-post" }, orderBy: [{ isFeatured: "desc" }, { isTrending: "desc" }], select: { id: true, updatedAt: true } })),
     // Two real designs per Quick create size, best ones first.
     Promise.all(
       QUICK_FORMATS.map((format) =>
@@ -114,7 +122,7 @@ export default async function HomePage() {
       {/* ── Feature bento ────────────────────────────────── */}
       <section className="mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
         <SectionHead eyebrow="Built for Bharat" title="Everything your shop needs to look big online." sub="Not a design school. Just the tools a busy owner actually uses — every day, every festival." />
-        <FeatureBento locale={locale} />
+        <FeatureBento locale={locale} resizeSample={resizeSample} />
       </section>
 
       {/* ── Trending ─────────────────────────────────────── */}
