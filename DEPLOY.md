@@ -40,7 +40,7 @@ ssh root@200.97.172.67
 ```bash
 docker ps --format 'table {{.Names}}\t{{.Status}}'      # NovaStay + BHC should all be "Up (healthy)"
 free -h && df -h /                                       # need ~2 GB free RAM for the build
-ss -ltn | grep -c ':3107 ' || true                       # must print 0 (port free)
+ss -ltn | grep -c ':3110 ' || true                       # must print 0 (port free)
 docker inspect novastay-nginx-1 --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}'
 certbot certificates | grep -E 'Certificate Name|Expiry'
 ```
@@ -124,7 +124,7 @@ chown -R 1001:1001 /opt/kalavix/data/db
 ```bash
 docker compose up -d app acme
 docker compose ps                                  # app should become "healthy" within ~1 min
-curl -s http://127.0.0.1:3107/api/health           # {"ok":true}
+curl -s http://127.0.0.1:3110/api/health           # {"ok":true}
 docker network inspect novastay-network --format '{{range .Containers}}{{.Name}} {{end}}'
 ```
 
@@ -261,4 +261,4 @@ docker exec novastay-nginx-1 nginx -t && docker exec novastay-nginx-1 nginx -s r
 | Uploaded images | `/opt/kalavix/data/uploads` |
 | Backups | `/opt/kalavix/backups` |
 | Nginx backups | `/opt/kalavix/rollback` |
-| App on the server | `127.0.0.1:3107` (inside Docker: `kalavix-app:3000`) |
+| App on the server | `127.0.0.1:3110` (inside Docker: `kalavix-app:3000`) |

@@ -9,7 +9,7 @@ services:
     environment:
       NODE_ENV: production
       DATABASE_URL: file:/app/data/kalavix.db
-    ports: ["127.0.0.1:3107:3000"]
+    ports: ["127.0.0.1:3110:3000"]
     volumes:
       - /opt/kalavix/data/db:/app/data
       - /opt/kalavix/data/uploads:/app/public/uploads
