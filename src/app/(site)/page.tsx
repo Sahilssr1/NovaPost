@@ -13,7 +13,7 @@ import { FeatureBento } from "@/components/marketing/FeatureBento";
 import { Mandala } from "@/components/marketing/Mandala";
 import { Reveal } from "@/components/marketing/Reveal";
 import { SignedInHome } from "@/components/home/SignedInHome";
-import { BusinessGrid, FAQ, FestivalCard, QuickCreate, SectionHead, TemplateRow } from "@/components/marketing/Sections";
+import { BusinessGrid, FAQ, FestivalCard, QuickCreate, QUICK_FORMATS, SectionHead, TemplateRow } from "@/components/marketing/Sections";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +23,18 @@ export default async function HomePage() {
   if (user) return <SignedInHome user={user} />;
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const [sFest, sBiz, sSocial, sVideo, sPrint, trending, newest, free, video, festivals, industries, plans, testimonials, totalTemplates] = await Promise.all([
+  const [quickPreviews, sFest, sBiz, sSocial, sVideo, sPrint, trending, newest, free, video, festivals, industries, plans, testimonials, totalTemplates] = await Promise.all([
+    // Two real designs per Quick create size, best ones first.
+    Promise.all(
+      QUICK_FORMATS.map((format) =>
+        prisma.template.findMany({
+          where: { status: "PUBLISHED", kind: "STATIC", format },
+          orderBy: [{ isFeatured: "desc" }, { isTrending: "desc" }, { publishedAt: "desc" }],
+          take: 2,
+          select: { id: true, thumbnailUrl: true, updatedAt: true },
+        }),
+      ),
+    ).then((lists) => Object.fromEntries(QUICK_FORMATS.map((f, i) => [f, lists[i]]))),
     templatesFor({ kind: "STATIC", format: "festival-greeting" }, 5),
     templatesFor({ kind: "STATIC", format: "business-poster" }, 5),
     templatesFor({ kind: "STATIC", format: { in: ["instagram-post", "instagram-portrait", "instagram-story", "whatsapp-status"] } }, 5),
@@ -97,7 +108,7 @@ export default async function HomePage() {
       {/* ── Quick create ─────────────────────────────────── */}
       <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
         <SectionHead eyebrow="Quick create" title={t("home.quick")} sub={t("home.quickSub")} />
-        <QuickCreate locale={locale} />
+        <QuickCreate locale={locale} previews={quickPreviews} />
       </section>
 
       {/* ── Feature bento ────────────────────────────────── */}

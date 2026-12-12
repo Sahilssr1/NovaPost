@@ -23,27 +23,53 @@ export function SectionHead({ eyebrow, title, sub, href, linkLabel }: { eyebrow?
   );
 }
 
-const QUICK = ["instagram-post", "instagram-story", "facebook-post", "whatsapp-status", "youtube-thumbnail", "business-poster", "festival-greeting", "flyer", "visiting-card", "banner", "invitation", "presentation"];
+export const QUICK_FORMATS = ["instagram-post", "instagram-story", "facebook-post", "whatsapp-status", "youtube-thumbnail", "business-poster", "festival-greeting", "flyer", "visiting-card", "banner", "invitation", "presentation"];
 
-export function QuickCreate({ locale }: { locale: "en" | "hi" }) {
-  const items = QUICK.map((k) => FORMATS.find((f) => f.key === k)!);
+type Preview = { id: string; thumbnailUrl: string | null; updatedAt: Date };
+
+/** Preview size relative to the card, at the format's real aspect ratio, so it never spills off the card. */
+function fit(ratio: number): React.CSSProperties {
+  if (ratio < 1) return { height: "74%", aspectRatio: ratio };
+  return { width: ratio >= 1.6 ? "70%" : "56%", aspectRatio: ratio };
+}
+
+export function QuickCreate({ locale, previews }: { locale: "en" | "hi"; previews: Record<string, Preview[]> }) {
+  const items = QUICK_FORMATS.map((k) => FORMATS.find((f) => f.key === k)!);
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       {items.map((f, i) => {
-        const ratio = f.width / f.height;
-        const w = ratio >= 1 ? 64 : 64 * ratio;
-        const h = ratio >= 1 ? 64 / ratio : 64;
+        const [front, back] = previews[f.key] ?? [];
+        const box = fit(f.width / f.height);
+        const wide = f.width / f.height >= 1.6;
         return (
           <Reveal key={f.key} delay={i * 0.03}>
-            <Link href={`/create?format=${f.key}`} prefetch={false} className="group flex h-full flex-col items-start gap-4 rounded-3xl p-4 ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-card" style={{ background: f.tint }}>
-              <div className="flex h-20 w-full items-center justify-center">
-                <div className="grid place-items-center rounded-lg border-2 border-ink/80 bg-white/70 text-ink transition group-hover:rotate-[-4deg] group-hover:scale-110" style={{ width: w, height: h }}>
-                  <DynamicIcon name={f.icon} className="size-5" />
-                </div>
+            <Link href={`/create?format=${f.key}`} prefetch={false} className="group flex h-full flex-col overflow-hidden rounded-3xl ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-card" style={{ background: f.tint }}>
+              <div className="relative grid h-40 place-items-center overflow-hidden">
+                {back && (
+                  <img
+                    src={thumbSrc(back)} alt="" loading="lazy"
+                    className={`absolute rounded-md object-cover shadow-md ring-1 ring-black/5 transition duration-300 ${wide ? "[transform:translate(10%,-22%)_rotate(5deg)] group-hover:[transform:translate(14%,-30%)_rotate(7deg)]" : "[transform:translate(14%,-4%)_rotate(7deg)] group-hover:[transform:translate(22%,-6%)_rotate(10deg)]"}`}
+                    style={box}
+                  />
+                )}
+                {front ? (
+                  <img
+                    src={thumbSrc(front)} alt="" loading="lazy"
+                    className={`relative rounded-md object-cover shadow-lg ring-1 ring-black/5 transition duration-300 ${wide ? "[transform:translate(-4%,10%)_rotate(-2deg)] group-hover:[transform:translate(-6%,12%)_rotate(-3deg)_scale(1.04)]" : "[transform:translate(-6%,2%)_rotate(-3deg)] group-hover:[transform:translate(-10%,0)_rotate(-5deg)_scale(1.04)]"}`}
+                    style={box}
+                  />
+                ) : (
+                  <div className="grid place-items-center rounded-md border-2 border-dashed border-ink/25 bg-white/60 text-ink/60" style={box}>
+                    <DynamicIcon name={f.icon} className="size-6" />
+                  </div>
+                )}
               </div>
-              <div>
-                <p className="font-bold leading-tight">{locale === "hi" ? f.nameHi : f.name}</p>
-                <p className="text-xs font-medium text-ink/60">{f.width} × {f.height}</p>
+              <div className="flex items-end justify-between gap-2 bg-white/55 px-4 py-3 backdrop-blur-sm">
+                <div className="min-w-0">
+                  <p className="font-bold leading-tight">{locale === "hi" ? f.nameHi : f.name}</p>
+                  <p className="text-xs font-medium text-ink/60">{f.width} × {f.height}</p>
+                </div>
+                <ArrowRight className="mb-0.5 hidden size-4 shrink-0 text-ink/40 xl:block transition group-hover:translate-x-0.5 group-hover:text-ink" />
               </div>
             </Link>
           </Reveal>

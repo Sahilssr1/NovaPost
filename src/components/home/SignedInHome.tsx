@@ -1,15 +1,12 @@
 import Link from "next/link";
-import { Plus, Ruler, ArrowRight, Clock } from "lucide-react";
+import { ArrowRight, Clock } from "lucide-react";
 import { prisma } from "@/lib/db";
 import type { CurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/locale";
-import { FORMATS } from "@/lib/design/formats";
 import { templatesFor } from "@/lib/templates";
-import { DynamicIcon } from "@/components/ui/DynamicIcon";
+import { FormatShortcuts } from "./FormatShortcuts";
 import { HeroSearch } from "@/components/marketing/HeroSearch";
 import { FestivalCard, TemplateRow } from "@/components/marketing/Sections";
-
-const ICON_INK: Record<string, string> = { social: "text-coral", print: "text-brand", video: "text-purple-600", business: "text-emerald-700" };
 
 function ago(d: Date) {
   const s = (Date.now() - d.getTime()) / 1000;
@@ -78,24 +75,7 @@ export async function SignedInHome({ user }: { user: CurrentUser }) {
 
       {/* ── one-tap formats ── */}
       <section className="mx-auto max-w-[1400px] px-4 pt-6 sm:px-8" aria-label="Start a design">
-        <div className="-mx-4 flex snap-x gap-2 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 [scrollbar-width:thin]">
-          <Link href="/create" className="group flex w-[92px] shrink-0 snap-start flex-col items-center gap-2 rounded-2xl p-2 text-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-gradient-to-br from-brand to-[#9B7BFF] text-white shadow-md transition group-hover:-translate-y-0.5"><Plus className="size-6" /></span>
-            <span className="text-xs font-semibold leading-tight">{t("rail.create")}</span>
-          </Link>
-          {FORMATS.map((f) => (
-            <Link key={f.key} href={`/create?format=${f.key}`} title={`${f.width} × ${f.height}`} className="group flex w-[92px] shrink-0 snap-start flex-col items-center gap-2 rounded-2xl p-2 text-center">
-              <span className="grid size-14 place-items-center rounded-2xl shadow-sm ring-1 ring-black/5 transition group-hover:-translate-y-0.5 group-hover:shadow-md" style={{ background: f.tint }}>
-                <DynamicIcon name={f.icon} className={`size-6 ${ICON_INK[f.group] ?? "text-ink"}`} />
-              </span>
-              <span className={`text-xs font-semibold leading-tight ${locale === "hi" ? "hindi" : ""}`}>{locale === "hi" ? f.nameHi : f.name}</span>
-            </Link>
-          ))}
-          <Link href="/create" className="group flex w-[92px] shrink-0 snap-start flex-col items-center gap-2 rounded-2xl p-2 text-center">
-            <span className="grid size-14 place-items-center rounded-2xl bg-white shadow-sm ring-1 ring-line transition group-hover:-translate-y-0.5"><Ruler className="size-6 text-ink/70" /></span>
-            <span className="text-xs font-semibold leading-tight">Custom size</span>
-          </Link>
-        </div>
+        <FormatShortcuts locale={locale} createLabel={t("rail.create")} />
       </section>
 
       {/* ── continue designing ── */}
