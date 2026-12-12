@@ -9,6 +9,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 import { StatusPill, dateIN } from "./ui";
+import { useAdminHref } from "./useAdminHref";
 
 type Opt = { id: string; name: string };
 export type TemplateOptions = {
@@ -36,6 +37,7 @@ const TABS = [
 
 export function TemplatesManager({ options, canDelete }: { options: TemplateOptions; canDelete: boolean }) {
   const toast = useToast();
+  const ah = useAdminHref();
   const params = useSearchParams();
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
@@ -142,7 +144,7 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
         {data?.items.length === 0 && <li className="col-span-full rounded-2xl border border-dashed border-line bg-white py-14 text-center text-muted">No templates here yet.</li>}
         {data?.items.map((t) => (
           <li key={t.id} className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card">
-            <Link href={`/admin/templates/${t.id}/edit`} className="relative grid aspect-square place-items-center bg-paper p-3" aria-label={`Edit design of ${t.title}`}>
+            <Link href={ah(`/admin/templates/${t.id}/edit`)} className="relative grid aspect-square place-items-center bg-paper p-3" aria-label={`Edit design of ${t.title}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={thumbSrc(t)} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
               <span className="absolute left-2 top-2">
@@ -167,7 +169,7 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
                   </button>
                   {menu === t.id && (
                     <div className="absolute right-0 top-8 z-20 w-48 overflow-hidden rounded-xl border border-line bg-white py-1 text-sm shadow-xl" onClick={(e) => e.stopPropagation()}>
-                      <MenuBtn icon={Pencil} label="Edit design" href={`/admin/templates/${t.id}/edit`} />
+                      <MenuBtn icon={Pencil} label="Edit design" href={ah(`/admin/templates/${t.id}/edit`)} />
                       <MenuBtn icon={Settings2} label="Details" onClick={() => (setDetails(t.id), setMenu(null))} />
                       {t.status === "PUBLISHED" ? (
                         <MenuBtn icon={EyeOff} label="Unpublish" onClick={() => (setLive(t, false), setMenu(null))} />
@@ -289,6 +291,7 @@ const nullIfEmpty = (s: string) => (s ? s : null);
 function NewTemplateModal({ open, onClose, options }: { open: boolean; onClose: () => void; options: TemplateOptions }) {
   const toast = useToast();
   const router = useRouter();
+  const ah = useAdminHref();
   const [mode, setMode] = useState<"recipe" | "blank" | "json">("recipe");
   const [v, setV] = useState<Record<string, string>>({
     title: "", format: "instagram-post", categoryId: "", festivalId: "", industryId: "", languageCode: "en",
@@ -323,7 +326,7 @@ function NewTemplateModal({ open, onClose, options }: { open: boolean; onClose: 
       };
       const res = await api<{ template: { id: string } }>("/api/admin/templates", { method: "POST", json: body });
       toast.success("Template created as a draft — opening the editor");
-      router.push(`/admin/templates/${res.template.id}/edit`);
+      router.push(ah(`/admin/templates/${res.template.id}/edit`));
     } catch (err) {
       toast.error(err);
       setSaving(false);
@@ -454,6 +457,7 @@ type Full = {
 
 function DetailsModal({ id, onClose, onSaved, options }: { id: string | null; onClose: () => void; onSaved: () => void; options: TemplateOptions }) {
   const toast = useToast();
+  const ah = useAdminHref();
   const [t, setT] = useState<Full | null>(null);
   const [tags, setTags] = useState("");
   const [saving, setSaving] = useState(false);
@@ -544,7 +548,7 @@ function DetailsModal({ id, onClose, onSaved, options }: { id: string | null; on
             <Toggle checked={t.isTrending} onChange={(x) => set("isTrending", x)} label="Trending" />
           </div>
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <Link href={`/admin/templates/${t.id}/edit`} className="text-sm font-semibold text-brand hover:underline">
+            <Link href={ah(`/admin/templates/${t.id}/edit`)} className="text-sm font-semibold text-brand hover:underline">
               Edit the design →
             </Link>
             <div className="flex gap-2">

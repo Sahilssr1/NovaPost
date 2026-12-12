@@ -9,18 +9,18 @@ import { cn } from "@/lib/client";
 
 export type AdminNavItem = { href: string; label: string; icon: string; group?: string };
 
-function isOn(pathname: string, href: string) {
-  return href === "/admin" ? pathname === "/admin" : pathname === href || pathname.startsWith(href + "/");
-}
-
-async function logout() {
-  await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
-  window.location.href = "/";
+function isOn(pathname: string, href: string, home: string) {
+  return href === home ? pathname === home : pathname === href || pathname.startsWith(href + "/");
 }
 
 /** Dark sidebar on desktop, scrollable pill bar on phones and tablets. */
-export function AdminNav({ items, user }: { items: AdminNavItem[]; user: { name: string; email: string; role: string } }) {
+export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user: { name: string; email: string; role: string }; siteUrl: string }) {
   const pathname = usePathname();
+  const home = items[0]?.href ?? "/admin";
+  async function logout() {
+    await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
+    window.location.href = siteUrl;
+  }
   const bar = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = bar.current?.querySelector<HTMLElement>('[aria-current="page"]');
@@ -36,7 +36,7 @@ export function AdminNav({ items, user }: { items: AdminNavItem[]; user: { name:
     <>
       {/* desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col bg-night text-white lg:flex">
-        <Link href="/admin" className="flex items-center gap-2.5 px-6 pb-6 pt-6">
+        <Link href={home} className="flex items-center gap-2.5 px-6 pb-6 pt-6">
           <LogoMark className="h-8 w-auto" tone="light" />
           <span className="font-logo text-lg font-semibold tracking-tight">
             kalavi<span className="text-coral">x</span>
@@ -49,7 +49,7 @@ export function AdminNav({ items, user }: { items: AdminNavItem[]; user: { name:
               {group && <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/40">{group}</p>}
               <ul className="space-y-0.5">
                 {list.map((it) => {
-                  const on = isOn(pathname, it.href);
+                  const on = isOn(pathname, it.href, home);
                   return (
                     <li key={it.href}>
                       <Link
@@ -68,9 +68,9 @@ export function AdminNav({ items, user }: { items: AdminNavItem[]; user: { name:
           ))}
         </nav>
         <div className="space-y-2 border-t border-white/10 p-3">
-          <Link href="/" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white">
+          <a href={siteUrl} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white">
             <ArrowLeft className="size-[18px]" /> Back to site
-          </Link>
+          </a>
           <div className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5">
             <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold">{user.name.slice(0, 1).toUpperCase()}</span>
             <div className="min-w-0 flex-1">
@@ -87,16 +87,16 @@ export function AdminNav({ items, user }: { items: AdminNavItem[]; user: { name:
       {/* phone / tablet top bar */}
       <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur lg:hidden">
         <div className="flex items-center gap-2.5 px-4 pt-3">
-          <Link href="/admin" className="flex items-center gap-2">
+          <Link href={home} className="flex items-center gap-2">
             <LogoMark className="h-7 w-auto" />
             <span className="font-logo text-base font-semibold">
               kalavi<span className="text-brand">x</span>
             </span>
           </Link>
           <span className="rounded-md bg-ink/5 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted">Admin</span>
-          <Link href="/" className="ml-auto text-sm font-semibold text-muted hover:text-ink">
+          <a href={siteUrl} className="ml-auto text-sm font-semibold text-muted hover:text-ink">
             Back to site
-          </Link>
+          </a>
           <button onClick={logout} className="rounded-lg p-2 text-muted hover:bg-ink/5 hover:text-ink" aria-label="Log out">
             <LogOut className="size-4" />
           </button>
@@ -104,7 +104,7 @@ export function AdminNav({ items, user }: { items: AdminNavItem[]; user: { name:
         <nav ref={bar} aria-label="Admin sections" className="overflow-x-auto px-4 py-2.5 scrollbar-none">
           <ul className="flex w-max gap-1">
             {items.map((it) => {
-              const on = isOn(pathname, it.href);
+              const on = isOn(pathname, it.href, home);
               return (
                 <li key={it.href}>
                   <Link

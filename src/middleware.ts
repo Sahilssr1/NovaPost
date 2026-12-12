@@ -1,25 +1,35 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/session";
+import { ADMIN_HOST, isAdminHost } from "@/lib/admin-host";
 
 const PROTECTED = ["/dashboard", "/editor", "/create", "/admin"];
 
-/** The address the visitor used. Behind the VPS proxy, req.nextUrl points at the container instead. */
+/** The host the visitor typed. Behind the VPS proxy, req.nextUrl points at the container instead. */
+const hostOf = (req: NextRequest) => req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
+const protoOf = (req: NextRequest) => req.headers.get("x-forwarded-proto")?.split(",")[0].trim() ?? req.nextUrl.protocol.replace(":", "");
+
 function publicUrl(req: NextRequest, path: string) {
-  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
-  const proto = req.headers.get("x-forwarded-proto")?.split(",")[0].trim() ?? req.nextUrl.protocol.replace(":", "");
-  return new URL(path, `${proto}://${host}`);
+  return new URL(path, `${protoOf(req)}://${hostOf(req)}`);
 }
+/** A page on the main site (used from the admin subdomain). */
+function siteUrl(req: NextRequest, path: string) {
+  return process.env.APP_URL ? new URL(path, process.env.APP_URL) : publicUrl(req, path);
+}
+const isAdminPath = (p: string) => p === "/admin" || p.startsWith("/admin/");
+const noindex = (res: NextResponse) => {
+  res.headers.set("X-Robots-Tag", "noindex, nofollow");
+  return res;
+};
 
 export async function middleware(req: NextRequest) {
-  const { pathname } = req.nextUrl;
+  const { pathname, search } = req.nextUrl;
+  const host = hostOf(req);
 
   // CSRF defence for state-changing API calls: require same-origin requests
   // (Razorpay webhooks are server-to-server and verified by HMAC instead).
+  // Hosts, not full origins: behind the proxy the app sees http://<container>:3000.
   if (pathname.startsWith("/api/") && !["GET", "HEAD", "OPTIONS"].includes(req.method) && pathname !== "/api/payments/webhook") {
-    // Compare hosts, not full origins: behind a reverse proxy the app sees
-    // http://<container>:3000 while the browser is on https://kalavix.in.
     const origin = req.headers.get("origin");
-    const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
     let originHost: string | null = null;
     try { originHost = origin ? new URL(origin).host : null; } catch { originHost = "invalid"; }
     if (originHost && originHost !== host) {
@@ -27,16 +37,35 @@ export async function middleware(req: NextRequest) {
     }
   }
 
+  // ── Admin subdomain: admin.kalavix.in/templates shows /admin/templates ──
+  if (isAdminHost(host)) {
+    if (isAdminPath(pathname)) return NextResponse.redirect(publicUrl(req, (pathname.slice("/admin".length) || "/") + search));
+    const passThrough = pathname.startsWith("/api/") || pathname.startsWith("/_next/") || pathname.startsWith("/uploads/") || pathname === "/login" || /\.[a-z0-9]+$/i.test(pathname);
+    if (passThrough) return noindex(NextResponse.next());
+    const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+    if (!session) return NextResponse.redirect(publicUrl(req, `/login?next=${encodeURIComponent(pathname + search)}`));
+    if (session.role !== "ADMIN" && session.role !== "EDITOR") return NextResponse.redirect(siteUrl(req, "/dashboard"));
+    const url = req.nextUrl.clone();
+    url.pathname = pathname === "/" ? "/admin" : `/admin${pathname}`;
+    return noindex(NextResponse.rewrite(url));
+  }
+
+  // ── Main site: when an admin subdomain is set, /admin moves there ──
+  if (ADMIN_HOST && isAdminPath(pathname)) {
+    return NextResponse.redirect(`${protoOf(req)}://${ADMIN_HOST}${pathname.slice("/admin".length) || "/"}${search}`);
+  }
+
   if (PROTECTED.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
     if (!session) {
-      return NextResponse.redirect(publicUrl(req, `/login?next=${encodeURIComponent(pathname + req.nextUrl.search)}`));
+      return NextResponse.redirect(publicUrl(req, `/login?next=${encodeURIComponent(pathname + search)}`));
     }
-    if (pathname.startsWith("/admin") && session.role !== "ADMIN" && session.role !== "EDITOR") {
+    if (isAdminPath(pathname) && session.role !== "ADMIN" && session.role !== "EDITOR") {
       return NextResponse.redirect(publicUrl(req, "/dashboard"));
     }
   }
   return NextResponse.next();
 }
 
-export const config = { matcher: ["/dashboard/:path*", "/editor/:path*", "/create", "/admin/:path*", "/api/:path*"] };
+// Every page (the admin subdomain needs to see all of them), but not Next's static files.
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };

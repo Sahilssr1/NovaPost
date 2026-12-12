@@ -3,9 +3,10 @@ import { getAdminStats } from "@/lib/admin-stats";
 import { requireAdmin } from "@/lib/auth";
 import { formatINR } from "@/lib/plans";
 import { getFormat } from "@/lib/design/formats";
+import { adminLinks } from "@/lib/admin-host-server";
 import { DayBars, PageHead, Panel, Stat, dateTimeIN } from "@/components/admin/ui";
 
-export const metadata = { title: "Overview" };
+export const metadata = { title: { absolute: "Overview · Kalavix Admin" } };
 export const dynamic = "force-dynamic";
 
 const ACTIONS: Record<string, string> = {
@@ -27,12 +28,13 @@ const ACTIONS: Record<string, string> = {
 export default async function AdminOverview() {
   const user = await requireAdmin();
   const s = await getAdminStats();
+  const { href } = await adminLinks();
   const t = s.totals;
   const maxFormat = Math.max(1, ...s.downloadsByFormat.map((d) => d.count));
   return (
     <>
       <PageHead title={`Namaste, ${user.name.split(" ")[0]}`} sub="How Kalavix is doing right now.">
-        <Link href="/admin/templates?new=1" className="rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-deep">
+        <Link href={href("/admin/templates?new=1")} className="rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-deep">
           + New template
         </Link>
       </PageHead>
@@ -54,7 +56,7 @@ export default async function AdminOverview() {
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
-        <Panel title="Most used templates" action={<Link href="/admin/templates" className="text-sm font-semibold text-brand hover:underline">All →</Link>} className="lg:col-span-2">
+        <Panel title="Most used templates" action={<Link href={href("/admin/templates")} className="text-sm font-semibold text-brand hover:underline">All →</Link>} className="lg:col-span-2">
           {s.topTemplates.length === 0 ? (
             <p className="text-sm text-muted">No templates yet.</p>
           ) : (
@@ -62,7 +64,7 @@ export default async function AdminOverview() {
               {s.topTemplates.map((tp, i) => (
                 <li key={tp.id} className="flex items-center gap-3 py-2.5">
                   <span className="w-5 text-right text-sm font-bold tabular-nums text-muted">{i + 1}</span>
-                  <Link href={`/admin/templates/${tp.id}/edit`} className="min-w-0 flex-1 truncate text-sm font-semibold hover:text-brand">
+                  <Link href={href(`/admin/templates/${tp.id}/edit`)} className="min-w-0 flex-1 truncate text-sm font-semibold hover:text-brand">
                     {tp.title}
                   </Link>
                   <span className="hidden text-xs text-muted sm:inline">{getFormat(tp.format)?.name ?? tp.format}</span>

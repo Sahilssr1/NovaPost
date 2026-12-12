@@ -7,6 +7,9 @@ import { SESSION_COOKIE, SESSION_TTL_SECONDS, signSession, verifySession } from 
 
 export type CurrentUser = { id: string; email: string; name: string; role: "USER" | "EDITOR" | "ADMIN"; locale: string };
 
+/** e.g. ".kalavix.in" so one login works on kalavix.in and admin.kalavix.in. Unset = this host only. */
+const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN?.trim() || undefined;
+
 export const hashPassword = (pw: string) => bcrypt.hash(pw, 12);
 export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
 
@@ -18,11 +21,19 @@ export async function startSession(user: { id: string; role: string; name: strin
     secure: process.env.NODE_ENV === "production",
     path: "/",
     maxAge: SESSION_TTL_SECONDS,
+    ...(COOKIE_DOMAIN ? { domain: COOKIE_DOMAIN } : {}),
   });
 }
 
-export async function endSession() {
-  (await cookies()).delete(SESSION_COOKIE);
+/**
+ * Set-Cookie headers that log the browser out. Two are needed when a shared
+ * COOKIE_DOMAIN is used: one for the shared cookie and one for any older
+ * cookie set for this host only (the cookie store can only hold one per name).
+ */
+export function clearSessionHeaders(): string[] {
+  const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
+  const base = `${SESSION_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${secure}`;
+  return COOKIE_DOMAIN ? [base, `${base}; Domain=${COOKIE_DOMAIN}`] : [base];
 }
 
 /** Reads the session cookie and re-checks the user in the DB (role/suspension changes apply immediately). */

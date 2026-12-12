@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/auth";
 import { AdminNav, type AdminNavItem } from "@/components/admin/AdminNav";
+import { adminLinks } from "@/lib/admin-host-server";
 
 export const metadata = { title: { default: "Admin", template: "%s · Kalavix Admin" }, robots: { index: false } };
 
@@ -7,7 +8,8 @@ export const metadata = { title: { default: "Admin", template: "%s · Kalavix Ad
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
   const full = user.role === "ADMIN";
-  const items: AdminNavItem[] = [
+  const { href, siteUrl } = await adminLinks();
+  const all: AdminNavItem[] = [
     { href: "/admin", label: "Overview", icon: "LayoutDashboard" },
     { href: "/admin/templates", label: "Templates", icon: "LayoutTemplate", group: "Content" },
     ...(full
@@ -24,9 +26,10 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         ]
       : []),
   ];
+  const items = all.map((it) => ({ ...it, href: href(it.href) }));
   return (
     <div className="min-h-dvh bg-paper">
-      <AdminNav items={items} user={{ name: user.name, email: user.email, role: user.role }} />
+      <AdminNav items={items} siteUrl={siteUrl} user={{ name: user.name, email: user.email, role: user.role }} />
       <main className="lg:pl-[248px]">
         <div className="mx-auto max-w-[1280px] px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">{children}</div>
       </main>

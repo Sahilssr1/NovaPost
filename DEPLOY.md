@@ -217,6 +217,59 @@ docker compose up -d app
 docker exec novastay-nginx-1 nginx -s reload
 ```
 
+## Admin panel on admin.kalavix.in
+
+The admin panel works at `kalavix.in/admin` out of the box. To move it to its own address:
+
+**1. DNS.** In Hostinger → Domains → kalavix.in → DNS, add a record: type **A**, name **admin**,
+points to the **same IP** as the `@` record. Wait until this prints that IP:
+
+```bash
+getent hosts admin.kalavix.in
+```
+
+**2. Nginx, HTTP first** (same careful way as step 7):
+
+```bash
+cd /opt/kalavix/source && git pull
+CONF=/root/NovaStay/nginx/compose.conf
+cp -p $CONF /opt/kalavix/rollback/compose.conf.before-admin
+cat /opt/kalavix/source/deploy/nginx-kalavix-admin-http.conf >> $CONF
+docker exec novastay-nginx-1 nginx -t && docker exec novastay-nginx-1 nginx -s reload
+```
+
+If `nginx -t` fails: `cat /opt/kalavix/rollback/compose.conf.before-admin > $CONF`
+
+**3. Certificate** (a separate one, so the kalavix.in certificate isn't touched), then the HTTPS block:
+
+```bash
+certbot certonly --webroot -w /opt/kalavix/acme -d admin.kalavix.in
+cp -p $CONF /opt/kalavix/rollback/compose.conf.before-admin-https
+cat /opt/kalavix/source/deploy/nginx-kalavix-admin-https.conf >> $CONF
+docker exec novastay-nginx-1 nginx -t && docker exec novastay-nginx-1 nginx -s reload
+```
+
+**4. Settings.** Add these two lines to the end of `/opt/kalavix/source/.env`:
+
+```bash
+cat >> /opt/kalavix/source/.env <<'EOF'
+ADMIN_HOST="admin.kalavix.in"
+COOKIE_DOMAIN=".kalavix.in"
+EOF
+```
+
+**5. Rebuild and restart** (the build takes 5–10 minutes):
+
+```bash
+cd /opt/kalavix/source
+docker compose build app tools
+docker compose up -d app
+```
+
+Now `https://admin.kalavix.in` opens the admin panel, and `kalavix.in/admin` forwards there.
+You'll need to log in once more. To go back to `/admin`, delete the two lines from `.env` and run
+`docker compose up -d app` again (the Nginx blocks can stay).
+
 ## Nightly backups (database + uploads, keeps 14 days)
 
 ```bash
