@@ -37,7 +37,7 @@ export function HeroStage({ templates }: { templates: T[] }) {
             <div className="animate-float" style={{ animationDelay: `${i * 1.3}s`, ["--r" as string]: "0deg" }}>
               <Link href={`/create?template=${t.id}`} prefetch={false} className="block overflow-hidden rounded-[3cqw] bg-white p-[1cqw] shadow-[0_30px_60px_-20px_rgba(10,8,40,0.6)] ring-1 ring-black/5 transition hover:scale-[1.03]">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={thumbSrc(t)} alt={t.title} className="w-full rounded-[2.2cqw]" style={{ aspectRatio: `${t.width}/${t.height}` }} />
+                <img decoding="async" loading="lazy" src={thumbSrc(t)} alt={t.title} className="w-full rounded-[2.2cqw]" style={{ aspectRatio: `${t.width}/${t.height}` }} />
               </Link>
             </div>
           </motion.div>

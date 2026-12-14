@@ -82,7 +82,7 @@ export function UploadsManager({ initial, limitMb, planName }: { initial: U[]; l
             <li key={u.id} className="group min-w-0">
               <div className="relative grid aspect-square place-items-center overflow-hidden rounded-2xl bg-[repeating-conic-gradient(#F1F3F7_0%_25%,#fff_0%_50%)] bg-[length:16px_16px] p-2 ring-1 ring-line">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={u.url} alt={u.name} loading="lazy" className="max-h-full max-w-full object-contain" />
+                <img decoding="async" src={u.url} alt={u.name} loading="lazy" className="max-h-full max-w-full object-contain" />
                 <button type="button" onClick={() => setDeleting(u)} aria-label={`Delete ${u.name}`} className="absolute right-2 top-2 grid size-8 place-items-center rounded-full bg-white/95 text-red-600 shadow opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100">
                   <Trash2 className="size-4" />
                 </button>

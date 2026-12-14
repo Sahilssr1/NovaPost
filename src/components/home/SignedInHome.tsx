@@ -89,10 +89,10 @@ export async function SignedInHome({ user }: { user: CurrentUser }) {
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
             {recent.map((d) => (
-              <Link key={d.id} href={`/editor/${d.id}`} className="group">
+              <Link key={d.id} href={`/editor/${d.id}`} prefetch={false} className="group">
                 <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-2xl bg-[#F1EFF7] p-3 ring-1 ring-line transition group-hover:ring-brand">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={d.thumbnailUrl ?? `/api/designs/${d.id}/preview?v=${d.updatedAt.getTime()}`} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
+                  <img decoding="async" src={d.thumbnailUrl ?? `/api/designs/${d.id}/preview?v=${d.updatedAt.getTime()}`} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
                 </div>
                 <p className="mt-2 truncate text-sm font-semibold">{d.title}</p>
                 <p className="flex items-center gap-1 text-xs text-muted"><Clock className="size-3" /> {ago(d.updatedAt)} · {d.width}×{d.height}</p>

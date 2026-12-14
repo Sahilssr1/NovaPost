@@ -50,7 +50,7 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
       <div className="flex items-center gap-4 rounded-2xl border border-line bg-white p-3 transition hover:shadow-card">
         <div className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-xl bg-paper">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={thumbSrc(t)} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
+          <img decoding="async" src={thumbSrc(t)} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
         </div>
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{t.title}</p>

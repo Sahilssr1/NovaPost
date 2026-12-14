@@ -78,3 +78,6 @@ html.lenis, html.lenis body { height: auto; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
 }
+
+/* Below-the-fold home sections: the browser skips layout and paint until they near the screen */
+.cv-auto { content-visibility: auto; contain-intrinsic-size: auto 900px; }

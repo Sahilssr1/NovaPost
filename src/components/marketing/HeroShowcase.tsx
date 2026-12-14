@@ -26,7 +26,7 @@ export function HeroShowcase({ tabs }: { tabs: ShowcaseTab[] }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div role="tablist" aria-label="Design categories" className="mx-auto flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-white/70 p-1 shadow-[0_10px_30px_-18px_rgba(121,85,233,0.6)] ring-1 ring-brand/10 backdrop-blur scrollbar-none">
+      <div role="tablist" aria-label="Design categories" className="mx-auto flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-white/10 p-1 ring-1 ring-white/15 backdrop-blur scrollbar-none">
         {tabs.map((t) => {
           const Icon = ICONS[t.key];
           const on = t.key === tab.key;
@@ -39,10 +39,10 @@ export function HeroShowcase({ tabs }: { tabs: ShowcaseTab[] }) {
               onClick={() => setActive(t.key)}
               className={cn(
                 "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-[clamp(0.3rem,1svh,0.5rem)] text-[clamp(0.78rem,1.7svh,0.9rem)] font-semibold transition sm:px-4",
-                on ? "bg-ink text-white" : "text-ink/70 hover:bg-ink/5 hover:text-ink",
+                on ? "bg-white text-ink" : "text-white/75 hover:bg-white/10 hover:text-white",
               )}
             >
-              <span className={cn("grid size-5 place-items-center rounded-full text-white", on ? TINT[t.key] : "bg-ink/25")}>
+              <span className={cn("grid size-5 place-items-center rounded-full text-white", on ? TINT[t.key] : "bg-white/20")}>
                 <Icon className="size-3" />
               </span>
               {t.label}
@@ -68,10 +68,10 @@ export function HeroShowcase({ tabs }: { tabs: ShowcaseTab[] }) {
                   transition={{ type: "spring", stiffness: 140, damping: 18, delay: 0.05 + Math.abs(off) * 0.07 }}
                   whileHover={{ y: `${Math.abs(off) * 8}%`, transition: { duration: 0.2 } }}
                 >
-                  <Link href={`/create?template=${c.id}`} prefetch={false} className="group block rounded-[min(1.4rem,2.4cqw)] bg-white p-[min(0.5rem,1cqw)] shadow-[0_30px_60px_-25px_rgba(32,33,36,0.45)] ring-1 ring-black/5" aria-label={`Use template: ${c.title}`}>
+                  <Link href={`/create?template=${c.id}`} prefetch={false} className="group block rounded-[min(1.4rem,2.4cqw)] bg-white p-[min(0.5rem,1cqw)] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/10" aria-label={`Use template: ${c.title}`}>
                     <div className="relative aspect-[4/5] overflow-hidden rounded-[min(1rem,1.8cqw)] bg-paper">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={thumbSrc(c)} alt="" className="absolute inset-0 size-full object-cover object-top" loading={i === 2 ? "eager" : "lazy"} />
+                      <img decoding="async" src={thumbSrc(c)} alt="" className="absolute inset-0 size-full object-cover object-top" loading={i === 2 ? "eager" : "lazy"} />
                       <span className="absolute inset-x-2 bottom-2 translate-y-2 rounded-full bg-white/95 py-1.5 text-center text-xs font-bold text-ink opacity-0 shadow transition group-hover:translate-y-0 group-hover:opacity-100">Edit this</span>
                     </div>
                   </Link>
@@ -81,7 +81,7 @@ export function HeroShowcase({ tabs }: { tabs: ShowcaseTab[] }) {
           </AnimatePresence>
         </div>
         {/* soft fade into the hero's bottom edge */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[12%] bg-gradient-to-t from-[#F4F1FF] to-transparent" aria-hidden />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[12%] bg-gradient-to-t from-[#341C86] to-transparent" aria-hidden />
         <Link href={tab.href} className="absolute bottom-3 right-3 z-30 hidden rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-brand shadow ring-1 ring-brand/15 backdrop-blur hover:bg-white sm:block">
           See all {tab.label.toLowerCase()} →
         </Link>

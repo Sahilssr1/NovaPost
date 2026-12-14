@@ -76,32 +76,32 @@ export default async function HomePage() {
       {/* ── Hero: centred headline + category tabs + fanned card deck; exactly one screen tall ── */}
       {/* Pulled up under the (transparent) navbar so both read as one block */}
       <section className="-mt-[72px] flex h-[100svh] min-h-[592px] flex-col">
-        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-b-[1.75rem] bg-[linear-gradient(180deg,#E4DFFF_0%,#F1EEFF_55%,#F4F1FF_100%)] sm:rounded-b-[3rem]">
+        <div className="relative flex min-h-0 w-full flex-1 flex-col overflow-hidden rounded-b-[1.75rem] bg-[linear-gradient(180deg,#160C3D_0%,#24135F_45%,#341C86_100%)] sm:rounded-b-[3rem]">
           {/* rangoli dot lattice + colour glows */}
-          <div className="absolute inset-0 opacity-[0.35] [background-image:radial-gradient(#7955E9_0.9px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_top,black_10%,transparent_65%)]" aria-hidden />
-          <div className="absolute -left-24 top-10 size-72 rounded-full bg-mint/70 blur-[90px]" aria-hidden />
-          <div className="absolute -right-20 top-0 size-80 rounded-full bg-coral/25 blur-[100px]" aria-hidden />
-          <div className="absolute bottom-0 left-1/2 h-1/2 w-[70%] -translate-x-1/2 rounded-full bg-sun/30 blur-[110px]" aria-hidden />
-          <Mandala className="absolute -left-20 top-28 size-64 text-brand/[0.07] animate-[spin_90s_linear_infinite] max-md:hidden" />
-          <Mandala className="absolute -bottom-20 -right-16 size-72 text-coral/[0.10] animate-[spin_120s_linear_infinite_reverse] max-md:hidden" />
+          <div className="absolute inset-0 opacity-[0.22] [background-image:radial-gradient(#FFD447_0.9px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_top,black_10%,transparent_65%)]" aria-hidden />
+          <div className="absolute -left-24 top-10 size-72 rounded-full bg-brand/45 blur-[90px]" aria-hidden />
+          <div className="absolute -right-20 top-0 size-80 rounded-full bg-coral/30 blur-[100px]" aria-hidden />
+          <div className="absolute bottom-0 left-1/2 h-1/2 w-[70%] -translate-x-1/2 rounded-full bg-[#FF4F8B]/20 blur-[110px]" aria-hidden />
+          <Mandala className="absolute -left-20 top-28 size-64 text-sun/[0.12] animate-[spin_90s_linear_infinite] motion-reduce:animate-none max-md:hidden" />
+          <Mandala className="absolute -bottom-20 -right-16 size-72 text-coral/[0.16] animate-[spin_120s_linear_infinite_reverse] motion-reduce:animate-none max-md:hidden" />
 
           <div className="relative flex min-h-0 flex-1 flex-col px-4 pt-[calc(72px+clamp(0.5rem,3.5svh,2.75rem))] sm:px-10">
             <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-              <span className="inline-flex items-center gap-2 rounded-full bg-white/80 px-3.5 py-1 text-[clamp(0.72rem,1.6svh,0.85rem)] font-semibold text-ink/80 ring-1 ring-brand/10">
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1 text-[clamp(0.72rem,1.6svh,0.85rem)] font-semibold text-sun ring-1 ring-white/15">
                 <span className="size-2 rounded-full bg-coral" /> {t("hero.eyebrow")}
               </span>
-              <h1 className={`mt-[clamp(0.5rem,2svh,1.25rem)] font-display text-[clamp(2rem,min(7.4vw,7.6svh),4.75rem)] font-extrabold leading-[1] tracking-[-0.035em] text-ink ${locale === "hi" ? "hindi leading-[1.15]" : ""}`}>
+              <h1 className={`mt-[clamp(0.5rem,2svh,1.25rem)] font-display text-[clamp(2rem,min(7.4vw,7.6svh),4.75rem)] font-extrabold leading-[1] tracking-[-0.035em] text-white ${locale === "hi" ? "hindi leading-[1.15]" : ""}`}>
                 {t("hero.title1")}{" "}
-                <span className="relative inline-block -rotate-2 rounded-[0.3em] bg-coral px-[0.22em] pb-[0.06em] text-white shadow-[0.08em_0.08em_0_#101828]">
+                <span className="relative inline-block -rotate-2 rounded-[0.3em] bg-coral px-[0.22em] pb-[0.06em] text-white shadow-[0.08em_0.08em_0_#0B0620]">
                   {t("hero.title2")}
                 </span>
                 <br />
-                <span className="text-brand">{t("hero.title3")}</span>
+                <span className="bg-[linear-gradient(90deg,#FFD447,#FF9A3D)] bg-clip-text text-transparent">{t("hero.title3")}</span>
               </h1>
-              <p className="mt-[clamp(0.5rem,1.8svh,1.1rem)] line-clamp-2 max-w-2xl text-[clamp(0.9rem,2svh,1.15rem)] text-ink/65">{t("hero.sub")}</p>
+              <p className="mt-[clamp(0.5rem,1.8svh,1.1rem)] line-clamp-2 max-w-2xl text-[clamp(0.9rem,2svh,1.15rem)] text-white/70">{t("hero.sub")}</p>
               <div className="mt-[clamp(0.7rem,2.4svh,1.5rem)] flex w-full max-w-2xl flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
                 <div className="min-w-0 flex-1"><HeroSearch placeholder={t("hero.search")} popularLabel={t("hero.popular")} variant="light" /></div>
-                <ButtonLink href={startHref} variant="dark" className="!h-[clamp(3rem,7svh,4rem)] shrink-0 !rounded-2xl !px-6 max-sm:hidden">
+                <ButtonLink href={startHref} variant="sun" className="!h-[clamp(3rem,7svh,4rem)] shrink-0 !rounded-2xl !px-6 max-sm:hidden">
                   <Wand2 className="size-5" /> {t("hero.create")}
                 </ButtonLink>
               </div>
@@ -114,25 +114,29 @@ export default async function HomePage() {
       </section>
 
       {/* ── Quick create ─────────────────────────────────── */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
-        <SectionHead eyebrow="Quick create" title={t("home.quick")} sub={t("home.quickSub")} />
-        <QuickCreate locale={locale} previews={quickPreviews} />
+      <section className="mt-10 py-16 bg-[#EFEAFD] sm:rounded-t-[3rem]">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
+          <SectionHead eyebrow="Quick create" title={t("home.quick")} sub={t("home.quickSub")} />
+          <QuickCreate locale={locale} previews={quickPreviews} />
+        </div>
       </section>
 
       {/* ── Feature bento ────────────────────────────────── */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
+      <section className="cv-auto mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
         <SectionHead eyebrow="Built for Bharat" title="Everything your shop needs to look big online." sub="Not a design school. Just the tools a busy owner actually uses — every day, every festival." />
         <FeatureBento locale={locale} resizeSample={resizeSample} />
       </section>
 
       {/* ── Trending ─────────────────────────────────────── */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
-        <SectionHead eyebrow="🔥 Trending this week" title={t("home.trending")} href="/templates" linkLabel={t("common.viewAll")} />
-        <TemplateRow items={trending} labels={labels} />
+      <section className="cv-auto mt-20 py-20 bg-mint-soft">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
+          <SectionHead eyebrow="🔥 Trending this week" title={t("home.trending")} href="/templates" linkLabel={t("common.viewAll")} />
+          <TemplateRow items={trending} labels={labels} />
+        </div>
       </section>
 
       {/* ── Festival calendar ────────────────────────────── */}
-      <section className="mt-20 bg-[#FFF4E6] py-20">
+      <section className="cv-auto bg-[#FFE9D2] py-20">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
           <SectionHead eyebrow="Festival calendar" title={t("home.festivals")} sub={t("home.festivalsSub")} href="/festivals" linkLabel="Full calendar" />
           <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
@@ -142,14 +146,16 @@ export default async function HomePage() {
       </section>
 
       {/* ── Business categories ──────────────────────────── */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-20 sm:px-6">
-        <SectionHead eyebrow="For every business" title={t("home.business")} sub={t("home.businessSub")} href="/business" linkLabel="All categories" />
-        <BusinessGrid industries={industries} locale={locale} />
+      <section className="cv-auto py-20 bg-sun-soft">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
+          <SectionHead eyebrow="For every business" title={t("home.business")} sub={t("home.businessSub")} href="/business" linkLabel="All categories" />
+          <BusinessGrid industries={industries} locale={locale} />
+        </div>
       </section>
 
       {/* ── Video ────────────────────────────────────────── */}
-      <section className="mx-auto mt-20 max-w-[1400px] px-3 sm:px-5">
-        <div className="rounded-[2.5rem] bg-night px-5 py-16 text-white sm:px-10">
+      <section className="cv-auto mx-auto mt-20 max-w-[1400px] px-3 sm:px-5">
+        <div className="rounded-[2.5rem] bg-[linear-gradient(160deg,#160C3D,#2E1A72)] px-5 py-16 text-white sm:px-10">
           <SectionHead eyebrow="Video & reels" title="Make it move." sub="Animated festival reels and promo videos. Edit like a poster, download as video." href="/templates?kind=VIDEO" linkLabel="All video templates" />
           <div className="[&_p]:text-white [&_.text-muted]:!text-white/60">
             <TemplateRow items={video} labels={labels} />
@@ -158,7 +164,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── New + free ───────────────────────────────────── */}
-      <section className="mx-auto grid max-w-[1320px] grid-cols-1 gap-16 px-4 pt-20 sm:px-6 [&>*]:min-w-0">
+      <section className="cv-auto mx-auto grid max-w-[1320px] grid-cols-1 gap-16 px-4 pt-20 sm:px-6 [&>*]:min-w-0">
         <div>
           <SectionHead eyebrow="Just added" title="New arrivals" href="/templates?sort=newest" linkLabel="See what's new" />
           <TemplateRow items={newest} labels={labels} />
@@ -170,7 +176,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── How it works ─────────────────────────────────── */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
+      <section className="cv-auto mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
         <SectionHead eyebrow="How it works" title="Three steps. Two minutes. One great post." />
         <div className="grid gap-4 md:grid-cols-3">
           {[
@@ -192,7 +198,7 @@ export default async function HomePage() {
 
       {/* ── Testimonials (admin-managed; hidden until real ones exist) ── */}
       {testimonials.length > 0 && (
-        <section className="mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
+        <section className="cv-auto mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
           <SectionHead eyebrow="Loved by businesses" title="What our customers say" />
           <div className="grid gap-4 md:grid-cols-3">
             {testimonials.slice(0, 6).map((r) => (
@@ -207,24 +213,26 @@ export default async function HomePage() {
       )}
 
       {/* ── Pricing teaser ───────────────────────────────── */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
-        <SectionHead eyebrow="Pricing" title="Start free. Upgrade when you grow." href="/pricing" linkLabel="Compare plans" />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {plans.map((p) => (
-            <Link key={p.id} href="/pricing" className={`rounded-3xl p-6 transition hover:-translate-y-1 ${p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white"}`}>
-              <p className="font-display text-xl font-bold">{p.name}</p>
-              <p className={`text-sm ${p.highlight ? "text-white/70" : "text-muted"}`}>{p.tagline}</p>
-              <p className="mt-5 font-display text-4xl font-extrabold">
-                {p.priceMonthlyPaise ? formatINR(p.priceMonthlyPaise) : "₹0"}
-                <span className={`text-base font-semibold ${p.highlight ? "text-white/70" : "text-muted"}`}>/mo</span>
-              </p>
-            </Link>
-          ))}
+      <section className="cv-auto mt-20 py-20 bg-[#EFEAFD]">
+        <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
+          <SectionHead eyebrow="Pricing" title="Start free. Upgrade when you grow." href="/pricing" linkLabel="Compare plans" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {plans.map((p) => (
+              <Link key={p.id} href="/pricing" className={`rounded-3xl p-6 transition hover:-translate-y-1 ${p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white"}`}>
+                <p className="font-display text-xl font-bold">{p.name}</p>
+                <p className={`text-sm ${p.highlight ? "text-white/70" : "text-muted"}`}>{p.tagline}</p>
+                <p className="mt-5 font-display text-4xl font-extrabold">
+                  {p.priceMonthlyPaise ? formatINR(p.priceMonthlyPaise) : "₹0"}
+                  <span className={`text-base font-semibold ${p.highlight ? "text-white/70" : "text-muted"}`}>/mo</span>
+                </p>
+              </Link>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* ── FAQ ─────────────────────────────────────────── */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
+      <section className="cv-auto mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
         <div className="mb-8 text-center">
           <p className="mb-2 text-sm font-bold uppercase tracking-[0.18em] text-coral">FAQ</p>
           <h2 className="font-display text-3xl font-extrabold sm:text-[42px]">Questions, answered</h2>
@@ -233,7 +241,7 @@ export default async function HomePage() {
       </section>
 
       {/* ── CTA ─────────────────────────────────────────── */}
-      <section className="mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
+      <section className="cv-auto mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
         <div className="relative overflow-hidden rounded-[2.5rem] bg-coral px-8 py-14 text-white sm:px-14">
           <div className="absolute -right-10 -top-16 size-72 rounded-full bg-sun/60 blur-2xl" aria-hidden />
           <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">

@@ -46,14 +46,14 @@ export function QuickCreate({ locale, previews }: { locale: "en" | "hi"; preview
             <Link href={`/create?format=${f.key}`} prefetch={false} className="group flex h-full flex-col overflow-hidden rounded-3xl ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-card" style={{ background: f.tint }}>
               <div className="relative grid h-40 place-items-center overflow-hidden">
                 {back && (
-                  <img
+                  <img decoding="async"
                     src={thumbSrc(back)} alt="" loading="lazy"
                     className={`absolute rounded-md object-cover shadow-md ring-1 ring-black/5 transition duration-300 ${wide ? "[transform:translate(10%,-22%)_rotate(5deg)] group-hover:[transform:translate(14%,-30%)_rotate(7deg)]" : "[transform:translate(14%,-4%)_rotate(7deg)] group-hover:[transform:translate(22%,-6%)_rotate(10deg)]"}`}
                     style={box}
                   />
                 )}
                 {front ? (
-                  <img
+                  <img decoding="async"
                     src={thumbSrc(front)} alt="" loading="lazy"
                     className={`relative rounded-md object-cover shadow-lg ring-1 ring-black/5 transition duration-300 ${wide ? "[transform:translate(-4%,10%)_rotate(-2deg)] group-hover:[transform:translate(-6%,12%)_rotate(-3deg)_scale(1.04)]" : "[transform:translate(-6%,2%)_rotate(-3deg)] group-hover:[transform:translate(-10%,0)_rotate(-5deg)_scale(1.04)]"}`}
                     style={box}
@@ -126,7 +126,7 @@ export function FestivalCard({ f, locale }: { f: FestivalWithTemplates; locale: 
         {f.templates.slice(0, 3).map((t) => (
           <div key={t.id} className="aspect-square overflow-hidden rounded-xl bg-paper">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumbSrc(t)} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
+            <img decoding="async" src={thumbSrc(t)} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
           </div>
         ))}
         {f.templates.length === 0 && <p className="col-span-3 flex items-center gap-2 text-sm text-muted"><CalendarDays className="size-4" /> Designs coming soon</p>}
@@ -142,9 +142,9 @@ export function BusinessGrid({ industries, locale }: { industries: { slug: strin
         <Reveal key={ind.slug} delay={(i % 4) * 0.05}>
           <Link href={`/templates?industry=${ind.slug}`} className="group relative flex h-36 flex-col justify-between overflow-hidden rounded-3xl p-5 text-white transition hover:-translate-y-1 hover:shadow-lift" style={{ background: `linear-gradient(140deg, ${ind.color ?? "#7955E9"}, ${shade(ind.color ?? "#7955E9")})` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/icons/svg?name=${encodeURIComponent(ind.icon ?? "ph:storefront-fill")}&color=%23ffffff`} alt="" className="absolute -bottom-4 -right-4 size-28 opacity-25 transition duration-500 group-hover:rotate-[-8deg] group-hover:scale-110" />
+            <img decoding="async" loading="lazy" src={`/api/icons/svg?name=${encodeURIComponent(ind.icon ?? "ph:storefront-fill")}&color=%23ffffff`} alt="" className="absolute -bottom-4 -right-4 size-28 opacity-25 transition duration-500 group-hover:rotate-[-8deg] group-hover:scale-110" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/icons/svg?name=${encodeURIComponent(ind.icon ?? "ph:storefront-fill")}&color=%23ffffff`} alt="" className="size-8" />
+            <img decoding="async" loading="lazy" src={`/api/icons/svg?name=${encodeURIComponent(ind.icon ?? "ph:storefront-fill")}&color=%23ffffff`} alt="" className="size-8" />
             <div className="relative">
               <p className={`text-lg font-bold leading-tight ${locale === "hi" ? "hindi" : ""}`}>{locale === "hi" && ind.nameHi ? ind.nameHi : ind.name}</p>
               <p className="text-sm text-white/80">{ind._count.templates} designs</p>

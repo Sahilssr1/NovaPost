@@ -108,15 +108,15 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
           </li>
           {shown.map((d) => (
             <li key={d.id} className="group relative min-w-0">
-              <Link href={`/editor/${d.id}`} className="block">
+              <Link href={`/editor/${d.id}`} prefetch={false} className="block">
                 <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-2xl bg-[#EEEAF8] p-3 ring-1 ring-line transition group-hover:ring-2 group-hover:ring-brand">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={d.thumbnailUrl ?? `/api/designs/${d.id}/preview?v=${new Date(d.updatedAt).getTime()}`} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
+                  <img decoding="async" src={d.thumbnailUrl ?? `/api/designs/${d.id}/preview?v=${new Date(d.updatedAt).getTime()}`} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
                 </div>
               </Link>
               <div className="mt-2 flex items-start gap-1">
                 <div className="min-w-0 flex-1">
-                  <Link href={`/editor/${d.id}`} className="block truncate text-sm font-semibold hover:text-brand">{d.title}</Link>
+                  <Link href={`/editor/${d.id}`} prefetch={false} className="block truncate text-sm font-semibold hover:text-brand">{d.title}</Link>
                   <p className="truncate text-xs text-muted">{fmtName(d.format)} · {ago(d.updatedAt)}</p>
                 </div>
                 <button type="button" aria-label={`Actions for ${d.title}`} aria-expanded={menu === d.id} onClick={() => setMenu(menu === d.id ? null : d.id)} className="grid size-8 shrink-0 place-items-center rounded-lg text-muted hover:bg-ink/5 hover:text-ink">

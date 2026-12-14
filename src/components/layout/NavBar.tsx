@@ -31,6 +31,9 @@ export function NavBar({ user, locale, labels }: { user: { name: string; staff: 
     { href: "/ai", label: labels.ai },
     { href: "/pricing", label: labels.pricing },
   ];
+  // Over the signed-out home hero (deep violet) the bar starts light-on-dark.
+  const onDark = pathname === "/" && !user && !scrolled && !open;
+  const linkTone = onDark ? "text-white/85 hover:bg-white/10 hover:text-white" : "hover:bg-ink/5";
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     router.push(`/templates${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`);
@@ -44,10 +47,10 @@ export function NavBar({ user, locale, labels }: { user: { name: string; staff: 
   return (
     <header className={`sticky top-0 z-50 transition-all ${scrolled ? "border-b border-line/70 bg-paper/85 backdrop-blur-xl" : "bg-transparent"}`}>
       <div className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-4 px-4 sm:px-6">
-        <Logo />
+        <Logo dark={onDark} />
         <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Main">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className={`whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-semibold transition hover:bg-ink/5 ${pathname === l.href.split("?")[0] ? "text-brand" : "text-ink/80"}`}>
+            <Link key={l.href} href={l.href} className={`whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-semibold transition ${linkTone} ${onDark ? "" : pathname === l.href.split("?")[0] ? "text-brand" : "text-ink/80"}`}>
               {l.label}
             </Link>
           ))}
@@ -78,7 +81,7 @@ export function NavBar({ user, locale, labels }: { user: { name: string; staff: 
               </button>
             </>
           ) : (
-            <Link href="/login" className="hidden rounded-full px-3 py-2 text-[15px] font-semibold text-ink/80 hover:bg-ink/5 sm:inline-flex">
+            <Link href="/login" className={`hidden rounded-full px-3 py-2 text-[15px] font-semibold sm:inline-flex ${onDark ? linkTone : "text-ink/80 hover:bg-ink/5"}`}>
               {labels.login}
             </Link>
           )}
@@ -87,7 +90,7 @@ export function NavBar({ user, locale, labels }: { user: { name: string; staff: 
               {labels.start}
             </ButtonLink>
           </span>
-          <button className="rounded-full p-2.5 hover:bg-ink/5 xl:hidden" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Menu">
+          <button className={`rounded-full p-2.5 xl:hidden ${onDark ? "text-white hover:bg-white/10" : "hover:bg-ink/5"}`} onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-label="Menu">
             {open ? <X className="size-6" /> : <Menu className="size-6" />}
           </button>
         </div>

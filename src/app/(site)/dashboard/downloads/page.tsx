@@ -34,7 +34,7 @@ export default async function DownloadsPage() {
               <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#EEEAF8]">
                 {d.design && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={d.design.thumbnailUrl ?? `/api/designs/${d.design.id}/preview?v=${d.design.updatedAt.getTime()}`} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
+                  <img decoding="async" src={d.design.thumbnailUrl ?? `/api/designs/${d.design.id}/preview?v=${d.design.updatedAt.getTime()}`} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
                 )}
               </div>
               <div className="min-w-0 flex-1">
