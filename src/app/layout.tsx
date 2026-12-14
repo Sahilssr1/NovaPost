@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Plus_Jakarta_Sans, Mukta, Poppins } from "next/font/google";
 import { ToastProvider } from "@/components/ui/Toast";
 import { getLocale } from "@/lib/locale";
+import { Analytics } from "@/components/Analytics";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -23,6 +24,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale} className={`${display.variable} ${body.variable} ${hindi.variable} ${logo.variable}`}>
       <body>
         <ToastProvider>{children}</ToastProvider>
+        <Analytics />
       </body>
     </html>
   );
