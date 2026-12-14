@@ -1,0 +1,75 @@
+import type { Metadata } from "next";
+import { Contact, LegalPage } from "@/components/legal/LegalPage";
+
+export const metadata: Metadata = { title: "Privacy Policy", description: "How Kalavix collects, uses and protects your information." };
+
+export default function PrivacyPage() {
+  return (
+    <LegalPage title="Privacy Policy" updated="12 December 2026">
+      <p>This policy explains what information Kalavix (kalavix.in) collects when you use the website, why, and the choices you have. By using Kalavix you agree to this policy.</p>
+
+      <section>
+        <h2>Information we collect</h2>
+        <ul>
+          <li><b>Account details</b> — your name, email address and a securely hashed password. If you choose “Continue with Google”, we receive your name, email address and whether Google has verified that email. We do not receive your Google password.</li>
+          <li><b>Your content</b> — designs you create, images and logos you upload, and your brand kit (business name, phone, address, colours, fonts, social handles).</li>
+          <li><b>Payments</b> — if you buy a plan, payment is processed by Razorpay. We keep the plan, amount, date and Razorpay reference. We never see or store your card, UPI or bank details.</li>
+          <li><b>Usage</b> — basic activity such as log-ins, downloads and which templates are used, plus technical data like IP address and browser type, used for security and to improve Kalavix.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>How we use it</h2>
+        <ul>
+          <li>To create and secure your account and keep you signed in.</li>
+          <li>To save, show and export your designs, and to fill your brand details into templates.</li>
+          <li>To process payments and manage your plan.</li>
+          <li>To prevent abuse, fix problems and improve templates and features.</li>
+          <li>To contact you about your account or important changes. We do not send marketing emails without your consent.</li>
+        </ul>
+        <p className="mt-3">We do <b>not</b> sell your personal information, and we do not use it for advertising.</p>
+      </section>
+
+      <section>
+        <h2>Google sign-in</h2>
+        <p>When you use “Continue with Google”, Kalavix only requests your basic profile (name and email address) to create or sign in to your Kalavix account. This information is not shared with third parties, not used for advertising, and Kalavix’s use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.</p>
+      </section>
+
+      <section>
+        <h2>Who we share it with</h2>
+        <p>Only with services needed to run Kalavix, and only what they need:</p>
+        <ul>
+          <li>Our hosting provider, which stores the website and its database.</li>
+          <li>Razorpay, to process payments.</li>
+          <li>Optional features such as AI writing or background removal, which send the text or image you choose to the provider that performs the task.</li>
+          <li>Authorities, if required by law.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Cookies</h2>
+        <p>Kalavix uses a small number of essential cookies: one to keep you logged in, one to remember your language, and a short-lived one during Google sign-in. We do not use advertising or tracking cookies.</p>
+      </section>
+
+      <section>
+        <h2>Keeping and deleting your data</h2>
+        <p>We keep your information while your account is active. You can edit your profile and delete your designs and uploads at any time. To delete your account and its data, contact us at <Contact /> and we will do so within 30 days, except where we must keep records (such as payment records) by law.</p>
+      </section>
+
+      <section>
+        <h2>Security</h2>
+        <p>Passwords are hashed, connections use HTTPS, and access to our systems is restricted. No service can be completely secure, so please use a strong password and keep it private.</p>
+      </section>
+
+      <section>
+        <h2>Children</h2>
+        <p>Kalavix is meant for businesses and adults. If you are under 18, please use Kalavix only with a parent or guardian’s consent.</p>
+      </section>
+
+      <section>
+        <h2>Changes and contact</h2>
+        <p>We may update this policy and will change the date above when we do. Questions or requests about your data: <Contact />.</p>
+      </section>
+    </LegalPage>
+  );
+}

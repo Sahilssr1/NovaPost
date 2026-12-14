@@ -1,3 +1,4 @@
+import { googleConfigured } from "@/lib/google";
 import { prisma } from "@/lib/db";
 import { requireFullAdmin } from "@/lib/auth";
 import { getFlags } from "@/lib/settings";
@@ -39,6 +40,7 @@ export default async function AdminSettingsPage() {
         <div className="space-y-4">
           <Panel title="Connected services">
             <ul className="divide-y divide-line text-sm">
+              <Row name="Continue with Google" ok={googleConfigured()} offText="Google button is hidden on log in / sign up" where="GOOGLE_CLIENT_ID / _SECRET" />
               <Row name="Razorpay payments" ok={razorpayConfigured()} offText="Paid plans can't be bought yet" where="RAZORPAY_KEY_ID / _SECRET" />
               <Row name="Razorpay webhook" ok={!!process.env.RAZORPAY_WEBHOOK_SECRET} offText="Payments still work; webhook adds a safety check" where="RAZORPAY_WEBHOOK_SECRET" />
               <Row name="AI (Claude)" ok={aiConfigured().text} offText="AI writer and AI poster are hidden" where="ANTHROPIC_API_KEY" />

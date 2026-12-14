@@ -270,6 +270,38 @@ Now `https://admin.kalavix.in` opens the admin panel, and `kalavix.in/admin` for
 You'll need to log in once more. To go back to `/admin`, delete the two lines from `.env` and run
 `docker compose up -d app` again (the Nginx blocks can stay).
 
+## Continue with Google
+
+The Google button appears on Log in / Sign up once two keys are in `.env`.
+Same email = same account, so people who signed up with a password can also use Google.
+
+**1. Google Cloud** (signed in with the Google account that should own the app):
+1. https://console.cloud.google.com → project picker → **New project** → name `Kalavix` → Create.
+2. **APIs & Services → OAuth consent screen** (Google Auth Platform) → Get started:
+   app name `Kalavix`, support email = your email, audience **External**, contact email = your email → Create.
+3. **Branding**: logo (optional), home page `https://kalavix.in`, privacy policy and terms links if you have them,
+   authorised domain `kalavix.in`.
+4. **Clients → Create client** → type **Web application**, name `Kalavix web`:
+   - Authorised JavaScript origins: `https://kalavix.in`
+   - Authorised redirect URIs: `https://kalavix.in/api/auth/google/callback`
+   (for local testing also add `http://localhost:3000` and `http://localhost:3000/api/auth/google/callback`)
+5. Copy the **Client ID** and **Client secret** (shown once — download the JSON or keep it safe).
+6. **Audience → Publish app** (move from Testing to In production). Only the basic
+   name/email/photo scopes are used, so no Google review is needed.
+
+**2. Server** — add the keys (don't screenshot this screen):
+
+```bash
+nano /opt/kalavix/source/.env
+# add at the end:
+# GOOGLE_CLIENT_ID="...apps.googleusercontent.com"
+# GOOGLE_CLIENT_SECRET="..."
+cd /opt/kalavix/source && docker compose up -d app
+```
+
+`APP_URL` in `.env` must be exactly `https://kalavix.in` — the redirect URI is built from it.
+Admin → Settings → Connected services shows "Continue with Google: On" when it's working.
+
 ## Nightly backups (database + uploads, keeps 14 days)
 
 ```bash

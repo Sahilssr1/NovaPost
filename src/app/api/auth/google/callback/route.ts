@@ -1,0 +1,90 @@
+import { randomBytes } from "node:crypto";
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import { prisma } from "@/lib/db";
+import { hashPassword, sessionCookie } from "@/lib/auth";
+import { getFlags } from "@/lib/settings";
+import { logActivity } from "@/lib/activity";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { GOOGLE_STATE_COOKIE, appUrl, googleConfigured, googleRedirectUri, safeNext } from "@/lib/google";
+
+const GOOGLE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
+
+/** Step 2: Google sends the visitor back here with a one-time code. */
+export async function GET(req: Request) {
+  const jar = await cookies();
+  const fail = (code: string) => {
+    const res = NextResponse.redirect(`${appUrl()}/login?error=${code}`);
+    res.cookies.set(GOOGLE_STATE_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
+    return res;
+  };
+  if (!googleConfigured()) return fail("google_off");
+  if (!rateLimit(`google:${clientIp(req)}`, 20, 15 * 60 * 1000).ok) return fail("google_busy");
+
+  const url = new URL(req.url);
+  if (url.searchParams.get("error")) return fail("google_cancelled"); // closed the chooser / said no
+  let saved: { state: string; verifier: string; next: string } | null = null;
+  try { saved = JSON.parse(jar.get(GOOGLE_STATE_COOKIE)?.value ?? "null"); } catch { saved = null; }
+  const code = url.searchParams.get("code");
+  if (!saved || !code || url.searchParams.get("state") !== saved.state) return fail("google_expired");
+
+  // Swap the code for Google's signed ID token
+  let idToken: string | undefined;
+  try {
+    const r = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        code,
+        client_id: process.env.GOOGLE_CLIENT_ID!,
+        client_secret: process.env.GOOGLE_CLIENT_SECRET!,
+        redirect_uri: googleRedirectUri(),
+        grant_type: "authorization_code",
+        code_verifier: saved.verifier,
+      }),
+    });
+    idToken = ((await r.json()) as { id_token?: string }).id_token;
+    if (!r.ok || !idToken) throw new Error(`token exchange ${r.status}`);
+  } catch (e) {
+    console.error("[google] token exchange failed", e);
+    return fail("google_failed");
+  }
+
+  let email: string, name: string;
+  try {
+    const { payload } = await jwtVerify(idToken, GOOGLE_KEYS, { issuer: ["https://accounts.google.com", "accounts.google.com"], audience: process.env.GOOGLE_CLIENT_ID! });
+    if (payload.email_verified !== true || typeof payload.email !== "string") return fail("google_unverified");
+    email = payload.email.toLowerCase();
+    name = (typeof payload.name === "string" && payload.name.trim()) || email.split("@")[0];
+  } catch (e) {
+    console.error("[google] id token invalid", e);
+    return fail("google_failed");
+  }
+
+  // Same email = same account, whether it was made with a password or with Google
+  let user = await prisma.user.findUnique({ where: { email } });
+  let isNew = false;
+  if (user && user.status !== "ACTIVE") return fail("suspended");
+  if (!user) {
+    if (!(await getFlags()).signupsOpen) return fail("signups_closed");
+    user = await prisma.user.create({
+      data: {
+        email,
+        name: name.slice(0, 80),
+        passwordHash: await hashPassword(randomBytes(32).toString("base64url")), // unusable; they sign in with Google
+        profile: { create: {} },
+        brandKits: { create: { name: "My Brand", isDefault: true, colors: ["#7955E9", "#FF6B4A", "#FFD447"], fonts: { heading: "Bricolage Grotesque", body: "Poppins" }, socials: {} } },
+      },
+    });
+    isNew = true;
+  }
+  await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
+  await logActivity(user.id, isNew ? "user.signup" : "user.login", "user", user.id, { via: "google" });
+
+  const res = NextResponse.redirect(`${appUrl()}${safeNext(saved.next)}`);
+  res.cookies.set(GOOGLE_STATE_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
+  const session = await sessionCookie(user);
+  res.cookies.set(session.name, session.value, session.options);
+  return res;
+}

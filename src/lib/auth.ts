@@ -13,16 +13,26 @@ const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN?.trim() || undefined;
 export const hashPassword = (pw: string) => bcrypt.hash(pw, 12);
 export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
 
-export async function startSession(user: { id: string; role: string; name: string }) {
+/** Name, value and options of a fresh session cookie (for responses built by hand, e.g. redirects). */
+export async function sessionCookie(user: { id: string; role: string; name: string }) {
   const token = await signSession({ sub: user.id, role: user.role as CurrentUser["role"], name: user.name });
-  (await cookies()).set(SESSION_COOKIE, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_TTL_SECONDS,
-    ...(COOKIE_DOMAIN ? { domain: COOKIE_DOMAIN } : {}),
-  });
+  return {
+    name: SESSION_COOKIE,
+    value: token,
+    options: {
+      httpOnly: true,
+      sameSite: "lax" as const,
+      secure: process.env.NODE_ENV === "production",
+      path: "/",
+      maxAge: SESSION_TTL_SECONDS,
+      ...(COOKIE_DOMAIN ? { domain: COOKIE_DOMAIN } : {}),
+    },
+  };
+}
+
+export async function startSession(user: { id: string; role: string; name: string }) {
+  const c = await sessionCookie(user);
+  (await cookies()).set(c.name, c.value, c.options);
 }
 
 /**

@@ -39,7 +39,11 @@ export function Footer() {
         </div>
         <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/50 sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} Kalavix. All templates are original Kalavix designs unless credited.</p>
-          <p>Photos via Openverse & Wikimedia Commons are credited with their licences.</p>
+          <p className="flex flex-wrap gap-x-5 gap-y-1">
+            <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
+            <Link href="/terms" className="hover:text-white">Terms of Service</Link>
+            <span>Photos via Openverse & Wikimedia Commons are credited with their licences.</span>
+          </p>
         </div>
       </div>
     </footer>
