@@ -1,5 +1,8 @@
 @import "tailwindcss";
 
+/* dark: variant follows the theme setting (class on <html>), not only the OS */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --color-brand: #7955e9;
   --color-brand-deep: #4a2fc0;
@@ -81,3 +84,83 @@ html.lenis, html.lenis body { height: auto; }
 
 /* Below-the-fold home sections: the browser skips layout and paint until they near the screen */
 .cv-auto { content-visibility: auto; contain-intrinsic-size: auto 900px; }
+
+/* ───────────────────────── Dark theme ─────────────────────────
+ * Turned on by the `dark` class on <html> (Settings → Appearance).
+ * Unlayered rules here beat Tailwind's utility layer, so the existing
+ * light classes (bg-white, text-ink, soft tints …) switch without
+ * touching every component. Brand colours, photos, template previews
+ * and the design canvas keep their real colours.
+ */
+.theme-switching, .theme-switching * { transition: none !important; }
+
+.dark {
+  color-scheme: dark;
+  --surface: #17151f;
+  --surface-2: #1f1c2b;
+  --color-paper: #0c0b12;
+  --color-ink: #ecebf4;
+  --color-muted: #a19eb6;
+  --color-line: #2c2940;
+  --color-brand-soft: #251c49;
+  --color-coral-soft: #3a1f1b;
+  --color-sun-soft: #332a12;
+  --color-mint-soft: #11302a;
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 24px -12px rgb(0 0 0 / 0.6);
+  --shadow-lift: 0 2px 4px rgb(0 0 0 / 0.4), 0 24px 48px -16px rgb(121 85 233 / 0.45);
+}
+.dark body { background: var(--color-paper); color: var(--color-ink); }
+
+/* surfaces: white cards, panels, inputs, menus */
+.dark .bg-white { background-color: var(--surface); }
+.dark .hover\:bg-white:hover, .dark .focus\:bg-white:focus { background-color: var(--surface-2); }
+.dark .bg-white\/95 { background-color: rgb(23 21 31 / 0.95); }
+.dark .bg-white\/90 { background-color: rgb(23 21 31 / 0.9); }
+.dark .bg-white\/85 { background-color: rgb(23 21 31 / 0.85); }
+.dark .bg-white\/80 { background-color: rgb(23 21 31 / 0.8); }
+.dark .bg-white\/70 { background-color: rgb(23 21 31 / 0.7); }
+.dark .bg-white\/60 { background-color: rgb(23 21 31 / 0.6); }
+.dark .to-white { --tw-gradient-to: var(--surface); }
+.dark .from-paper { --tw-gradient-from: var(--color-paper); }
+.dark input, .dark textarea, .dark select { color: var(--color-ink); }
+.dark ::placeholder { color: #6f6b86; }
+.dark option { background: var(--surface); color: var(--color-ink); }
+
+/* "ink" is light text in dark mode, so solid ink buttons/chips flip to light with dark text */
+.dark .bg-ink, .dark .hover\:bg-ink:hover { color: #0c0b12; }
+.dark .bg-ink .text-white, .dark .bg-ink.text-white { color: #0c0b12; }
+.dark .bg-ink svg { color: inherit; }
+
+/* light pastel bands and tints → deep tints */
+.dark .bg-\[\#EFEAFD\], .dark .bg-\[\#EEEAF8\], .dark .bg-\[\#EDE3FF\], .dark .bg-\[\#F1EFF7\], .dark .bg-\[\#eceaf3\], .dark .bg-\[\#E2E8FF\] { background-color: #1a1533; }
+.dark .bg-\[\#FFE9D2\], .dark .bg-\[\#FFE9C7\], .dark .bg-\[\#FFE7D1\] { background-color: #2a1c12; }
+.dark .bg-\[\#FFF6D1\], .dark .bg-\[\#FFF3C4\] { background-color: #2a2410; }
+.dark .bg-\[\#FFE0E3\] { background-color: #2e1519; }
+.dark .bg-\[\#E3F2FF\] { background-color: #0f2236; }
+.dark .bg-\[\#D9F2E6\] { background-color: #0f2a22; }
+.dark .from-\[\#EFEAFD\], .dark .from-\[\#F1EAFE\] { --tw-gradient-from: #241c45; }
+.dark .from-\[\#E7F8F0\] { --tw-gradient-from: #10302a; }
+.dark .from-\[\#FFF6D1\] { --tw-gradient-from: #332a12; }
+.dark .from-\[\#FFE6DF\] { --tw-gradient-from: #3a1f1b; }
+.dark .from-\[\#FFE3EE\] { --tw-gradient-from: #3a1828; }
+.dark .from-\[\#EEF0F4\] { --tw-gradient-from: #232634; }
+.dark .bg-\[linear-gradient\(135deg\,\#FFF6D1\,\#FFE9D2\)\] { background-image: linear-gradient(135deg, #2c2410, #2a1c12); }
+
+/* dark text colours used on pastel tints → light versions */
+.dark .text-\[\#0F6B4F\], .dark .text-\[\#0F7B5C\], .dark .text-\[\#0B4F3C\] { color: #6ee7b7; }
+.dark .text-\[\#C2392F\], .dark .hover\:text-\[\#C2392F\]:hover, .dark .text-\[\#8E0F2A\] { color: #ff9b85; }
+.dark .text-\[\#8A5A00\], .dark .text-\[\#7A5B00\], .dark .text-\[\#6B5200\], .dark .text-\[\#7A4A00\], .dark .text-\[\#5C3D00\], .dark .text-\[\#5A4500\], .dark .text-\[\#B7791F\], .dark .text-\[\#9A3B00\] { color: #ffd66b; }
+.dark .text-\[\#5B2FC0\], .dark .text-\[\#4B1F8C\], .dark .text-brand-deep { color: #c4b5fd; }
+.dark .text-\[\#B4235C\] { color: #ff8fbd; }
+.dark .text-\[\#0B1F5C\], .dark .text-\[\#0A4F8C\] { color: #93c5fd; }
+.dark .text-brand { color: #a78bfa; }
+/* …but keep dark text on the bright yellow/orange badges and buttons */
+.dark .bg-sun, .dark .bg-sun *, .dark [class*="from-[#FFD447]"], .dark [class*="from-[#FFD447]"] *, .dark [class*="bg-[linear-gradient(135deg,#FFD447"], .dark [class*="bg-[linear-gradient(135deg,#FFD447"] * { color: #101828; }
+.dark [class*="bg-[linear-gradient(135deg,#FFD447"] .text-muted { color: rgb(16 24 40 / 0.7); }
+.dark [class*="bg-[linear-gradient(135deg,#FFD447"] .bg-night, .dark [class*="bg-[linear-gradient(135deg,#FFD447"] .bg-night * { color: var(--color-sun); }
+.dark .text-\[\#3A2400\] { color: #3a2400; }
+
+/* misc */
+.dark .skeleton { background: linear-gradient(90deg, #1b1926 0px, #24212f 120px, #1b1926 240px); background-size: 800px 100%; }
+.dark .scrollbar-thin { scrollbar-color: #3a3650 transparent; }
+.dark ::selection { color: #101828; }

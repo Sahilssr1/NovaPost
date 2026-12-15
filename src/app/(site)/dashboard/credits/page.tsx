@@ -156,44 +156,45 @@ export default async function CreditsPage() {
           </div>
         </section>
 
-        {/* This month + prices */}
-        <div className="grid gap-4">
-          <section className="grid grid-cols-3 gap-3">
-            {[
-              { label: "Used this month", value: n(used), tone: "bg-coral-soft text-[#C2392F]" },
-              { label: "Downloads", value: n(downloads), tone: "bg-brand-soft text-brand-deep" },
-              { label: "Added", value: added ? `+${n(added)}` : "0", tone: "bg-mint-soft text-[#0F6B4F]" },
-            ].map((s) => (
-              <div key={s.label} className={`rounded-2xl p-4 ${s.tone}`}>
-                <p className="font-display text-2xl font-extrabold tabular-nums">{s.value}</p>
-                <p className="text-xs font-semibold opacity-80">{s.label}</p>
+        {/* This month */}
+        <section className="grid grid-cols-3 gap-3 lg:grid-cols-1" aria-label="This month">
+          {[
+            { label: "Used this month", value: n(used), sub: "credits spent", icon: ArrowDownToLine, tone: "bg-coral-soft text-[#C2392F]" },
+            { label: "Downloads", value: n(downloads), sub: "files this month", icon: ImageIcon, tone: "bg-brand-soft text-brand-deep" },
+            { label: "Added", value: added ? `+${n(added)}` : "0", sub: "credits this month", icon: Gift, tone: "bg-mint-soft text-[#0F6B4F]" },
+          ].map((s) => (
+            <div key={s.label} className={`flex flex-col justify-between gap-3 rounded-2xl p-4 lg:flex-row lg:items-center lg:rounded-[1.5rem] lg:px-6 ${s.tone}`}>
+              <div>
+                <p className="font-display text-2xl font-extrabold tabular-nums lg:text-4xl">{s.value}</p>
+                <p className="text-xs font-semibold opacity-80 lg:text-sm">{s.label}</p>
               </div>
-            ))}
-          </section>
-
-          <section className="rounded-[2rem] border border-line bg-white p-5 sm:p-6">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold">What a download costs</h2>
-              <Wand2 className="size-4 text-muted" aria-hidden />
+              <span className="hidden size-12 place-items-center rounded-2xl bg-white/60 lg:grid"><s.icon className="size-6" aria-hidden /></span>
             </div>
-            <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
-              {priceTiles.map((p) => (
-                <li key={p.label} className={`rounded-2xl bg-gradient-to-br p-3 ring-1 ring-line ${p.tone}`}>
-                  <p.icon className="size-5" aria-hidden />
-                  <p className="mt-2 text-sm font-bold text-ink">{p.label}</p>
-                  <p className="text-[11px] leading-tight text-muted">{p.sub}</p>
-                  <p className="mt-2 font-display text-lg font-extrabold tabular-nums">
-                    {p.cost}
-                    <span className="ml-1 text-xs font-semibold text-muted">credit{p.cost === 1 ? "" : "s"}</span>
-                  </p>
-                  {p.included && <p className="text-[10px] font-bold uppercase tracking-wider text-[#0F6B4F]">Included in your plan</p>}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-xs text-muted">Only the highest price counts. The same download again within {prices.freeRedownloadHours} hours is free.</p>
-          </section>
-        </div>
+          ))}
+        </section>
       </div>
+
+      {/* What a download costs */}
+      <section className="mt-4 rounded-[2rem] border border-line bg-white p-5 sm:p-6">
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold"><Wand2 className="size-4 text-brand" aria-hidden /> What a download costs</h2>
+          <p className="text-xs text-muted">Only the highest price counts. The same download again within {prices.freeRedownloadHours} hours is free.</p>
+        </div>
+        <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
+          {priceTiles.map((p) => (
+            <li key={p.label} className={`flex flex-col rounded-2xl bg-gradient-to-br p-3.5 ring-1 ring-line ${p.tone}`}>
+              <p.icon className="size-5" aria-hidden />
+              <p className="mt-2 text-sm font-bold text-ink">{p.label}</p>
+              <p className="text-[11px] leading-tight text-muted">{p.sub}</p>
+              <p className="mt-auto pt-2 font-display text-lg font-extrabold tabular-nums">
+                {p.cost}
+                <span className="ml-1 text-xs font-semibold text-muted">credit{p.cost === 1 ? "" : "s"}</span>
+              </p>
+              <p className={`text-[10px] font-bold uppercase tracking-wider ${p.included ? "text-[#0F6B4F]" : "invisible"}`}>Included in your plan</p>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       {/* Quick recharge */}
       {packs.length > 0 && (
