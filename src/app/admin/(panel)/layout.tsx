@@ -22,6 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           { href: "/admin/users", label: "Users", icon: "Users", group: "People & money" },
           { href: "/admin/subscriptions", label: "Subscriptions", icon: "Crown", group: "People & money" },
           { href: "/admin/catalog/plans", label: "Plans & pricing", icon: "IndianRupee", group: "People & money" },
+          { href: "/admin/catalog/creditPacks", label: "Credit packs", icon: "Coins", group: "People & money" },
           { href: "/admin/settings", label: "Settings", icon: "Settings", group: "System" },
         ]
       : []),

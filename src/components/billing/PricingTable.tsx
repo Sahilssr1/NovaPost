@@ -1,12 +1,12 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Check, Sparkles } from "lucide-react";
+import { Check, Coins, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { api, cn, formatINR } from "@/lib/client";
 
-export type PlanView = { id: string; code: string; name: string; tagline: string | null; priceMonthlyPaise: number; priceYearlyPaise: number; features: string[]; highlight: boolean };
+export type PlanView = { id: string; code: string; name: string; tagline: string | null; priceMonthlyPaise: number; priceYearlyPaise: number; features: string[]; highlight: boolean; monthlyCredits: number };
 
 declare global {
   interface Window {
@@ -25,20 +25,15 @@ function loadCheckout(): Promise<void> {
   });
 }
 
-export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: { plans: PlanView[]; currentPlan: string | null; paymentsEnabled: boolean; loggedIn: boolean }) {
-  const [yearly, setYearly] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
+type Order = { orderId: string; amount: number; currency: string; keyId: string; title: string; user: { name: string; email: string } };
+
+/** Opens Razorpay Checkout for a membership or a credit pack; resolves when the window is closed. */
+export function useCheckout() {
   const router = useRouter();
   const toast = useToast();
-
-  const buy = async (plan: PlanView) => {
-    if (!loggedIn) return router.push(`/signup?next=/pricing`);
-    setBusy(plan.code);
+  return async (json: Record<string, unknown>, onPaid: { message: string; go: string }, done: () => void) => {
     try {
-      const order = await api<{ orderId: string; amount: number; currency: string; keyId: string; planName: string; user: { name: string; email: string } }>("/api/payments/order", {
-        method: "POST",
-        json: { planCode: plan.code, interval: yearly ? "YEARLY" : "MONTHLY" },
-      });
+      const order = await api<Order>("/api/payments/order", { method: "POST", json });
       await loadCheckout();
       const rzp = new window.Razorpay!({
         key: order.keyId,
@@ -46,27 +41,42 @@ export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: 
         amount: order.amount,
         currency: order.currency,
         name: "Kalavix",
-        description: `${order.planName} — ${yearly ? "yearly" : "monthly"}`,
+        description: order.title,
         prefill: { name: order.user.name, email: order.user.email },
         theme: { color: "#7955E9" },
         handler: async (resp: Record<string, string>) => {
           try {
             await api("/api/payments/verify", { method: "POST", json: resp });
-            toast.success(`You're on ${order.planName} now. Enjoy!`);
-            router.push("/dashboard/subscription");
+            toast.success(onPaid.message);
+            router.push(onPaid.go);
             router.refresh();
           } catch (e) {
             toast.error(e);
+          } finally {
+            done();
           }
         },
-        modal: { ondismiss: () => setBusy(null) },
+        modal: { ondismiss: done },
       });
-      rzp.on("payment.failed", () => toast.error({ message: "Payment failed. No money was taken — please try again." }));
+      rzp.on("payment.failed", () => toast.error({ message: "Payment failed. No money was taken. Please try again." }));
       rzp.open();
     } catch (e) {
       toast.error(e);
-      setBusy(null);
+      done();
     }
+  };
+}
+
+export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: { plans: PlanView[]; currentPlan: string | null; paymentsEnabled: boolean; loggedIn: boolean }) {
+  const [yearly, setYearly] = useState(false);
+  const [busy, setBusy] = useState<string | null>(null);
+  const router = useRouter();
+
+  const checkout = useCheckout();
+  const buy = async (plan: PlanView) => {
+    if (!loggedIn) return router.push(`/signup?next=/pricing`);
+    setBusy(plan.code);
+    await checkout({ planCode: plan.code, interval: yearly ? "YEARLY" : "MONTHLY" }, { message: `You're on ${plan.name} now. Your monthly credits are ready.`, go: "/dashboard/credits" }, () => setBusy(null));
   };
 
   return (
@@ -82,12 +92,12 @@ export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: 
           Online payments aren&apos;t switched on for this installation yet. Paid plans can be assigned by an administrator in the meantime.
         </p>
       )}
-      <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {plans.map((p) => {
           const price = yearly ? p.priceYearlyPaise : p.priceMonthlyPaise;
           const isCurrent = currentPlan === p.code;
           return (
-            <div key={p.id} className={cn("relative flex flex-col rounded-[2rem] p-7", p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white")}>
+            <div key={p.id} className={cn("relative flex flex-col rounded-[2rem] p-6", p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white")}>
               {p.highlight && (
                 <span className="absolute -top-3 left-7 inline-flex items-center gap-1 rounded-full bg-sun px-3 py-1 text-xs font-extrabold text-ink">
                   <Sparkles className="size-3" /> Most popular
@@ -95,11 +105,14 @@ export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: 
               )}
               <h2 className="font-display text-2xl font-bold">{p.name}</h2>
               <p className={cn("mt-1 text-sm", p.highlight ? "text-white/75" : "text-muted")}>{p.tagline}</p>
-              <p className="mt-6 font-display text-5xl font-extrabold tracking-tight">
+              <p className="mt-5 font-display text-4xl font-extrabold tracking-tight">
                 {price ? formatINR(price) : "₹0"}
                 <span className={cn("text-base font-semibold", p.highlight ? "text-white/70" : "text-muted")}>{price ? (yearly ? "/year" : "/month") : ""}</span>
               </p>
-              {price > 0 && <p className={cn("text-xs", p.highlight ? "text-white/60" : "text-muted")}>Prices include applicable taxes as configured by admin.</p>}
+              {yearly && price > 0 && <p className={cn("text-xs", p.highlight ? "text-white/70" : "text-muted")}>≈ {formatINR(Math.round(price / 12))}/month</p>}
+              <p className={cn("mt-4 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold", p.highlight ? "bg-white/15 text-sun" : "bg-sun-soft text-[#8A5A00]")}>
+                <Coins className="size-4" /> {p.monthlyCredits > 0 ? `${p.monthlyCredits.toLocaleString("en-IN")} credits / month` : "20 welcome credits"}
+              </p>
               <ul className="mt-6 flex-1 space-y-3">
                 {p.features.map((f) => (
                   <li key={f} className="flex gap-2.5 text-[15px]">
@@ -122,6 +135,40 @@ export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: 
           );
         })}
       </div>
+    </div>
+  );
+}
+
+export type PackView = { id: string; code: string; name: string; credits: number; bonus: number; pricePaise: number; highlight: boolean };
+
+/** One-time credit recharges (Pay as you go). */
+export function CreditPacks({ packs, paymentsEnabled, loggedIn }: { packs: PackView[]; paymentsEnabled: boolean; loggedIn: boolean }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const router = useRouter();
+  const checkout = useCheckout();
+  const buy = async (p: PackView) => {
+    if (!loggedIn) return router.push(`/signup?next=/pricing%23credits`);
+    setBusy(p.code);
+    await checkout({ packCode: p.code }, { message: `${p.credits + p.bonus} credits added to your wallet`, go: "/dashboard/credits" }, () => setBusy(null));
+  };
+  return (
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {packs.map((p) => {
+        const total = p.credits + p.bonus;
+        return (
+          <div key={p.id} className={cn("relative flex flex-col items-center rounded-[1.75rem] p-6 text-center", p.highlight ? "bg-night text-white" : "border border-line bg-white")}>
+            {p.highlight && <span className="absolute -top-3 rounded-full bg-sun px-3 py-1 text-xs font-extrabold text-ink">Best value</span>}
+            <span className={cn("grid size-12 place-items-center rounded-2xl", p.highlight ? "bg-white/10 text-sun" : "bg-sun-soft text-[#8A5A00]")}><Coins className="size-6" /></span>
+            <p className="mt-3 font-display text-3xl font-extrabold tabular-nums">{total.toLocaleString("en-IN")}</p>
+            <p className={cn("text-sm font-semibold", p.highlight ? "text-white/70" : "text-muted")}>credits{p.bonus > 0 ? ` (incl. ${p.bonus} bonus)` : ""}</p>
+            <p className="mt-4 font-display text-2xl font-bold">{formatINR(p.pricePaise)}</p>
+            <p className={cn("text-xs", p.highlight ? "text-white/60" : "text-muted")}>One-time · ₹{(p.pricePaise / 100 / total).toFixed(2)} per credit · never expire</p>
+            <Button variant={p.highlight ? "sun" : "outline"} className="mt-5 w-full" loading={busy === p.code} disabled={!paymentsEnabled || !!busy} onClick={() => buy(p)}>
+              {paymentsEnabled ? "Recharge" : "Coming soon"}
+            </Button>
+          </div>
+        );
+      })}
     </div>
   );
 }

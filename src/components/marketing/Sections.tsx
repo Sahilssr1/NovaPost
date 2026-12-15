@@ -165,11 +165,12 @@ function shade(hex: string) {
 }
 
 export const FAQS = [
-  { q: "Is Kalavix free to use?", a: "Yes. The Free plan includes every free template, PNG/JPG downloads, a brand kit and one-click business details. Paid plans unlock premium templates, high-resolution and PDF/video exports, more brand kits and AI credits." },
+  { q: "Is Kalavix free to use?", a: "Yes. Browsing templates, designing, editing and saving are always free, and every new account gets 20 free credits for downloads. When you need more, recharge from ₹19 or pick a monthly membership." },
+  { q: "How do credits work?", a: "Credits are used only when you download: 1 for a standard PNG, JPG or PDF, 2 for HD, 3 for a premium template or transparent PNG, and 5 for a video. If more than one applies, only the highest counts, and downloading the same design again within 24 hours is free. Bought credits never expire; membership credits reset every month." },
   { q: "Can I add my logo, phone number and address automatically?", a: "Save your details once in Brand Kit. In the editor, click “Add your business details” and Kalavix fills the name, logo, phone, WhatsApp, website and address into the template — shrinking text so it always fits." },
   { q: "Are the templates safe to use for my business?", a: "Every template is an original Kalavix design with editable layers. Photos you add from Openverse or Wikimedia Commons are filtered to licences that allow commercial use, and their attribution is saved with the asset." },
   { q: "Do you have Hindi templates?", a: "Yes — there are Hindi versions of festival greetings, offers and invitations, with Devanagari fonts like Mukta, Baloo 2, Rozha One and Tiro Devanagari built in. The whole site can also be switched to हिन्दी." },
-  { q: "Which download formats are supported?", a: "PNG and JPG on every plan; PDF and animated video (WebM) from the Starter plan; up to 4× print resolution on Professional and Agency." },
+  { q: "Which download formats are supported?", a: "PNG, JPG, PDF, transparent PNG and animated video (WebM), on every plan, up to 4× print resolution. Plus and higher memberships include premium templates and HD without the extra credits." },
   { q: "How do festival dates work?", a: "The calendar lists upcoming Indian festivals and important days. Festivals that follow the lunar calendar are marked “tentative”, since the date can vary by a day by region or moon sighting." },
 ];
 

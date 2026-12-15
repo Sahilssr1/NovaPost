@@ -216,7 +216,7 @@ export default async function HomePage() {
       <section className="cv-auto mt-20 py-20 bg-[#EFEAFD]">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
           <SectionHead eyebrow="Pricing" title="Start free. Upgrade when you grow." href="/pricing" linkLabel="Compare plans" />
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {plans.map((p) => (
               <Link key={p.id} href="/pricing" className={`rounded-3xl p-6 transition hover:-translate-y-1 ${p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white"}`}>
                 <p className="font-display text-xl font-bold">{p.name}</p>

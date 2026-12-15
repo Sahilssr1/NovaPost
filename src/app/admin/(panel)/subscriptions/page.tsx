@@ -99,7 +99,7 @@ export default async function AdminSubscriptionsPage() {
                   <td className="px-5 py-3 text-muted">{dateTimeIN(p.createdAt)}</td>
                   <td className="px-5 py-3">{p.user.email}</td>
                   <td className="px-5 py-3">
-                    {p.plan.name} <span className="text-xs text-muted">· {p.interval.toLowerCase()}</span>
+                    {p.plan ? p.plan.name : `${p.credits} credits`} <span className="text-xs text-muted">· {p.plan ? p.interval.toLowerCase() : "recharge"}</span>
                   </td>
                   <td className="px-5 py-3 text-right font-semibold tabular-nums">{formatINR(p.amountPaise)}</td>
                   <td className="px-5 py-3">

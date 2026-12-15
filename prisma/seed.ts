@@ -1,7 +1,7 @@
 /* eslint-disable no-console */
 import { PrismaClient, Prisma } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { CATEGORIES, FESTIVALS, INDUSTRIES, LANGUAGES, LICENSES, PLANS } from "./catalog";
+import { CATEGORIES, CREDIT_PACKS, FESTIVALS, INDUSTRIES, LANGUAGES, LICENSES, PLANS } from "./catalog";
 import { generateDesign, PALETTES, type LayoutKey, type TemplateContent } from "../src/lib/design/generator";
 import { FORMAT_MAP } from "../src/lib/design/formats";
 
@@ -112,6 +112,7 @@ async function main() {
       create: { slug: f.slug, name: f.name, nameHi: f.nameHi, type: f.type, date: new Date(`${f.date}T00:00:00+05:30`), isTentative: !!f.tentative, region: f.region, description: f.en.sub, color: PALETTES[f.palette]?.bg },
     });
   for (const p of PLANS) await prisma.plan.upsert({ where: { code: p.code }, update: {}, create: { ...p, highlight: !!p.highlight } });
+  for (const p of CREDIT_PACKS) await prisma.creditPack.upsert({ where: { code: p.code }, update: {}, create: { ...p, highlight: !!p.highlight } });
 
   const adminEmail = (process.env.SEED_ADMIN_EMAIL || "admin@kalavix.local").toLowerCase();
   const adminPassword = process.env.SEED_ADMIN_PASSWORD || "ChangeMe@123";

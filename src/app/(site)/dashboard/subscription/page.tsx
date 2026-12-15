@@ -81,7 +81,7 @@ export default async function SubscriptionPage() {
 
       <h2 className="mb-4 mt-12 font-display text-2xl font-bold">Change plan</h2>
       <PricingTable
-        plans={plans.map((p) => ({ id: p.id, code: p.code, name: p.name, tagline: p.tagline, priceMonthlyPaise: p.priceMonthlyPaise, priceYearlyPaise: p.priceYearlyPaise, features: (p.features as string[]) ?? [], highlight: p.highlight }))}
+        plans={plans.map((p) => ({ id: p.id, code: p.code, name: p.name, tagline: p.tagline, priceMonthlyPaise: p.priceMonthlyPaise, priceYearlyPaise: p.priceYearlyPaise, features: (p.features as string[]) ?? [], highlight: p.highlight, monthlyCredits: Number(((p.limits ?? {}) as { monthlyCredits?: number }).monthlyCredits ?? 0) }))}
         currentPlan={ent.planCode}
         paymentsEnabled={razorpayConfigured()}
         loggedIn
@@ -100,7 +100,7 @@ export default async function SubscriptionPage() {
               {payments.map((p) => (
                 <tr key={p.id}>
                   <td className="px-5 py-3">{p.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</td>
-                  <td className="px-5 py-3">{p.plan.name} · {p.interval === "YEARLY" ? "Yearly" : "Monthly"}</td>
+                  <td className="px-5 py-3">{p.plan ? `${p.plan.name} · ${p.interval === "YEARLY" ? "Yearly" : "Monthly"}` : `${p.credits} credits recharge`}</td>
                   <td className="px-5 py-3 tabular-nums">{formatINR(p.amountPaise)}</td>
                   <td className="px-5 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[p.status] ?? "bg-paper"}`}>{p.status === "CREATED" ? "Pending" : p.status === "PAID" ? "Paid" : "Failed"}</span></td>
                   <td className="px-5 py-3 font-mono text-xs text-muted">{p.razorpayPaymentId ?? p.razorpayOrderId}</td>

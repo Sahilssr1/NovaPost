@@ -2,6 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
 import { chargeDownload, downloadCost, getCreditConfig, getWallet } from "@/lib/credits";
+import { getEntitlements } from "@/lib/plans";
 
 export const GET = handler(async () => {
   const user = await apiUser();
@@ -31,8 +32,9 @@ export const POST = handler(async (req: Request) => {
   const transparent = body.transparent && body.format === "PNG";
   const scale = body.format === "WEBM" ? 1 : body.scale;
 
-  const cfg = await getCreditConfig();
-  const price = downloadCost(cfg, { format: body.format, scale, premium: !!design.template?.isPremium, transparent });
+  const [cfg, ent] = await Promise.all([getCreditConfig(), getEntitlements(user.id)]);
+  const included = { premiumTemplates: !!ent.limits.premiumTemplates, hdUpTo: Number(ent.limits.maxExportScale) || 1 };
+  const price = downloadCost(cfg, { format: body.format, scale, premium: !!design.template?.isPremium, transparent }, included);
 
   // Same design, format and size again soon after is free (failed or repeated downloads)
   const since = new Date(Date.now() - cfg.freeRedownloadHours * 3600_000);

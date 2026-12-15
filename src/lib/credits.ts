@@ -39,19 +39,22 @@ export async function setCreditConfig(patch: Partial<CreditConfig>) {
 }
 
 export type DownloadKind = { format: "PNG" | "JPG" | "PDF" | "WEBM"; scale: number; premium: boolean; transparent: boolean };
+/** What the user's membership includes without the extra credit cost. */
+export type Included = { premiumTemplates: boolean; hdUpTo: number };
 
 /** What one download costs, with the reason. When several apply, the highest single cost counts. */
-export function downloadCost(cfg: CreditConfig, k: DownloadKind): { cost: number; label: string } {
+export function downloadCost(cfg: CreditConfig, k: DownloadKind, inc: Included = { premiumTemplates: false, hdUpTo: 1 }): { cost: number; label: string } {
   const options: { cost: number; label: string }[] = [{ cost: cfg.standard, label: "Standard download" }];
   if (k.format === "WEBM") options.push({ cost: cfg.video, label: "Video download" });
-  if (k.premium) options.push({ cost: cfg.premium, label: "Premium template" });
+  // members whose plan includes premium templates / HD pay the standard price for them
+  if (k.premium && !inc.premiumTemplates) options.push({ cost: cfg.premium, label: "Premium template" });
   if (k.transparent && k.format === "PNG") options.push({ cost: cfg.transparent, label: "Transparent PNG" });
-  if (k.scale >= 2 && k.format !== "WEBM") options.push({ cost: cfg.hd, label: "HD download" });
+  if (k.scale >= 2 && k.format !== "WEBM" && k.scale > inc.hdUpTo) options.push({ cost: cfg.hd, label: "HD download" });
   return options.reduce((a, b) => (b.cost > a.cost ? b : a));
 }
 
 /** Used until an admin sets "Download credits per month" on the plan. */
-const DEFAULT_MONTHLY: Record<string, number> = { FREE: 0, STARTER: 100, PRO: 300, AGENCY: 1000 };
+const DEFAULT_MONTHLY: Record<string, number> = { FREE: 0, LITE: 200, PLUS: 500, PRO: 1500, PREMIUM: 4000, STARTER: 100, AGENCY: 1000 };
 
 const period = (d = new Date()) => d.toISOString().slice(0, 7);
 
@@ -127,4 +130,10 @@ export async function adjustCredits(userId: string, delta: number, note: string,
     if (applied !== 0) await tx.creditTxn.create({ data: { userId, delta: applied, reason: "ADMIN", note, actorId, balance: next + u.planCredits } });
     return { credits: next, planCredits: u.planCredits, total: next + u.planCredits, applied };
   });
+}
+
+/** Adds bought credits (inside the payment transaction). */
+export async function addPurchasedCredits(tx: Prisma.TransactionClient, userId: string, credits: number, note: string) {
+  const u = await tx.user.update({ where: { id: userId }, data: { credits: { increment: credits } }, select: { credits: true, planCredits: true } });
+  await tx.creditTxn.create({ data: { userId, delta: credits, reason: "RECHARGE", note, balance: u.credits + u.planCredits } });
 }

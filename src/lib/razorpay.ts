@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db";
 import { HttpError } from "./http";
 import { logActivity } from "./activity";
+import { addPurchasedCredits } from "./credits";
 
 /**
  * Razorpay integration (Orders API + Checkout). Orders are created server-side
@@ -67,13 +68,22 @@ export async function markPaymentPaid(orderId: string, paymentId: string) {
     const flipped = await tx.payment.updateMany({ where: { id: payment.id, status: { not: "PAID" } }, data: { status: "PAID", razorpayPaymentId: paymentId } });
     if (flipped.count === 0) return { alreadyProcessed: true, payment };
 
+    if (payment.packId) {
+      // credit recharge: add the credits, no subscription change
+      await addPurchasedCredits(tx, payment.userId, payment.credits, `Recharge: ${payment.credits} credits`);
+      await tx.activityLog.create({ data: { userId: payment.userId, action: "payment.paid", entityType: "payment", entityId: payment.id, meta: { amountPaise: payment.amountPaise, credits: payment.credits } } });
+      return { alreadyProcessed: false, payment };
+    }
+    if (!payment.planId) throw new HttpError(500, "Payment has no plan or pack");
+
     const now = new Date();
     const current = await tx.subscription.findFirst({ where: { userId: payment.userId, status: "ACTIVE", currentPeriodEnd: { gt: now } }, orderBy: { currentPeriodEnd: "desc" } });
     if (current && current.planId === payment.planId) {
       await tx.subscription.update({ where: { id: current.id }, data: { currentPeriodEnd: addInterval(current.currentPeriodEnd, payment.interval), interval: payment.interval } });
     } else {
       if (current) await tx.subscription.updateMany({ where: { userId: payment.userId, status: "ACTIVE" }, data: { status: "CANCELLED" } });
-      await tx.subscription.create({ data: { userId: payment.userId, planId: payment.planId, status: "ACTIVE", interval: payment.interval, currentPeriodStart: now, currentPeriodEnd: addInterval(now, payment.interval) } });      // new plan: its monthly credits are given on the next wallet read, not next month
+      await tx.subscription.create({ data: { userId: payment.userId, planId: payment.planId, status: "ACTIVE", interval: payment.interval, currentPeriodStart: now, currentPeriodEnd: addInterval(now, payment.interval) } });
+      // new plan: its monthly credits are given on the next wallet read, not next month
       await tx.user.update({ where: { id: payment.userId }, data: { planCreditsPeriod: null } });
     }
     await tx.activityLog.create({ data: { userId: payment.userId, action: "payment.paid", entityType: "payment", entityId: payment.id, meta: { amountPaise: payment.amountPaise } } });

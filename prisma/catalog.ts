@@ -268,26 +268,42 @@ export const FESTIVALS: FestivalSeed[] = [
   F("christmas-2027", "Christmas", "क्रिसमस", "CHRISTIAN", "2027-12-25", "tree", "christmas", ["Season's greetings", "Merry Christmas", "Wishing you joy, peace and love this season"], ["शुभकामनाएँ", "मेरी क्रिसमस", "आपको खुशियाँ, शांति और प्रेम मिले"]),
 ];
 
-/** Prices are in paise and editable in Admin → Plans. */
+/** Memberships. Prices are in paise and editable in Admin → Plans. */
 export const PLANS = [
   {
     code: "FREE", name: "Free", tagline: "Everything you need to get started", priceMonthlyPaise: 0, priceYearlyPaise: 0, sortOrder: 0,
-    features: ["All free templates", "PNG & JPG downloads", "1 basic brand kit", "One-click business details", "25 saved designs"],
-    limits: { monthlyCredits: 0, maxDesigns: 25, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 1, pdfExport: false, videoExport: false, aiCreditsMonthly: 5, uploadsMb: 100, teamSeats: 1 },
+    features: ["20 welcome credits", "Full editor & all free templates", "Premium and HD with credits", "1 brand kit", "25 saved designs", "Recharge anytime from ₹19"],
+    limits: { monthlyCredits: 0, maxDesigns: 25, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 1, pdfExport: true, videoExport: true, aiCreditsMonthly: 5, uploadsMb: 100, teamSeats: 1 },
   },
   {
-    code: "STARTER", name: "Starter", tagline: "For shops and solo businesses", priceMonthlyPaise: 19900, priceYearlyPaise: 199900, sortOrder: 1,
-    features: ["Everything in Free", "High-resolution 2× exports", "PDF downloads", "Video & reel exports", "200 saved designs", "50 AI credits / month"],
-    limits: { monthlyCredits: 100, maxDesigns: 200, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 2, pdfExport: true, videoExport: true, aiCreditsMonthly: 50, uploadsMb: 1000, teamSeats: 1 },
+    code: "LITE", name: "Lite", tagline: "For shops posting every week", priceMonthlyPaise: 9900, priceYearlyPaise: 99900, sortOrder: 1,
+    features: ["200 credits every month", "HD (2×) at no extra credits", "2 brand kits", "200 saved designs", "20 AI credits / month"],
+    limits: { monthlyCredits: 200, maxDesigns: 200, maxBrandKits: 2, premiumTemplates: false, maxExportScale: 2, pdfExport: true, videoExport: true, aiCreditsMonthly: 20, uploadsMb: 1000, teamSeats: 1 },
   },
   {
-    code: "PRO", name: "Professional", tagline: "For creators and growing brands", priceMonthlyPaise: 49900, priceYearlyPaise: 499900, sortOrder: 2, highlight: true,
-    features: ["Everything in Starter", "All premium templates", "5 brand kits", "Print-ready 4× exports", "Unlimited designs", "300 AI credits / month"],
-    limits: { monthlyCredits: 300, maxDesigns: -1, maxBrandKits: 5, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 300, uploadsMb: 10000, teamSeats: 1 },
+    code: "PLUS", name: "Plus", tagline: "For growing businesses", priceMonthlyPaise: 19900, priceYearlyPaise: 199900, sortOrder: 2, highlight: true,
+    features: ["500 credits every month", "All premium templates included", "HD up to 4× included", "5 brand kits", "Unlimited designs", "100 AI credits / month"],
+    limits: { monthlyCredits: 500, maxDesigns: -1, maxBrandKits: 5, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 100, uploadsMb: 5000, teamSeats: 1 },
   },
   {
-    code: "AGENCY", name: "Agency", tagline: "For agencies managing many brands", priceMonthlyPaise: 149900, priceYearlyPaise: 1499900, sortOrder: 3,
-    features: ["Everything in Professional", "25 brand kits for clients", "5 team seats", "1,500 AI credits / month", "Priority support"],
-    limits: { monthlyCredits: 1000, maxDesigns: -1, maxBrandKits: 25, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 1500, uploadsMb: 50000, teamSeats: 5 },
+    code: "PRO", name: "Pro", tagline: "For creators and marketers", priceMonthlyPaise: 49900, priceYearlyPaise: 499900, sortOrder: 3,
+    features: ["1,500 credits every month", "Everything in Plus", "10 brand kits", "300 AI credits / month", "Priority support"],
+    limits: { monthlyCredits: 1500, maxDesigns: -1, maxBrandKits: 10, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 300, uploadsMb: 10000, teamSeats: 1 },
   },
+  {
+    code: "PREMIUM", name: "Premium", tagline: "For agencies and many brands", priceMonthlyPaise: 99900, priceYearlyPaise: 999900, sortOrder: 4,
+    features: ["4,000 credits every month", "Everything in Pro", "25 brand kits for clients", "3 team seats", "1,000 AI credits / month"],
+    limits: { monthlyCredits: 4000, maxDesigns: -1, maxBrandKits: 25, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 1000, uploadsMb: 50000, teamSeats: 3 },
+  },
+];
+
+/** Older plan codes → their new membership (used once by prisma/memberships.ts). */
+export const PLAN_RENAMES: Record<string, string> = { STARTER: "LITE", AGENCY: "PREMIUM" };
+
+/** One-time credit recharges. Editable in Admin → Credit packs. */
+export const CREDIT_PACKS = [
+  { code: "PACK_25", name: "Mini", credits: 25, pricePaise: 1900, sortOrder: 0 },
+  { code: "PACK_75", name: "Small", credits: 75, pricePaise: 4900, sortOrder: 1 },
+  { code: "PACK_175", name: "Medium", credits: 175, pricePaise: 9900, sortOrder: 2, highlight: true },
+  { code: "PACK_400", name: "Large", credits: 400, pricePaise: 19900, sortOrder: 3 },
 ];

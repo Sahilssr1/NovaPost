@@ -346,6 +346,20 @@ model Plan {
   payments          Payment[]
 }
 
+/// One-time credit recharge packs (Pay as you go), edited in Admin → Credit packs.
+model CreditPack {
+  id         String    @id @default(cuid())
+  code       String    @unique // e.g. PACK_25
+  name       String
+  credits    Int
+  bonus      Int       @default(0) // extra credits on top, for offers
+  pricePaise Int
+  highlight  Boolean   @default(false)
+  active     Boolean   @default(true)
+  sortOrder  Int       @default(0)
+  payments   Payment[]
+}
+
 model Subscription {
   id                 String   @id @default(cuid())
   userId             String
@@ -366,8 +380,12 @@ model Payment {
   id                String   @id @default(cuid())
   userId            String
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  planId            String
-  plan              Plan     @relation(fields: [planId], references: [id])
+  // a payment is for a plan (planId + interval) or for a credit pack (packId, interval "ONE_TIME")
+  planId            String?
+  plan              Plan?    @relation(fields: [planId], references: [id])
+  packId            String?
+  pack              CreditPack? @relation(fields: [packId], references: [id])
+  credits           Int      @default(0) // credits bought (pack payments)
   interval          String
   amountPaise       Int
   currency          String   @default("INR")
