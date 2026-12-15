@@ -23,6 +23,8 @@ model User {
   status       String    @default("ACTIVE") // ACTIVE | SUSPENDED
   locale       String    @default("en")
   lastLoginAt  DateTime?
+  // sessions issued before this time are rejected (password reset/change logs out other devices)
+  sessionsValidAfter DateTime?
   // Credits: bonus/purchased credits never expire; plan credits reset each month
   credits            Int     @default(0)
   planCredits        Int     @default(0)
@@ -42,6 +44,7 @@ model User {
   activity      ActivityLog[]
   templates     Template[]     @relation("TemplateAuthor")
   creditTxns    CreditTxn[]
+  passwordResets PasswordReset[]
 }
 
 model UserProfile {
@@ -425,4 +428,18 @@ model Setting {
   key       String   @id
   value     Json
   updatedAt DateTime @updatedAt
+}
+
+/** One-time password reset links. Only a SHA-256 of the token is stored. */
+model PasswordReset {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  ip        String?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, createdAt])
 }

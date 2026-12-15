@@ -160,6 +160,10 @@ html.lenis, html.lenis body { height: auto; }
 .dark [class*="bg-[linear-gradient(135deg,#FFD447"] .bg-night, .dark [class*="bg-[linear-gradient(135deg,#FFD447"] .bg-night * { color: var(--color-sun); }
 .dark .text-\[\#3A2400\] { color: #3a2400; }
 
+/* error boxes */
+.dark .bg-red-50 { background-color: #3a1519; }
+.dark .text-red-700, .dark .text-red-600 { color: #ff9b9b; }
+
 /* misc */
 .dark .skeleton { background: linear-gradient(90deg, #1b1926 0px, #24212f 120px, #1b1926 240px); background-size: 800px 100%; }
 .dark .scrollbar-thin { scrollbar-color: #3a3650 transparent; }

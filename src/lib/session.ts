@@ -4,7 +4,7 @@ import { SignJWT, jwtVerify } from "jose";
 export const SESSION_COOKIE = "np_session";
 export const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
 
-export type SessionPayload = { sub: string; role: "USER" | "EDITOR" | "ADMIN"; name: string; v: 1 };
+export type SessionPayload = { sub: string; role: "USER" | "EDITOR" | "ADMIN"; name: string; v: 1; iat?: number };
 
 function secret() {
   const s = process.env.AUTH_SECRET;

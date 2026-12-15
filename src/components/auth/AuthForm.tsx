@@ -85,6 +85,18 @@ export function AuthForm({ mode, google = false }: { mode: "login" | "signup"; g
       <Field label="Email" htmlFor="email" error={errors.email}>
         <Input id="email" type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} required />
       </Field>
+      {mode === "login" && (
+        <div className="-mb-2 flex justify-end">
+          <Link
+            href="/forgot-password"
+            onClick={() => {
+              try {
+                if (form.email.includes("@")) sessionStorage.setItem("kx-forgot-email", form.email);
+              } catch {}
+            }}
+            className="text-sm font-semibold text-brand hover:underline">Forgot password?</Link>
+        </div>
+      )}
       <Field label="Password" htmlFor="password" error={errors.password} hint={mode === "signup" ? "At least 8 characters with a letter and a number." : undefined}>
         <div className="relative">
           <Input id="password" type={show ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required className="pr-11" />

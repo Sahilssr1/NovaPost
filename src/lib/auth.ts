@@ -50,8 +50,10 @@ export function clearSessionHeaders(): string[] {
 export async function getCurrentUser(): Promise<CurrentUser | null> {
   const session = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
   if (!session) return null;
-  const user = await prisma.user.findUnique({ where: { id: session.sub }, select: { id: true, email: true, name: true, role: true, status: true, locale: true } });
+  const user = await prisma.user.findUnique({ where: { id: session.sub }, select: { id: true, email: true, name: true, role: true, status: true, locale: true, sessionsValidAfter: true } });
   if (!user || user.status !== "ACTIVE") return null;
+  // logged out by a password reset/change on another device
+  if (user.sessionsValidAfter && (session.iat ?? 0) * 1000 < user.sessionsValidAfter.getTime()) return null;
   return { id: user.id, email: user.email, name: user.name, role: user.role as CurrentUser["role"], locale: user.locale };
 }
 
@@ -75,3 +77,13 @@ export async function requireFullAdmin(): Promise<CurrentUser> {
 }
 
 export const isStaff = (u: CurrentUser | null) => !!u && (u.role === "ADMIN" || u.role === "EDITOR");
+
+/**
+ * Signs out every other device (sessions issued before now stop working) and
+ * gives this browser a fresh session. Used after a password reset or change.
+ */
+export async function restartSessions(user: { id: string; role: string; name: string }) {
+  const now = new Date(Math.floor(Date.now() / 1000) * 1000); // JWT iat has 1-second precision
+  await prisma.user.update({ where: { id: user.id }, data: { sessionsValidAfter: now } });
+  await startSession(user);
+}
