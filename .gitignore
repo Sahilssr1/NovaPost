@@ -13,3 +13,6 @@ next-env.d.ts
 
 # local-only overrides (test keys)
 .env*.local
+
+# Claude Code private notes (this computer only)
+CLAUDE.local.md

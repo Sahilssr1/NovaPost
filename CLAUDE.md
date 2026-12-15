@@ -1,0 +1,89 @@
+# Kalavix (repo name: NovaPost)
+
+Indian-first design and marketing platform, live at **https://kalavix.in** (admin: **admin.kalavix.in**).
+Users pick a template (festival wishes, shop offers, invites, stories, reels), edit it in a Canva-style
+editor, and download it with credits. Hindi + English UI.
+
+## Working with the owner
+- The owner is not a developer. Explain in simple English, step by step, with **exact commands to copy**.
+  Server commands go in `bash` blocks; Windows commands in `powershell` blocks.
+- Never ask them to paste passwords, API keys or secrets into chat. They edit `.env` files themselves.
+- **Commit and push only when they say so** ("push it"). Commits go straight to `main`.
+- After pushing, always give the server update steps (see Deploy) and say whether a database step is needed.
+
+## Stack
+Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + **SQLite** · zod · jose (JWT sessions)
+· Konva editor · lucide-react · Razorpay · nodemailer (SMTP) · mediabunny (MP4) · qrcode.
+
+## Layout
+- `src/app/(site)/…` public site + user dashboard (`/dashboard/*`: designs, credits, subscription, settings…)
+- `src/app/(app)/editor/[id]` the editor · `src/app/admin/(panel)/…` admin (served on the admin subdomain)
+- `src/app/api/…` route handlers (use `handler`, `ok`, `parseBody`, `apiUser`, `apiStaff` from `src/lib/http.ts`)
+- `src/components/editor/` editor: `Editor.tsx` (top bar, Download modal), `Canvas.tsx`, `LeftPanel.tsx`,
+  `Properties.tsx`, `export.ts` (PNG/JPG/PDF/MP4/WebM), `QrPanel.tsx`, `store.ts` (zustand)
+- `src/lib/` server logic: `auth.ts`, `credits.ts`, `plans.ts`, `tiers.ts`, `razorpay.ts`, `mail.ts`, `templates.ts`
+- `src/lib/design/` design document types (`types.ts`, zod), generator, QR (`qr.ts`), formats
+- `prisma/schema.prisma`; `prisma/catalog.ts` (plans + credit packs); one-time migration scripts in `prisma/*.ts`
+- `deploy/` Nginx snippets + backup script · `DEPLOY.md` first-time server setup
+
+## Key product rules
+- **Credits:** browsing/editing/saving is free; downloads cost credits. Users have bought/bonus credits
+  (never expire) + monthly plan credits (used first, reset monthly). Prices are editable in Admin → Settings.
+- **Template tiers:** ESSENTIALS 1 · PREMIUM 3 · EXCLUSIVE 5 · CORPORATE 8 credits. A plan includes tiers up to
+  `limits.includedTier` (Free/Lite: Essentials, Plus: Premium, Pro: Exclusive, Premium plan: Corporate);
+  included tiers cost the standard 1 credit. `isPremium` is kept in step with `tier` for old code.
+- **Plans:** Free ₹0 · Lite ₹99 · Plus ₹199 · Pro ₹499 · Premium ₹999 per month (yearly ≈ 10×). Not auto-renewing.
+- **Credit packs:** 25/₹19 · 75/₹49 · 175/₹99 · 400/₹199 (one-time).
+- Video download = video price (5); same download again within 24 h is free.
+- **Payments:** Razorpay orders → `/api/payments/verify` + webhook `/api/payments/webhook`; `markPaymentPaid`
+  handles plans and packs. Live keys only on the server; local dev uses `rzp_test_` keys in `.env.local`.
+- **Sessions:** 30-day JWT cookie, re-checked against the DB on each request; `User.sessionsValidAfter`
+  signs out other devices after a password reset/change (`restartSessions`).
+- **Email:** SMTP via `src/lib/mail.ts` (`SMTP_*`, `MAIL_FROM`). Without SMTP, dev prints emails to the console.
+- **Theme:** light/dark/system, stored per device in localStorage (`kx-theme`). Dark mode is done mostly by
+  overrides in `src/app/globals.css` (`.dark .bg-white` etc.); new colours may need a dark override there.
+- **QR codes** are image elements with an SVG `src` plus a `qr` field (kind, fields, colours).
+
+## Local development
+- Dev server: start the preview named **`novapost`** (port 3000) from `.claude/launch.json` in the parent folder.
+- Typecheck: `npx tsc --noEmit 2>&1 | grep -v "TS6053\|The file is in the program\|Matched by include\|^\.next/"`
+- Schema change: `npx prisma db push` (then restart the dev server). Seed: `npm run db:seed`.
+- Node one-off scripts that use Prisma need `NODE_PATH="$(pwd)/node_modules"`; `npx tsx prisma/<file>.ts` works.
+- Admin login for local dev comes from `SEED_ADMIN_EMAIL` / `SEED_ADMIN_PASSWORD` in `.env` (never print them).
+- Verify UI changes in the browser preview (desktop and mobile 375px, light and dark).
+
+## Deploy (production)
+Docker compose project `kalavix` on a shared VPS. Code in `/opt/kalavix/source`, data in `/opt/kalavix/data`,
+settings in `/opt/kalavix/source/.env` (edit with `nano`). Normal update:
+```bash
+cd /opt/kalavix/source && git pull
+nohup docker compose build app tools > /opt/kalavix/build.log 2>&1 &
+tail -f /opt/kalavix/build.log        # Ctrl+C when the build finishes
+docker compose up -d app
+```
+When `prisma/schema.prisma` changed (real changes, not comments), before `up -d app`:
+```bash
+cp -a /opt/kalavix/data/db /opt/kalavix/data/db-backup-$(date +%F)
+docker compose --profile tools run --rm tools npx prisma db push --skip-generate
+chown -R 1001:1001 /opt/kalavix/data/db
+```
+One-time scripts: `docker compose --profile tools run --rm tools npx tsx prisma/<script>.ts`.
+Env-only change: just `docker compose up -d app`.
+
+### Server safety rules (other production apps share this VPS)
+- Never touch other apps' folders or containers; never run `docker system prune` or `docker compose down -v`.
+- Nginx: only **append** Kalavix blocks with `>>`, run `nginx -t` before reloading. Never edit with `sed -i`/`nano`.
+- Always back up the database before a schema push. No `do-release-upgrade`; reboot only at quiet times.
+
+## Security
+- Never commit `.env`, `.env.local`, keys or customer data (`.env*.local` is git-ignored). The repo is public.
+- Never put personal data in URLs. Validate input with zod; rate-limit auth endpoints (`src/lib/rate-limit.ts`).
+- Check new npm packages with `npm audit --omit=dev` and prefer current versions.
+
+## Roadmap (agreed next steps)
+Done recently: credit packs + memberships, refund/contact pages, credits redesign, template tiers, dark mode,
+settings redesign, forgot password + SMTP, MP4 export, QR codes.
+Next: emails for receipts and plan-ending reminders · invoice/GST PDF · renewal reminders + renew button ·
+delete-my-account (DPDP) · WhatsApp share · template/festival landing pages (SEO) · onboarding ·
+dark-mode pass on editor + admin · template variant engine (masters × colours × sizes × languages) ·
+creator marketplace (royalties, later).
