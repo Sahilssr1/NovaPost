@@ -273,27 +273,27 @@ export const PLANS = [
   {
     code: "FREE", name: "Free", tagline: "Everything you need to get started", priceMonthlyPaise: 0, priceYearlyPaise: 0, sortOrder: 0,
     features: ["20 welcome credits", "Full editor & all free templates", "Premium and HD with credits", "1 brand kit", "25 saved designs", "Recharge anytime from ₹19"],
-    limits: { monthlyCredits: 0, maxDesigns: 25, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 1, pdfExport: true, videoExport: true, aiCreditsMonthly: 5, uploadsMb: 100, teamSeats: 1 },
+    limits: { monthlyCredits: 0, maxDesigns: 25, maxBrandKits: 1, premiumTemplates: false, includedTier: "ESSENTIALS", maxExportScale: 1, pdfExport: true, videoExport: true, aiCreditsMonthly: 5, uploadsMb: 100, teamSeats: 1 },
   },
   {
     code: "LITE", name: "Lite", tagline: "For shops posting every week", priceMonthlyPaise: 9900, priceYearlyPaise: 99900, sortOrder: 1,
     features: ["200 credits every month", "HD (2×) at no extra credits", "2 brand kits", "200 saved designs", "20 AI credits / month"],
-    limits: { monthlyCredits: 200, maxDesigns: 200, maxBrandKits: 2, premiumTemplates: false, maxExportScale: 2, pdfExport: true, videoExport: true, aiCreditsMonthly: 20, uploadsMb: 1000, teamSeats: 1 },
+    limits: { monthlyCredits: 200, maxDesigns: 200, maxBrandKits: 2, premiumTemplates: false, includedTier: "ESSENTIALS", maxExportScale: 2, pdfExport: true, videoExport: true, aiCreditsMonthly: 20, uploadsMb: 1000, teamSeats: 1 },
   },
   {
     code: "PLUS", name: "Plus", tagline: "For growing businesses", priceMonthlyPaise: 19900, priceYearlyPaise: 199900, sortOrder: 2, highlight: true,
-    features: ["500 credits every month", "All premium templates included", "HD up to 4× included", "5 brand kits", "Unlimited designs", "100 AI credits / month"],
-    limits: { monthlyCredits: 500, maxDesigns: -1, maxBrandKits: 5, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 100, uploadsMb: 5000, teamSeats: 1 },
+    features: ["500 credits every month", "Premium templates included", "HD up to 4× included", "5 brand kits", "Unlimited designs", "100 AI credits / month"],
+    limits: { monthlyCredits: 500, maxDesigns: -1, maxBrandKits: 5, premiumTemplates: true, includedTier: "PREMIUM", maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 100, uploadsMb: 5000, teamSeats: 1 },
   },
   {
     code: "PRO", name: "Pro", tagline: "For creators and marketers", priceMonthlyPaise: 49900, priceYearlyPaise: 499900, sortOrder: 3,
-    features: ["1,500 credits every month", "Everything in Plus", "10 brand kits", "300 AI credits / month", "Priority support"],
-    limits: { monthlyCredits: 1500, maxDesigns: -1, maxBrandKits: 10, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 300, uploadsMb: 10000, teamSeats: 1 },
+    features: ["1,500 credits every month", "Premium + Exclusive templates included", "Everything in Plus", "10 brand kits", "300 AI credits / month", "Priority support"],
+    limits: { monthlyCredits: 1500, maxDesigns: -1, maxBrandKits: 10, premiumTemplates: true, includedTier: "EXCLUSIVE", maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 300, uploadsMb: 10000, teamSeats: 1 },
   },
   {
     code: "PREMIUM", name: "Premium", tagline: "For agencies and many brands", priceMonthlyPaise: 99900, priceYearlyPaise: 999900, sortOrder: 4,
-    features: ["4,000 credits every month", "Everything in Pro", "25 brand kits for clients", "3 team seats", "1,000 AI credits / month"],
-    limits: { monthlyCredits: 4000, maxDesigns: -1, maxBrandKits: 25, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 1000, uploadsMb: 50000, teamSeats: 3 },
+    features: ["4,000 credits every month", "All templates incl. Corporate", "Everything in Pro", "25 brand kits for clients", "3 team seats", "1,000 AI credits / month"],
+    limits: { monthlyCredits: 4000, maxDesigns: -1, maxBrandKits: 25, premiumTemplates: true, includedTier: "CORPORATE", maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 1000, uploadsMb: 50000, teamSeats: 3 },
   },
 ];
 

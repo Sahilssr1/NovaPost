@@ -3,6 +3,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { getEntitlements } from "./plans";
 import { HttpError } from "./http";
+import { tierRank, type Tier } from "./tiers";
 
 /**
  * Credits wallet.
@@ -20,12 +21,18 @@ export type CreditConfig = {
   standard: number; // normal PNG / JPG / PDF
   hd: number; // 2x size or larger
   premium: number; // design made from a Premium template
+  exclusive: number; // Exclusive template
+  corporate: number; // Corporate template
   transparent: number; // PNG with transparent background
   video: number;
   freeRedownloadHours: number; // same design + format + size again within this window is free
 };
 
-export const DEFAULT_CREDIT_CONFIG: CreditConfig = { signupBonus: 20, standard: 1, hd: 2, premium: 3, transparent: 3, video: 5, freeRedownloadHours: 24 };
+export const DEFAULT_CREDIT_CONFIG: CreditConfig = { signupBonus: 20, standard: 1, hd: 2, premium: 3, exclusive: 5, corporate: 8, transparent: 3, video: 5, freeRedownloadHours: 24 };
+
+/** Credit price of a template tier (Essentials = the standard price). */
+export const tierCost = (cfg: CreditConfig, t: Tier) => ({ ESSENTIALS: cfg.standard, PREMIUM: cfg.premium, EXCLUSIVE: cfg.exclusive, CORPORATE: cfg.corporate })[t];
+const TIER_LABEL: Record<Tier, string> = { ESSENTIALS: "Standard download", PREMIUM: "Premium template", EXCLUSIVE: "Exclusive template", CORPORATE: "Corporate template" };
 
 export async function getCreditConfig(): Promise<CreditConfig> {
   const row = await prisma.setting.findUnique({ where: { key: "credits" } });
@@ -38,16 +45,16 @@ export async function setCreditConfig(patch: Partial<CreditConfig>) {
   return next;
 }
 
-export type DownloadKind = { format: "PNG" | "JPG" | "PDF" | "WEBM"; scale: number; premium: boolean; transparent: boolean };
+export type DownloadKind = { format: "PNG" | "JPG" | "PDF" | "WEBM"; scale: number; tier: Tier; transparent: boolean };
 /** What the user's membership includes without the extra credit cost. */
-export type Included = { premiumTemplates: boolean; hdUpTo: number };
+export type Included = { tier: Tier; hdUpTo: number };
 
 /** What one download costs, with the reason. When several apply, the highest single cost counts. */
-export function downloadCost(cfg: CreditConfig, k: DownloadKind, inc: Included = { premiumTemplates: false, hdUpTo: 1 }): { cost: number; label: string } {
+export function downloadCost(cfg: CreditConfig, k: DownloadKind, inc: Included = { tier: "ESSENTIALS", hdUpTo: 1 }): { cost: number; label: string } {
   const options: { cost: number; label: string }[] = [{ cost: cfg.standard, label: "Standard download" }];
   if (k.format === "WEBM") options.push({ cost: cfg.video, label: "Video download" });
-  // members whose plan includes premium templates / HD pay the standard price for them
-  if (k.premium && !inc.premiumTemplates) options.push({ cost: cfg.premium, label: "Premium template" });
+  // members whose plan includes this tier / HD pay the standard price for them
+  if (tierRank(k.tier) > tierRank(inc.tier)) options.push({ cost: tierCost(cfg, k.tier), label: TIER_LABEL[k.tier] });
   if (k.transparent && k.format === "PNG") options.push({ cost: cfg.transparent, label: "Transparent PNG" });
   if (k.scale >= 2 && k.format !== "WEBM" && k.scale > inc.hdUpTo) options.push({ cost: cfg.hd, label: "HD download" });
   return options.reduce((a, b) => (b.cost > a.cost ? b : a));

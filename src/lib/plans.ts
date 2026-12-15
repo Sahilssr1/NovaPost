@@ -5,7 +5,8 @@ export type PlanLimits = {
   monthlyCredits?: number; // download credits each month
   maxDesigns: number; // -1 = unlimited
   maxBrandKits: number;
-  premiumTemplates: boolean;
+  premiumTemplates: boolean; // kept for older plans; includedTier wins
+  includedTier?: string; // ESSENTIALS | PREMIUM | EXCLUSIVE | CORPORATE: tiers at the standard price
   maxExportScale: number;
   pdfExport: boolean;
   videoExport: boolean;

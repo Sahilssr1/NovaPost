@@ -2,7 +2,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { HttpError, apiAdmin, apiStaff, handler, ok, parseBody } from "@/lib/http";
-import { templateMetaSchema } from "@/lib/admin-templates";
+import { templateMetaSchema, tierFields } from "@/lib/admin-templates";
 import { designDocSchema } from "@/lib/design/types";
 import { logActivity } from "@/lib/activity";
 import { storage } from "@/lib/storage";
@@ -22,8 +22,8 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const body = await parseBody(req, templateMetaSchema.partial().extend({ design: designDocSchema.optional() }));
   const existing = await prisma.template.findUnique({ where: { id } });
   if (!existing) throw new HttpError(404, "Template not found");
-  const { tags, design, ...meta } = body;
-  const data: Prisma.TemplateUncheckedUpdateInput = { ...meta };
+  const { tags, design, tier, isPremium, ...meta } = body;
+  const data: Prisma.TemplateUncheckedUpdateInput = { ...meta, ...tierFields({ tier, isPremium }, existing.tier) };
   if (meta.status === "PUBLISHED" && !existing.publishedAt) data.publishedAt = new Date();
   if (design) Object.assign(data, { design: design as unknown as Prisma.InputJsonValue, width: design.width, height: design.height, schemaVersion: design.schemaVersion });
   if (tags) {
@@ -56,7 +56,7 @@ export const POST = handler(async (req: Request, { params }: Ctx) => {
   const copy = await prisma.template.create({
     data: {
       slug: `${t.slug}-copy-${Date.now().toString(36)}`, title: `${t.title} (copy)`, description: t.description, format: t.format, kind: t.kind, width: t.width, height: t.height,
-      design: t.design as Prisma.InputJsonValue, schemaVersion: t.schemaVersion, isPremium: t.isPremium, status: "DRAFT", categoryId: t.categoryId, industryId: t.industryId,
+      design: t.design as Prisma.InputJsonValue, schemaVersion: t.schemaVersion, isPremium: t.isPremium, tier: t.tier, status: "DRAFT", categoryId: t.categoryId, industryId: t.industryId,
       festivalId: t.festivalId, languageCode: t.languageCode, licenseId: t.licenseId, createdById: user.id, tags: { create: t.tags.map((x) => ({ tagId: x.tagId })) },
     },
   });

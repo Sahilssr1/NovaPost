@@ -141,7 +141,8 @@ model Template {
   schemaVersion Int       @default(1)
   thumbnailUrl  String?
   previewUrl    String?
-  isPremium     Boolean   @default(false)
+  isPremium     Boolean   @default(false) // kept in step with tier (true for every tier above ESSENTIALS)
+  tier          String    @default("ESSENTIALS") // ESSENTIALS | PREMIUM | EXCLUSIVE | CORPORATE (src/lib/tiers.ts)
   status        String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
   isFeatured    Boolean   @default(false)
   isTrending    Boolean   @default(false)
@@ -173,6 +174,7 @@ model Template {
   @@index([categoryId])
   @@index([industryId])
   @@index([festivalId])
+  @@index([tier, status])
 }
 
 model TemplateTag {

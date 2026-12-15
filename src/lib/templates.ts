@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "./db";
+import { TIERS } from "./tiers";
 
 export const templateQuerySchema = z.object({
   q: z.string().trim().max(100).optional(),
@@ -11,7 +12,8 @@ export const templateQuerySchema = z.object({
   lang: z.string().max(8).optional(),
   format: z.string().max(40).optional(),
   kind: z.enum(["STATIC", "VIDEO"]).optional(),
-  price: z.enum(["free", "premium"]).optional(),
+  price: z.enum(["free", "premium"]).optional(), // older links: free = Essentials, premium = any paid tier
+  tier: z.enum(TIERS).optional(),
   sort: z.enum(["trending", "newest", "popular"]).default("trending"),
   page: z.coerce.number().int().min(1).max(500).default(1),
   pageSize: z.coerce.number().int().min(1).max(60).default(24),
@@ -28,6 +30,7 @@ export const templateCardSelect = {
   width: true,
   height: true,
   isPremium: true,
+  tier: true,
   isTrending: true,
   thumbnailUrl: true,
   updatedAt: true,
@@ -64,7 +67,8 @@ export async function searchTemplates(query: TemplateQuery, userId?: string | nu
   if (query.lang) and.push({ languageCode: query.lang });
   if (query.format) and.push({ format: query.format });
   if (query.kind) and.push({ kind: query.kind });
-  if (query.price) and.push({ isPremium: query.price === "premium" });
+  if (query.tier) and.push({ tier: query.tier });
+  else if (query.price) and.push(query.price === "free" ? { tier: "ESSENTIALS" } : { tier: { not: "ESSENTIALS" } });
   if (query.favorites && userId) and.push({ favorites: { some: { userId } } });
   if (and.length) where.AND = and;
 

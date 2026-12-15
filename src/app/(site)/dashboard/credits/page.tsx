@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
-import { ArrowDownToLine, Clapperboard, Coins, Crown, Gift, Image as ImageIcon, Layers, RefreshCw, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { ArrowDownToLine, Building2, Clapperboard, Coins, Crown, Gem, Gift, Image as ImageIcon, Layers, RefreshCw, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getCreditConfig, getWallet } from "@/lib/credits";
 import { getEntitlements } from "@/lib/plans";
 import { razorpayConfigured } from "@/lib/razorpay";
+import { includedTier, tierRank } from "@/lib/tiers";
 import { ButtonLink } from "@/components/ui/Button";
 import { Mandala } from "@/components/marketing/Mandala";
 import { QuickRecharge } from "@/components/billing/PricingTable";
@@ -44,13 +45,15 @@ export default async function CreditsPage() {
     getEntitlements(user.id),
   ]);
 
-  const premiumIncluded = !!ent.limits.premiumTemplates;
+  const upTo = tierRank(includedTier(ent.limits));
   const hdIncluded = Number(ent.limits.maxExportScale) >= 2;
   const costOf = (c: number, included: boolean) => (included ? prices.standard : c);
   const priceTiles = [
     { label: "Standard", sub: "PNG · JPG · PDF", cost: prices.standard, icon: ImageIcon, tone: "from-[#EFEAFD] to-white text-brand-deep" },
     { label: "HD", sub: "2× and bigger", cost: costOf(prices.hd, hdIncluded), included: hdIncluded, icon: Sparkles, tone: "from-[#E7F8F0] to-white text-[#0F6B4F]" },
-    { label: "Premium", sub: "Premium templates", cost: costOf(prices.premium, premiumIncluded), included: premiumIncluded, icon: Crown, tone: "from-[#FFF6D1] to-white text-[#8A5A00]" },
+    { label: "Premium", sub: "Premium templates", cost: costOf(prices.premium, upTo >= 1), included: upTo >= 1, icon: Crown, tone: "from-[#FFF6D1] to-white text-[#8A5A00]" },
+    { label: "Exclusive", sub: "Exclusive templates", cost: costOf(prices.exclusive, upTo >= 2), included: upTo >= 2, icon: Gem, tone: "from-[#F1EAFE] to-white text-[#5B2FC0]" },
+    { label: "Corporate", sub: "Corporate templates", cost: costOf(prices.corporate, upTo >= 3), included: upTo >= 3, icon: Building2, tone: "from-[#EEF0F4] to-white text-ink" },
     { label: "Transparent", sub: "PNG, no background", cost: prices.transparent, icon: Layers, tone: "from-[#FFE6DF] to-white text-[#C2392F]" },
     { label: "Video", sub: "Animated reels", cost: prices.video, icon: Clapperboard, tone: "from-[#FFE3EE] to-white text-[#B4235C]" },
   ];

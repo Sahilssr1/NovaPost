@@ -157,6 +157,7 @@ async function main() {
         design: design as unknown as Prisma.InputJsonValue,
         schemaVersion: 1,
         isPremium: h % 10 < 3,
+        tier: h % 10 < 3 ? (h % 10 === 0 ? "EXCLUSIVE" : "PREMIUM") : "ESSENTIALS",
         status: "PUBLISHED",
         publishedAt: new Date(Date.now() - (h % 60) * 86400000),
         isFeatured: h % 11 === 0,

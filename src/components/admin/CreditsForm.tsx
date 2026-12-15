@@ -4,13 +4,15 @@ import { api } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { Input } from "@/components/ui/Field";
 
-type Config = { signupBonus: number; standard: number; hd: number; premium: number; transparent: number; video: number; freeRedownloadHours: number };
+type Config = { signupBonus: number; standard: number; hd: number; premium: number; exclusive: number; corporate: number; transparent: number; video: number; freeRedownloadHours: number };
 
 const ROWS: { key: keyof Config; label: string; hint: string }[] = [
   { key: "signupBonus", label: "Welcome bonus", hint: "Credits every new account gets once" },
   { key: "standard", label: "Standard download", hint: "PNG, JPG or PDF at normal size" },
   { key: "hd", label: "HD download", hint: "2× size or bigger" },
-  { key: "premium", label: "Premium template", hint: "Design made from a Premium template" },
+  { key: "premium", label: "Premium template", hint: "Free for plans that include Premium" },
+  { key: "exclusive", label: "Exclusive template", hint: "Free for plans that include Exclusive" },
+  { key: "corporate", label: "Corporate template", hint: "Free for plans that include Corporate" },
   { key: "transparent", label: "Transparent PNG", hint: "PNG without background" },
   { key: "video", label: "Video download", hint: "Animated WebM" },
   { key: "freeRedownloadHours", label: "Free re-download window (hours)", hint: "Same design, format and size again is free. 0 = off" },

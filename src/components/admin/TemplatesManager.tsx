@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Copy, Eye, EyeOff, MoreVertical, Pencil, Plus, Search, Settings2, Trash2 } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, Layers3, MoreVertical, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { thumbSrc } from "@/lib/thumbs";
 import { useToast } from "@/components/ui/Toast";
@@ -10,6 +10,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 import { StatusPill, dateIN } from "./ui";
 import { useAdminHref } from "./useAdminHref";
+import { TIERS, TIER_INFO, asTier, type Tier } from "@/lib/tiers";
 
 type Opt = { id: string; name: string };
 export type TemplateOptions = {
@@ -23,7 +24,7 @@ export type TemplateOptions = {
   palettes: { key: string; name: string; colors: string[] }[];
 };
 type Item = {
-  id: string; slug: string; title: string; format: string; kind: string; status: string; isPremium: boolean; isFeatured: boolean; isTrending: boolean;
+  id: string; slug: string; title: string; format: string; kind: string; status: string; isPremium: boolean; tier: string; isFeatured: boolean; isTrending: boolean;
   useCount: number; thumbnailUrl: string | null; updatedAt: string; width: number; height: number; languageCode: string;
   category: { name: string } | null; festival: { name: string } | null; industry: { name: string } | null;
 };
@@ -48,18 +49,24 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
   const [details, setDetails] = useState<string | null>(null);
   const [creating, setCreating] = useState(params.get("new") === "1");
   const [deleting, setDeleting] = useState<Item | null>(null);
+  const [tier, setTier] = useState<string>("");
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const [bulkTier, setBulkTier] = useState<Tier>("PREMIUM");
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const togglePick = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const load = useCallback(async () => {
     try {
       const sp = new URLSearchParams({ page: String(page) });
       if (status) sp.set("status", status);
       if (query) sp.set("q", query);
+      if (tier) sp.set("tier", tier);
       setData(await api<Resp>(`/api/admin/templates?${sp}`));
     } catch (e) {
       toast.error(e);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, status, query]);
+  }, [page, status, query, tier]);
   useEffect(() => void load(), [load]);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -104,6 +111,20 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
     }
   }
 
+  async function applyBulkTier() {
+    setBulkBusy(true);
+    try {
+      const r = await api<{ updated: number }>("/api/admin/templates/bulk", { method: "POST", json: { ids: [...picked], tier: bulkTier } });
+      toast.success(`${r.updated} template${r.updated === 1 ? "" : "s"} set to ${TIER_INFO[bulkTier].label}`);
+      setPicked(new Set());
+      load();
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
   const fmtName = (k: string) => options.formats.find((f) => f.key === k)?.name ?? k;
 
   return (
@@ -130,11 +151,43 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by title" className="pl-10" />
         </label>
+        <Select
+          aria-label="Filter by tier"
+          value={tier}
+          onChange={(e) => {
+            setTier(e.target.value);
+            setPage(1);
+          }}
+          className="!w-auto"
+        >
+          <option value="">All tiers</option>
+          {TIERS.map((x) => (
+            <option key={x} value={x}>{TIER_INFO[x].label}</option>
+          ))}
+        </Select>
         <span className="text-sm text-muted">{data ? `${data.total.toLocaleString("en-IN")} templates` : "Loading…"}</span>
         <button onClick={() => setCreating(true)} className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-deep">
           <Plus className="size-4" /> New template
         </button>
       </div>
+
+      {picked.size > 0 && (
+        <div className="sticky top-2 z-30 mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-night px-4 py-3 text-white shadow-xl">
+          <span className="text-sm font-bold">{picked.size} selected</span>
+          <button onClick={() => setPicked(new Set(data?.items.map((t) => t.id)))} className="text-sm font-semibold text-white/70 underline-offset-2 hover:underline">Select all on page</button>
+          <span className="ml-auto flex items-center gap-2">
+            <Layers3 className="size-4 text-sun" />
+            <span className="text-sm text-white/80">Set tier</span>
+            <select value={bulkTier} onChange={(e) => setBulkTier(e.target.value as Tier)} aria-label="Tier for selected templates" className="rounded-lg bg-white/10 px-2 py-1.5 text-sm font-semibold text-white [&>option]:text-ink">
+              {TIERS.map((x) => (
+                <option key={x} value={x}>{TIER_INFO[x].label}</option>
+              ))}
+            </select>
+            <button disabled={bulkBusy} onClick={applyBulkTier} className="rounded-lg bg-sun px-3 py-1.5 text-sm font-bold text-ink disabled:opacity-50">{bulkBusy ? "Saving…" : "Apply"}</button>
+            <button onClick={() => setPicked(new Set())} className="rounded-lg p-1.5 text-white/70 hover:bg-white/10" aria-label="Clear selection"><X className="size-4" /></button>
+          </span>
+        </div>
+      )}
 
       <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4 2xl:grid-cols-5">
         {!data &&
@@ -143,15 +196,32 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
           ))}
         {data?.items.length === 0 && <li className="col-span-full rounded-2xl border border-dashed border-line bg-white py-14 text-center text-muted">No templates here yet.</li>}
         {data?.items.map((t) => (
-          <li key={t.id} className="group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+          <li key={t.id} className={cn("group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-card", picked.has(t.id) ? "border-brand ring-2 ring-brand" : "border-line")}>
+            <div className="relative">
             <Link href={ah(`/admin/templates/${t.id}/edit`)} className="relative grid aspect-square place-items-center bg-paper p-3" aria-label={`Edit design of ${t.title}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={thumbSrc(t)} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
               <span className="absolute left-2 top-2">
                 <StatusPill status={t.status} />
               </span>
-              {t.isPremium && <span className="absolute right-2 top-2 rounded-full bg-gradient-to-r from-[#FFD447] to-[#FF9F43] px-2 py-0.5 text-[10px] font-bold text-[#3A2400]">PRO</span>}
+              {asTier(t.tier, t.isPremium) !== "ESSENTIALS" && (
+                <span className={cn("absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide", TIER_INFO[asTier(t.tier, t.isPremium)].badge)}>{TIER_INFO[asTier(t.tier, t.isPremium)].short}</span>
+              )}
             </Link>
+            <button
+              type="button"
+              onClick={() => togglePick(t.id)}
+              aria-pressed={picked.has(t.id)}
+              aria-label={`Select ${t.title}`}
+              className={cn(
+                "absolute bottom-2 left-2 grid size-7 place-items-center rounded-lg border-2 shadow transition",
+                picked.has(t.id) ? "border-brand bg-brand text-white" : "border-line bg-white text-transparent hover:text-muted",
+                picked.size === 0 && !picked.has(t.id) && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+              )}
+            >
+              <Check className="size-4" />
+            </button>
+            </div>
             <div className="flex flex-1 flex-col gap-1 p-3">
               <div className="flex items-start gap-1">
                 <p className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold leading-snug">{t.title}</p>
@@ -297,7 +367,7 @@ function NewTemplateModal({ open, onClose, options }: { open: boolean; onClose: 
     title: "", format: "instagram-post", categoryId: "", festivalId: "", industryId: "", languageCode: "en",
     layout: options.layouts[0], palette: options.palettes[0]?.key ?? "", headline: "", kicker: "", sub: "", cta: "", badge: "", json: "",
   });
-  const [premium, setPremium] = useState(false);
+  const [newTier, setNewTier] = useState<Tier>("ESSENTIALS");
   const [hindi, setHindi] = useState(false);
   const [saving, setSaving] = useState(false);
   const set = (k: string, val: string) => setV((x) => ({ ...x, [k]: val }));
@@ -317,7 +387,7 @@ function NewTemplateModal({ open, onClose, options }: { open: boolean; onClose: 
     setSaving(true);
     try {
       const body = {
-        title: v.title, format: v.format, kind: fmt?.video ? "VIDEO" : "STATIC", status: "DRAFT", isPremium: premium,
+        title: v.title, format: v.format, kind: fmt?.video ? "VIDEO" : "STATIC", status: "DRAFT", tier: newTier,
         categoryId: nullIfEmpty(v.categoryId), festivalId: nullIfEmpty(v.festivalId), industryId: nullIfEmpty(v.industryId), languageCode: v.languageCode,
         ...(mode === "recipe"
           ? { recipe: { layout: v.layout, palette: v.palette, headline: v.headline || v.title, kicker: v.kicker || undefined, sub: v.sub || undefined, cta: v.cta || undefined, badge: v.badge || undefined, hindi } }
@@ -435,7 +505,14 @@ function NewTemplateModal({ open, onClose, options }: { open: boolean; onClose: 
         </details>
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-          <Toggle checked={premium} onChange={setPremium} label="Premium (paid plans only)" />
+          <label className="flex items-center gap-2 text-sm font-semibold">
+            Tier
+            <Select value={newTier} onChange={(e) => setNewTier(e.target.value as Tier)} className="!w-auto">
+              {TIERS.map((x) => (
+                <option key={x} value={x}>{TIER_INFO[x].label}</option>
+              ))}
+            </Select>
+          </label>
           <div className="flex gap-2">
             <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-paper">
               Cancel
@@ -452,7 +529,7 @@ function NewTemplateModal({ open, onClose, options }: { open: boolean; onClose: 
 
 type Full = {
   id: string; title: string; description: string | null; status: string; categoryId: string | null; festivalId: string | null; industryId: string | null;
-  languageCode: string; licenseId: string | null; isPremium: boolean; isFeatured: boolean; isTrending: boolean; tags: string[]; slug: string;
+  languageCode: string; licenseId: string | null; isPremium: boolean; tier: string; isFeatured: boolean; isTrending: boolean; tags: string[]; slug: string;
 };
 
 function DetailsModal({ id, onClose, onSaved, options }: { id: string | null; onClose: () => void; onSaved: () => void; options: TemplateOptions }) {
@@ -483,7 +560,7 @@ function DetailsModal({ id, onClose, onSaved, options }: { id: string | null; on
         method: "PATCH",
         json: {
           title: t.title, description: t.description || undefined, status: t.status, categoryId: t.categoryId || null, festivalId: t.festivalId || null,
-          industryId: t.industryId || null, languageCode: t.languageCode, licenseId: t.licenseId || null, isPremium: t.isPremium, isFeatured: t.isFeatured, isTrending: t.isTrending,
+          industryId: t.industryId || null, languageCode: t.languageCode, licenseId: t.licenseId || null, tier: asTier(t.tier, t.isPremium), isFeatured: t.isFeatured, isTrending: t.isTrending,
           tags: tags.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean).slice(0, 30),
         },
       });
@@ -543,7 +620,14 @@ function DetailsModal({ id, onClose, onSaved, options }: { id: string | null; on
             </Field>
           </div>
           <div className="flex flex-wrap gap-x-6 gap-y-3 rounded-2xl bg-paper p-4">
-            <Toggle checked={t.isPremium} onChange={(x) => set("isPremium", x)} label="Premium" />
+            <label className="flex items-center gap-2 text-sm font-semibold">
+              Tier
+              <Select value={asTier(t.tier, t.isPremium)} onChange={(e) => set("tier", e.target.value)} className="!w-auto">
+                {TIERS.map((x) => (
+                  <option key={x} value={x}>{TIER_INFO[x].label}</option>
+                ))}
+              </Select>
+            </label>
             <Toggle checked={t.isFeatured} onChange={(x) => set("isFeatured", x)} label="Featured" />
             <Toggle checked={t.isTrending} onChange={(x) => set("isTrending", x)} label="Trending" />
           </div>

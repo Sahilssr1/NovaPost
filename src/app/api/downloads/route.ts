@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
 import { chargeDownload, downloadCost, getCreditConfig, getWallet } from "@/lib/credits";
 import { getEntitlements } from "@/lib/plans";
+import { asTier, includedTier } from "@/lib/tiers";
 
 export const GET = handler(async () => {
   const user = await apiUser();
@@ -27,14 +28,15 @@ export const POST = handler(async (req: Request) => {
       dryRun: z.boolean().optional().default(false),
     }),
   );
-  const design = await prisma.design.findFirst({ where: { id: body.designId, userId: user.id }, include: { template: { select: { isPremium: true } } } });
+  const design = await prisma.design.findFirst({ where: { id: body.designId, userId: user.id }, include: { template: { select: { isPremium: true, tier: true } } } });
   if (!design) throw new HttpError(404, "Design not found");
   const transparent = body.transparent && body.format === "PNG";
   const scale = body.format === "WEBM" ? 1 : body.scale;
 
   const [cfg, ent] = await Promise.all([getCreditConfig(), getEntitlements(user.id)]);
-  const included = { premiumTemplates: !!ent.limits.premiumTemplates, hdUpTo: Number(ent.limits.maxExportScale) || 1 };
-  const price = downloadCost(cfg, { format: body.format, scale, premium: !!design.template?.isPremium, transparent }, included);
+  const included = { tier: includedTier(ent.limits), hdUpTo: Number(ent.limits.maxExportScale) || 1 };
+  const tier = design.template ? asTier(design.template.tier, design.template.isPremium) : "ESSENTIALS";
+  const price = downloadCost(cfg, { format: body.format, scale, tier, transparent }, included);
 
   // Same design, format and size again soon after is free (failed or repeated downloads)
   const since = new Date(Date.now() - cfg.freeRedownloadHours * 3600_000);

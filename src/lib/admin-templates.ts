@@ -2,6 +2,7 @@ import { z } from "zod";
 import { designDocSchema } from "./design/types";
 import { LAYOUTS, PALETTES } from "./design/generator";
 import { TEMPLATE_STATUSES } from "./validation";
+import { TIERS } from "./tiers";
 
 export const templateMetaSchema = z.object({
   title: z.string().trim().min(2).max(120),
@@ -15,6 +16,7 @@ export const templateMetaSchema = z.object({
   languageCode: z.string().max(8).default("en"),
   licenseId: z.string().nullable().optional(),
   isPremium: z.boolean().default(false),
+  tier: z.enum(TIERS).optional(), // wins over isPremium when both are sent
   isFeatured: z.boolean().default(false),
   isTrending: z.boolean().default(false),
   status: z.enum(TEMPLATE_STATUSES).default("DRAFT"),
@@ -40,3 +42,12 @@ export const templateCreateSchema = templateMetaSchema.extend({
   design: designDocSchema.optional(),
   recipe: recipeSchema.optional(),
 });
+
+/** Keeps `tier` and the older `isPremium` flag in step for create/update data. */
+export function tierFields(body: { tier?: (typeof TIERS)[number]; isPremium?: boolean }, existingTier?: string) {
+  if (body.tier) return { tier: body.tier, isPremium: body.tier !== "ESSENTIALS" };
+  if (body.isPremium === undefined) return {};
+  // only the old premium switch was sent: keep a higher tier if it already had one
+  if (body.isPremium) return { isPremium: true, tier: existingTier && existingTier !== "ESSENTIALS" ? existingTier : "PREMIUM" };
+  return { isPremium: false, tier: "ESSENTIALS" };
+}

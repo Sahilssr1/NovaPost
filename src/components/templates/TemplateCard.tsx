@@ -1,11 +1,14 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Heart, Crown, Play } from "lucide-react";
+import { Heart, Crown, Gem, Building2, Play } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { thumbSrc } from "@/lib/thumbs";
+import { TIER_INFO, asTier } from "@/lib/tiers";
 export { thumbSrc };
+
+const TIER_ICON = { PREMIUM: Crown, EXCLUSIVE: Gem, CORPORATE: Building2 } as const;
 
 export type CardTemplate = {
   id: string;
@@ -16,6 +19,7 @@ export type CardTemplate = {
   width: number;
   height: number;
   isPremium: boolean;
+  tier?: string;
   thumbnailUrl: string | null;
   updatedAt: string | Date;
   languageCode?: string;
@@ -44,6 +48,11 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
     }
   };
   const meta = t.festival?.name ?? t.industry?.name ?? t.category?.name ?? "";
+  const tier = asTier(t.tier, t.isPremium);
+  const paid = tier !== "ESSENTIALS";
+  // the Premium badge keeps the translated label; other tiers use their names
+  const tierLabel = tier === "PREMIUM" ? L.premium : TIER_INFO[tier].label;
+  const TierIcon = paid ? TIER_ICON[tier as keyof typeof TIER_ICON] : null;
 
   if (layout === "list") {
     return (
@@ -56,7 +65,7 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
           <p className="truncate font-semibold">{t.title}</p>
           <p className="text-sm text-muted">{meta} · {t.width}×{t.height}</p>
           <div className="mt-1.5 flex gap-1.5">
-            {t.isPremium ? <span className="rounded-full bg-sun-soft px-2 py-0.5 text-xs font-bold text-[#7A5B00]">{L.premium}</span> : <span className="rounded-full bg-mint-soft px-2 py-0.5 text-xs font-bold text-[#0F6B4F]">{L.free}</span>}
+            <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold", TIER_INFO[tier].badge)}>{paid ? tierLabel : TIER_INFO.ESSENTIALS.label}</span>
             {t.kind === "VIDEO" && <span className="rounded-full bg-brand-soft px-2 py-0.5 text-xs font-bold text-brand">Video</span>}
           </div>
         </div>
@@ -79,9 +88,9 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
           <img src={thumbSrc(t)} alt={t.title} loading="lazy" decoding="async" onLoad={() => setLoaded(true)} className="absolute inset-0 size-full object-cover" />
         </div>
         <div className="absolute left-2.5 top-2.5 flex gap-1.5">
-          {t.isPremium && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-gradient-to-r from-[#FFD447] to-[#FF9F43] px-2 py-0.5 text-[11px] font-extrabold text-[#3A2400] shadow">
-              <Crown className="size-3" /> {L.premium}
+          {paid && TierIcon && (
+            <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow", TIER_INFO[tier].badge)}>
+              <TierIcon className="size-3" /> {tierLabel}
             </span>
           )}
           {t.kind === "VIDEO" && (
@@ -107,8 +116,8 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
       <div className="mt-2 px-1">
         <p className="truncate text-sm font-semibold">{t.title}</p>
         <p className="flex items-center gap-1.5 text-xs text-muted">
-          {!t.isPremium && <span className="font-bold text-[#0F7B5C]">{L.free}</span>}
-          {!t.isPremium && meta && <span>·</span>}
+          {!paid && <span className="font-bold text-[#0F7B5C]">{TIER_INFO.ESSENTIALS.label}</span>}
+          {!paid && meta && <span>·</span>}
           <span className="truncate">{meta}</span>
         </p>
       </div>

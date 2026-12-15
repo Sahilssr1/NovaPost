@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { prisma } from "./db";
 import { FESTIVAL_TYPES, slugify } from "./validation";
+import { TIERS } from "./tiers";
 
 const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/).optional().or(z.literal("").transform(() => undefined));
 const str = (max: number) => z.string().trim().max(max);
@@ -64,7 +65,7 @@ export const ENTITIES = {
       features: z.array(str(120)).max(20),
       limits: z.object({
         monthlyCredits: z.coerce.number().int().min(0).max(1000000).default(0),
-        maxDesigns: z.coerce.number().int().min(-1), maxBrandKits: z.coerce.number().int().min(0), premiumTemplates: z.boolean(), maxExportScale: z.coerce.number().min(1).max(4),
+        maxDesigns: z.coerce.number().int().min(-1), maxBrandKits: z.coerce.number().int().min(0), premiumTemplates: z.boolean().default(false), includedTier: z.enum(TIERS).default("ESSENTIALS"), maxExportScale: z.coerce.number().min(1).max(4),
         pdfExport: z.boolean().default(true), videoExport: z.boolean().default(true), aiCreditsMonthly: z.coerce.number().int().min(0), uploadsMb: z.coerce.number().int().min(0), teamSeats: z.coerce.number().int().min(1),
       }),
       highlight: z.boolean().default(false), active: z.boolean().default(true), sortOrder: z.coerce.number().int().default(0),
@@ -93,6 +94,11 @@ export type EntityKey = keyof typeof ENTITIES;
 export const isEntity = (k: string): k is EntityKey => k in ENTITIES;
 
 export function normalise(entity: EntityKey, data: Record<string, unknown>) {
-  if ("slug" in ENTITIES[entity].schema.shape && !data.slug && typeof data.name === "string") data.slug = slugify(data.name);
+  if ("slug" in ENTITIES[entity].schema.shape && !data.slug && "name" in data && typeof data.name === "string") data.slug = slugify(data.name);
+  // plans: keep the old premiumTemplates flag in step with the included tier
+  if (entity === "plans" && data.limits && typeof data.limits === "object") {
+    const l = data.limits as Record<string, unknown>;
+    if (typeof l.includedTier === "string") l.premiumTemplates = l.includedTier !== "ESSENTIALS";
+  }
   return data;
 }

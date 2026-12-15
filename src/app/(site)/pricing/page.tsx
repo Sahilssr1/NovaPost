@@ -24,7 +24,9 @@ export default async function PricingPage() {
   const priceList = [
     { label: "Standard download", sub: "PNG, JPG or PDF", cost: prices.standard },
     { label: "HD download", sub: "2× size and bigger", cost: prices.hd },
-    { label: "Premium template", sub: "Included in Plus and above", cost: prices.premium },
+    { label: "Premium template", sub: "Included in Plus, Pro and Premium", cost: prices.premium },
+    { label: "Exclusive template", sub: "Included in Pro and Premium", cost: prices.exclusive },
+    { label: "Corporate template", sub: "Included in Premium", cost: prices.corporate },
     { label: "Transparent PNG", sub: "No background", cost: prices.transparent },
     { label: "Video download", sub: "Animated reels", cost: prices.video },
   ];

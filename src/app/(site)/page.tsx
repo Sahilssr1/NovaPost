@@ -170,7 +170,7 @@ export default async function HomePage() {
           <TemplateRow items={newest} labels={labels} />
         </div>
         <div>
-          <SectionHead eyebrow="₹0, forever" title="Free stories & status designs" href="/templates?price=free" linkLabel="All free templates" />
+          <SectionHead eyebrow="Everyday essentials" title="Stories & status designs" href="/templates?tier=ESSENTIALS" linkLabel="All Essentials templates" />
           <TemplateRow items={free} labels={labels} />
         </div>
       </section>

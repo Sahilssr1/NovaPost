@@ -5,12 +5,13 @@ import { LayoutGrid, List, Search, SlidersHorizontal, X, Heart } from "lucide-re
 import { TemplateCard, type CardTemplate } from "./TemplateCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { api, cn } from "@/lib/client";
+import { TIERS, TIER_INFO, isTier } from "@/lib/tiers";
 
 type Opt = { value: string; label: string };
 export type Facets = { categories: Opt[]; industries: Opt[]; festivals: Opt[]; languages: Opt[]; formats: Opt[] };
 type Result = { total: number; page: number; pages: number; items: CardTemplate[] };
 
-const FILTER_KEYS = ["q", "category", "industry", "festival", "lang", "format", "kind", "price", "sort", "favorites"] as const;
+const FILTER_KEYS = ["q", "category", "industry", "festival", "lang", "format", "kind", "price", "tier", "sort", "favorites"] as const;
 const SUGGESTIONS = ["Diwali offer", "Good morning", "Restaurant", "Real estate", "Eid Mubarak", "Admission open", "Birthday", "Republic Day", "Sale", "Gym"];
 
 export function TemplateLibrary({ facets, loggedIn, labels }: { facets: Facets; loggedIn: boolean; labels: { use: string; free: string; premium: string } }) {
@@ -34,6 +35,17 @@ export function TemplateLibrary({ facets, loggedIn, labels }: { facets: Facets; 
       const next = new URLSearchParams(sp.toString());
       if (value) next.set(key, value);
       else next.delete(key);
+      router.replace(`${pathname}?${next.toString()}`, { scroll: false });
+    },
+    [sp, router, pathname],
+  );
+  // the tier picker replaces the older free/premium "price" filter
+  const setTiers = useCallback(
+    (value: string) => {
+      const next = new URLSearchParams(sp.toString());
+      next.delete("price");
+      if (value) next.set("tier", value);
+      else next.delete("tier");
       router.replace(`${pathname}?${next.toString()}`, { scroll: false });
     },
     [sp, router, pathname],
@@ -80,7 +92,8 @@ export function TemplateLibrary({ facets, loggedIn, labels }: { facets: Facets; 
   const active = FILTER_KEYS.filter((k) => k !== "sort" && k !== "q" && params[k]);
   const labelFor = (k: string, v: string) => {
     const map: Record<string, Opt[]> = { category: facets.categories, industry: facets.industries, festival: facets.festivals, lang: facets.languages, format: facets.formats };
-    if (k === "price") return v === "free" ? "Free" : "Premium";
+    if (k === "price") return v === "free" ? "Essentials" : "All paid tiers";
+    if (k === "tier") return isTier(v) ? TIER_INFO[v].label : v;
     if (k === "kind") return v === "VIDEO" ? "Video" : "Static";
     if (k === "favorites") return "Favourites";
     return map[k]?.find((o) => o.value === v)?.label ?? v;
@@ -94,7 +107,25 @@ export function TemplateLibrary({ facets, loggedIn, labels }: { facets: Facets; 
       <FilterSelect label="Size & format" value={params.format} options={facets.formats} onChange={(v) => setParam("format", v)} />
       <FilterSelect label="Language" value={params.lang} options={facets.languages} onChange={(v) => setParam("lang", v)} />
       <Segmented label="Type" value={params.kind} onChange={(v) => setParam("kind", v)} options={[{ value: "", label: "All" }, { value: "STATIC", label: "Image" }, { value: "VIDEO", label: "Video" }]} />
-      <Segmented label="Price" value={params.price} onChange={(v) => setParam("price", v)} options={[{ value: "", label: "All" }, { value: "free", label: "Free" }, { value: "premium", label: "Premium" }]} />
+      <div>
+        <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-muted">Tier</span>
+        <div className="grid grid-cols-2 gap-1.5">
+          {[{ value: "", label: "All tiers", dot: "bg-line" }, ...TIERS.map((x) => ({ value: x, label: TIER_INFO[x].label, dot: TIER_INFO[x].dot }))].map((o) => {
+            const on = (params.tier || "") === o.value && (o.value !== "" || !params.price);
+            return (
+              <button
+                key={o.value || "all"}
+                onClick={() => setTiers(o.value)}
+                aria-pressed={on}
+                className={cn("flex items-center gap-2 rounded-xl border px-2.5 py-2 text-left text-sm font-semibold transition", on ? "border-ink bg-ink text-white" : "border-line bg-white text-ink/80 hover:border-ink/30")}
+              >
+                <span className={cn("size-2.5 shrink-0 rounded-full", o.dot, on && "ring-2 ring-white/80", on && o.value === "" && "bg-white")} />
+                {o.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
       {loggedIn && (
         <button onClick={() => setParam("favorites", params.favorites ? "" : "1")} className={cn("flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-semibold", params.favorites ? "border-coral bg-coral-soft text-[#C2392F]" : "border-line bg-white")}>
           <Heart className={cn("size-4", params.favorites && "fill-current")} /> Only my favourites

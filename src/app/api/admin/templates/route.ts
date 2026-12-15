@@ -1,7 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { HttpError, apiStaff, handler, ok, parseBody } from "@/lib/http";
-import { templateCreateSchema } from "@/lib/admin-templates";
+import { templateCreateSchema, tierFields } from "@/lib/admin-templates";
+import { isTier } from "@/lib/tiers";
 import { blankDesign, generateDesign, PALETTES, type LayoutKey } from "@/lib/design/generator";
 import { getFormat } from "@/lib/design/formats";
 import type { MotifKey } from "@/lib/design/motifs";
@@ -13,13 +14,14 @@ export const GET = handler(async (req: Request) => {
   const sp = new URL(req.url).searchParams;
   const q = sp.get("q")?.trim().slice(0, 80);
   const status = sp.get("status") || undefined;
+  const tier = sp.get("tier");
   const page = Math.max(1, Number(sp.get("page")) || 1);
-  const where: Prisma.TemplateWhereInput = { ...(q ? { OR: [{ title: { contains: q } }, { slug: { contains: q } }] } : {}), ...(status ? { status } : {}) };
+  const where: Prisma.TemplateWhereInput = { ...(q ? { OR: [{ title: { contains: q } }, { slug: { contains: q } }] } : {}), ...(status ? { status } : {}), ...(isTier(tier) ? { tier } : {}) };
   const [total, items] = await Promise.all([
     prisma.template.count({ where }),
     prisma.template.findMany({
       where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * 30, take: 30,
-      select: { id: true, slug: true, title: true, format: true, kind: true, status: true, isPremium: true, isFeatured: true, isTrending: true, useCount: true, thumbnailUrl: true, updatedAt: true, width: true, height: true,
+      select: { id: true, slug: true, title: true, format: true, kind: true, status: true, isPremium: true, tier: true, isFeatured: true, isTrending: true, useCount: true, thumbnailUrl: true, updatedAt: true, width: true, height: true,
         category: { select: { name: true } }, festival: { select: { name: true } }, industry: { select: { name: true } }, languageCode: true },
     }),
   ]);
@@ -49,7 +51,7 @@ export const POST = handler(async (req: Request) => {
   const t = await prisma.template.create({
     data: {
       slug, title: body.title, description: body.description, format: body.format, kind: body.kind, width: design.width, height: design.height,
-      design: design as unknown as Prisma.InputJsonValue, schemaVersion: design.schemaVersion, isPremium: body.isPremium, isFeatured: body.isFeatured, isTrending: body.isTrending,
+      design: design as unknown as Prisma.InputJsonValue, schemaVersion: design.schemaVersion, ...tierFields({ tier: body.tier, isPremium: body.isPremium }), isFeatured: body.isFeatured, isTrending: body.isTrending,
       status: body.status, publishedAt: body.status === "PUBLISHED" ? new Date() : null, categoryId: body.categoryId || null, industryId: body.industryId || null,
       festivalId: body.festivalId || null, languageCode: body.languageCode, licenseId: license, createdById: user.id, thumbnailUrl: body.thumbnailUrl || null,
       tags: { create: body.tags.map((name) => ({ tag: { connectOrCreate: { where: { name }, create: { name } } } })) },
