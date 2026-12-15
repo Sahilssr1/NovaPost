@@ -10,3 +10,6 @@ public/uploads/*
 storage/
 next-env.d.ts
 *.tsbuildinfo
+
+# local-only overrides (test keys)
+.env*.local

@@ -29,7 +29,6 @@ type Order = { orderId: string; amount: number; currency: string; keyId: string;
 
 /** Opens Razorpay Checkout for a membership or a credit pack; resolves when the window is closed. */
 export function useCheckout() {
-  const router = useRouter();
   const toast = useToast();
   return async (json: Record<string, unknown>, onPaid: { message: string; go: string }, done: () => void) => {
     try {
@@ -48,8 +47,8 @@ export function useCheckout() {
           try {
             await api("/api/payments/verify", { method: "POST", json: resp });
             toast.success(onPaid.message);
-            router.push(onPaid.go);
-            router.refresh();
+            // full load so the new balance / plan shows everywhere (rail, credits page)
+            window.location.assign(onPaid.go);
           } catch (e) {
             toast.error(e);
           } finally {
@@ -167,6 +166,47 @@ export function CreditPacks({ packs, paymentsEnabled, loggedIn }: { packs: PackV
               {paymentsEnabled ? "Recharge" : "Coming soon"}
             </Button>
           </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** Compact one-tap recharge row (Credits page). */
+export function QuickRecharge({ packs, paymentsEnabled }: { packs: PackView[]; paymentsEnabled: boolean }) {
+  const [busy, setBusy] = useState<string | null>(null);
+  const checkout = useCheckout();
+  const buy = async (p: PackView) => {
+    setBusy(p.code);
+    await checkout({ packCode: p.code }, { message: `${p.credits + p.bonus} credits added to your wallet`, go: "/dashboard/credits" }, () => setBusy(null));
+  };
+  return (
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {packs.map((p) => {
+        const total = p.credits + p.bonus;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            disabled={!paymentsEnabled || !!busy}
+            onClick={() => buy(p)}
+            className={cn(
+              "group relative flex items-center gap-3 rounded-2xl border p-3.5 text-left transition hover:-translate-y-0.5 disabled:pointer-events-none disabled:opacity-60",
+              p.highlight ? "border-transparent bg-[linear-gradient(135deg,#FFD447,#FFB547)] text-ink shadow-[0_10px_30px_-14px_rgb(255_181_71/0.9)]" : "border-line bg-white hover:border-sun hover:shadow-[0_10px_30px_-18px_rgb(16_24_40/0.35)]",
+            )}
+          >
+            {p.highlight && <span className="absolute -top-2.5 right-3 rounded-full bg-night px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-sun">Best value</span>}
+            <span className={cn("grid size-9 shrink-0 place-items-center rounded-xl sm:size-10", p.highlight ? "bg-white/50" : "bg-sun-soft text-[#8A5A00]")}>
+              {busy === p.code ? <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : <Coins className="size-5" />}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-display text-lg font-extrabold leading-tight tabular-nums">+{total.toLocaleString("en-IN")}</span>
+              <span className={cn("block text-xs", p.highlight ? "text-ink/70" : "text-muted")}>
+                credits<span className="font-bold text-ink sm:hidden"> · {formatINR(p.pricePaise)}</span>
+              </span>
+            </span>
+            <span className="font-display text-base font-bold max-sm:hidden">{formatINR(p.pricePaise)}</span>
+          </button>
         );
       })}
     </div>
