@@ -17,6 +17,7 @@ import { fillToCss, iconUrl } from "./render-utils";
 import { UploadsPanel, PhotosPanel } from "./AssetPanels";
 import { BrandPanel } from "./BrandPanel";
 import { AIPanel } from "./AIPanel";
+import { AddQrBlock } from "./QrPanel";
 
 const TABS: { id: LeftTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "templates", label: "Templates", icon: LayoutTemplate },
@@ -266,6 +267,7 @@ function ElementsPanel() {
           ))}
         </div>
       </div>
+      <AddQrBlock doc={doc} />
       <div className="space-y-2">
         <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Icons</h3>
         <SearchBox value={q} onChange={setQ} placeholder="Search 10,000+ icons" />

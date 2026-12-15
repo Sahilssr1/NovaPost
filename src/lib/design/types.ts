@@ -104,6 +104,15 @@ export const imageElementSchema = z.object({
   placeholder: z.boolean().optional(),
   assetId: z.string().optional(),
   filters: z.object({ brightness: z.number().min(-1).max(1).optional(), grayscale: z.boolean().optional(), blur: z.number().min(0).max(40).optional() }).optional(),
+  /** set when this image is a QR code (what it encodes, so it can be edited) */
+  qr: z
+    .object({
+      kind: z.enum(["upi", "whatsapp", "link", "phone", "text"]),
+      fields: z.record(z.string(), z.string().max(900)).default({}),
+      fg: z.string().max(32).default("#101828"),
+      bg: z.string().max(32).default("#FFFFFF"),
+    })
+    .optional(),
 });
 
 export const shapeElementSchema = z.object({

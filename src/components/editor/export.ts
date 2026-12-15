@@ -3,7 +3,8 @@ import { useEditor } from "./store";
 import { editorRuntime } from "./Canvas";
 import { docDuration, nextFrame, preloadPage } from "./render-utils";
 
-export type ExportFormat = "PNG" | "JPG" | "PDF" | "WEBM";
+export type ExportFormat = "PNG" | "JPG" | "PDF" | "MP4" | "WEBM";
+export const isVideoFormat = (f: string) => f === "MP4" || f === "WEBM";
 
 /** Renders one page to a data URL at `scale` × the design's pixel size. */
 async function capturePage(index: number, scale: number, mime: "image/png" | "image/jpeg", transparent = false): Promise<string> {
@@ -47,6 +48,7 @@ export async function exportDesign(opts: { title: string; format: ExportFormat; 
   try {
     const name = safeName(opts.title);
     const indices = opts.pages === "all" ? st.doc.pages.map((_, i) => i) : [startPage];
+    if (opts.format === "MP4") return await encodeMp4(name, opts.onProgress);
     if (opts.format === "WEBM") return await recordVideo(name, opts.onProgress);
     if (opts.format === "PDF") {
       const { jsPDF } = await import("jspdf");
@@ -162,4 +164,81 @@ async function recordVideo(name: string, onProgress?: (p: number) => void) {
   const url = URL.createObjectURL(blob);
   download(url, `${name}.webm`);
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/* ───────────── MP4 (H.264) ─────────────
+ * Renders the animation frame by frame (not in real time) and encodes it with
+ * the browser's WebCodecs H.264 encoder into a "fast start" MP4: constant
+ * 30 fps, even dimensions, plays on WhatsApp, Instagram, iPhone and Android.
+ */
+const MP4_FPS = 30;
+let mp4Check: Promise<boolean> | null = null;
+
+/** Output size for videos: up to 1080 px wide, both sides even (H.264 needs that). */
+function videoSize(w: number, h: number) {
+  const outW = Math.min(1080, w) & ~1;
+  const outH = Math.round((outW / w) * h) & ~1;
+  return { outW, outH };
+}
+
+/** True when this browser can encode H.264 MP4 (Chrome, Edge, Safari 16.4+, recent Firefox). */
+export function mp4Supported(): Promise<boolean> {
+  if (typeof window === "undefined" || typeof VideoEncoder === "undefined") return Promise.resolve(false);
+  mp4Check ??= import("mediabunny")
+    .then(({ canEncodeVideo }) => canEncodeVideo("avc", { width: 1080, height: 1920 }))
+    .catch(() => false);
+  return mp4Check;
+}
+
+async function encodeMp4(name: string, onProgress?: (p: number) => void) {
+  if (!(await mp4Supported())) throw new Error("This browser can't make MP4 videos. Please use Chrome, Edge or Safari.");
+  const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, QUALITY_HIGH } = await import("mediabunny");
+  const s = useEditor.getState();
+  s.setPage(0);
+  const { doc } = useEditor.getState();
+  const prevZoom = s.zoom;
+  const { outW, outH } = videoSize(doc.width, doc.height);
+  const pr = editorRuntime.contentLayer?.getCanvas().getPixelRatio() ?? 1;
+
+  try {
+    s.setZoom(outW / doc.width / pr);
+    await preloadPage(doc.pages[0]);
+
+    const out = document.createElement("canvas");
+    out.width = outW;
+    out.height = outH;
+    const ctx = out.getContext("2d")!;
+    const output = new Output({ format: new Mp4OutputFormat({ fastStart: "in-memory" }), target: new BufferTarget() });
+    const source = new CanvasSource(out, { codec: "avc", bitrate: QUALITY_HIGH, keyFrameInterval: 2 });
+    output.addVideoTrack(source, { frameRate: MP4_FPS });
+    await output.start();
+
+    const duration = docDuration(doc);
+    const frames = Math.max(1, Math.ceil((duration / 1000) * MP4_FPS));
+    for (let i = 0; i < frames; i++) {
+      useEditor.getState().setPlayTime(Math.min((i * 1000) / MP4_FPS, duration));
+      await nextFrame();
+      const layer = editorRuntime.contentLayer;
+      if (!layer) throw new Error("Canvas not ready");
+      const src = layer.getCanvas()._canvas as HTMLCanvasElement;
+      const p = layer.getCanvas().getPixelRatio();
+      const z = useEditor.getState().zoom;
+      const { x, y } = editorRuntime.origin;
+      ctx.fillStyle = "#ffffff"; // MP4 has no transparency
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.drawImage(src, x * p, y * p, doc.width * z * p, doc.height * z * p, 0, 0, outW, outH);
+      await source.add(i / MP4_FPS, 1 / MP4_FPS);
+      onProgress?.(((i + 1) / frames) * 0.97);
+    }
+    await output.finalize();
+    const buf = (output.target as InstanceType<typeof BufferTarget>).buffer;
+    if (!buf) throw new Error("The video could not be created. Please try again.");
+    const url = URL.createObjectURL(new Blob([buf], { type: "video/mp4" }));
+    download(url, `${name}.mp4`);
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    onProgress?.(1);
+  } finally {
+    useEditor.getState().setPlayTime(null);
+    useEditor.getState().setZoom(prevZoom);
+  }
 }

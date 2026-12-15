@@ -22,7 +22,8 @@ import { Properties } from "./Properties";
 import { EditorCtx, type AiStatus, type LeftTab } from "./context";
 import type { BrandKit } from "./ops";
 import { resizeDoc } from "./ops";
-import { captureThumbnail, exportDesign, videoSupported, type ExportFormat } from "./export";
+import { unfinishedQrs } from "@/lib/design/qr";
+import { captureThumbnail, exportDesign, videoSupported, type ExportFormat, isVideoFormat, mp4Supported } from "./export";
 import { docDuration, hasAnimations } from "./render-utils";
 
 export type EditorProps = {
@@ -326,19 +327,27 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
   const [quote, setQuote] = useState<Quote | null>(null);
   const [short, setShort] = useState<{ need: number; have: number } | null>(null);
   const charged = mode === "design"; // admins editing a template download for free
+  // MP4 where the browser can encode H.264, otherwise the older WebM recorder
+  const [mp4, setMp4] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (open && mp4 === null) mp4Supported().then(setMp4);
+  }, [open, mp4]);
+  const videoFormat: ExportFormat = mp4 === false ? "WEBM" : "MP4";
+  const isVideo = isVideoFormat(format);
+  const badQrs = unfinishedQrs(doc.pages.flatMap((p) => p.elements) as never);
 
   // ask the server what this download costs (it knows about premium templates and free re-downloads)
   useEffect(() => {
     if (!open || !charged) return;
     let live = true;
     setQuote(null);
-    api<Quote>("/api/downloads", { method: "POST", json: { designId, format, scale: format === "WEBM" ? 1 : scale, transparent: format === "PNG" && transparent, dryRun: true } })
+    api<Quote>("/api/downloads", { method: "POST", json: { designId, format, scale: isVideo ? 1 : scale, transparent: format === "PNG" && transparent, dryRun: true } })
       .then((q) => live && setQuote(q))
       .catch(() => live && setQuote(null));
     return () => {
       live = false;
     };
-  }, [open, charged, designId, format, scale, transparent, progress]);
+  }, [open, charged, designId, format, scale, transparent, progress, isVideo]);
   useEffect(() => {
     if (!open) setShort(null);
   }, [open]);
@@ -347,7 +356,9 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
     { id: "PNG", label: "PNG", note: "Best quality, sharp text" },
     { id: "JPG", label: "JPG", note: "Smaller file, great for WhatsApp" },
     { id: "PDF", label: "PDF", note: "Print & multi-page" },
-    { id: "WEBM", label: "Video (WebM)", note: animated ? "Animated video of page 1" : "Add animations first" },
+    videoFormat === "MP4"
+      ? { id: "MP4", label: "Video (MP4)", note: animated ? "Plays on WhatsApp, Instagram & phones" : "Add animations first" }
+      : { id: "WEBM", label: "Video (WebM)", note: animated ? "Animated video of page 1" : "Add animations first" },
   ];
 
   const run = async () => {
@@ -355,7 +366,7 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
     setProgress(0);
     try {
       await beforeExport();
-      if (charged) await api("/api/downloads", { method: "POST", json: { designId, format, scale: format === "WEBM" ? 1 : scale, transparent: format === "PNG" && transparent } });
+      if (charged) await api("/api/downloads", { method: "POST", json: { designId, format, scale: isVideo ? 1 : scale, transparent: format === "PNG" && transparent } });
       await exportDesign({ title, format, scale, pages, transparent: format === "PNG" && transparent, onProgress: setProgress });
       toast.success(charged && quote && quote.cost > 0 ? `Download ready · ${quote.cost} credit${quote.cost === 1 ? "" : "s"} used` : "Download ready");
       onClose();
@@ -381,7 +392,7 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
             <button
               key={f.id}
               type="button"
-              disabled={f.id === "WEBM" && (!animated || !videoSupported())}
+              disabled={(f.id === "WEBM" && (!animated || !videoSupported())) || (f.id === "MP4" && (!animated || mp4 === null))}
               onClick={() => setFormat(f.id)}
               className={cn("rounded-2xl p-3 text-left ring-1 transition disabled:opacity-40", format === f.id ? "bg-brand/5 ring-2 ring-brand" : "ring-line hover:ring-ink/30")}
             >
@@ -399,7 +410,7 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
             <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} className="size-5 accent-[#7955E9]" />
           </label>
         )}
-        {format !== "WEBM" && (
+        {!isVideo && (
           <div>
             <p className="mb-2 text-sm font-medium">Size</p>
             <div className="flex gap-2">
@@ -412,7 +423,7 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
             </div>
           </div>
         )}
-        {doc.pages.length > 1 && format !== "WEBM" && (
+        {doc.pages.length > 1 && !isVideo && (
           <div className="flex gap-2 text-sm">
             {(["all", "current"] as const).map((p) => (
               <label key={p} className="flex items-center gap-1.5">
@@ -420,6 +431,11 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
               </label>
             ))}
           </div>
+        )}
+        {badQrs > 0 && (
+          <p className="rounded-2xl bg-sun-soft px-4 py-3 text-sm font-medium text-[#7A5B00]">
+            {badQrs === 1 ? "A QR code in this design isn't" : `${badQrs} QR codes in this design aren't`} filled in yet, so {badQrs === 1 ? "it" : "they"} won&apos;t open anything useful. Select it and add the details first.
+          </p>
         )}
         {charged && (
           <div className="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3 text-sm">
@@ -442,8 +458,9 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
           </div>
         )}
         <Button className="w-full" onClick={run} loading={progress != null} disabled={charged && !quote}>
-          <Download className="size-4" /> {charged && quote && !quote.enough ? "Get more credits" : `Download ${format === "WEBM" ? "video" : format}`}
+          <Download className="size-4" /> {charged && quote && !quote.enough ? "Get more credits" : `Download ${isVideo ? "video" : format}`}
         </Button>
+        {format === "MP4" && <p className="text-xs text-muted">Makes a {Math.round(docDuration(doc) / 1000)}-second MP4 of page 1. Keep this tab open until it finishes.</p>}
         {format === "WEBM" && <p className="text-xs text-muted">The video records in real time ({Math.round(docDuration(doc) / 1000)}s). Keep this tab open until it finishes.</p>}
       </div>
       )}

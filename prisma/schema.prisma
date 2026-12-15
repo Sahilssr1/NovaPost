@@ -307,7 +307,7 @@ model Download {
   designId   String?
   design     Design?  @relation(fields: [designId], references: [id], onDelete: SetNull)
   templateId String?
-  format     String // PNG | JPG | PDF | WEBM
+  format     String // PNG | JPG | PDF | MP4 | WEBM
   scale      Float    @default(1)
   transparent Boolean @default(false)
   credits    Int      @default(0) // credits charged (0 = free re-download)

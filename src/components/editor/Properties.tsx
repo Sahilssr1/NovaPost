@@ -13,6 +13,8 @@ import { useEditorCtx } from "./context";
 import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } from "./controls";
 import { alignBox } from "./ops";
 import { useImage } from "./render-utils";
+import { QrProps } from "./QrPanel";
+import type { QrSpec } from "@/lib/design/qr";
 import { api } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 
@@ -139,7 +141,7 @@ function SingleProps({ el }: { el: DesignElement }) {
       </div>
       <ArrangeBar ids={ids} locked={!!el.locked} />
       {el.type === "text" && <TextProps el={el} />}
-      {el.type === "image" && <ImageProps el={el} />}
+      {el.type === "image" && (el.qr ? <QrProps el={el as ImageElement & { qr: QrSpec }} /> : <ImageProps el={el} />)}
       {el.type === "shape" && <ShapeProps el={el} brandColors={brandColors} />}
       {el.type === "icon" && <IconProps el={el} brandColors={brandColors} />}
       <Section title="Position & size">

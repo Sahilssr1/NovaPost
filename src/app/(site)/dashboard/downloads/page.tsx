@@ -9,7 +9,7 @@ import { ButtonLink } from "@/components/ui/Button";
 export const metadata: Metadata = { title: "Downloads" };
 export const dynamic = "force-dynamic";
 
-const TONE: Record<string, string> = { PNG: "bg-brand-soft text-brand", JPG: "bg-sun-soft text-[#7A5B00]", PDF: "bg-coral-soft text-[#C2392F]", WEBM: "bg-mint-soft text-[#0F6B4F]" };
+const TONE: Record<string, string> = { PNG: "bg-brand-soft text-brand", JPG: "bg-sun-soft text-[#7A5B00]", PDF: "bg-coral-soft text-[#C2392F]", MP4: "bg-mint-soft text-[#0F6B4F]", WEBM: "bg-mint-soft text-[#0F6B4F]" };
 
 export default async function DownloadsPage() {
   const user = await requireUser("/dashboard/downloads");

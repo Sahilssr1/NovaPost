@@ -45,18 +45,19 @@ export async function setCreditConfig(patch: Partial<CreditConfig>) {
   return next;
 }
 
-export type DownloadKind = { format: "PNG" | "JPG" | "PDF" | "WEBM"; scale: number; tier: Tier; transparent: boolean };
+export type DownloadKind = { format: "PNG" | "JPG" | "PDF" | "MP4" | "WEBM"; scale: number; tier: Tier; transparent: boolean };
 /** What the user's membership includes without the extra credit cost. */
 export type Included = { tier: Tier; hdUpTo: number };
 
 /** What one download costs, with the reason. When several apply, the highest single cost counts. */
 export function downloadCost(cfg: CreditConfig, k: DownloadKind, inc: Included = { tier: "ESSENTIALS", hdUpTo: 1 }): { cost: number; label: string } {
   const options: { cost: number; label: string }[] = [{ cost: cfg.standard, label: "Standard download" }];
-  if (k.format === "WEBM") options.push({ cost: cfg.video, label: "Video download" });
+  const video = k.format === "MP4" || k.format === "WEBM";
+  if (video) options.push({ cost: cfg.video, label: "Video download" });
   // members whose plan includes this tier / HD pay the standard price for them
   if (tierRank(k.tier) > tierRank(inc.tier)) options.push({ cost: tierCost(cfg, k.tier), label: TIER_LABEL[k.tier] });
   if (k.transparent && k.format === "PNG") options.push({ cost: cfg.transparent, label: "Transparent PNG" });
-  if (k.scale >= 2 && k.format !== "WEBM" && k.scale > inc.hdUpTo) options.push({ cost: cfg.hd, label: "HD download" });
+  if (k.scale >= 2 && !video && k.scale > inc.hdUpTo) options.push({ cost: cfg.hd, label: "HD download" });
   return options.reduce((a, b) => (b.cost > a.cost ? b : a));
 }
 
