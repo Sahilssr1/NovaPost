@@ -1,4 +1,11 @@
 export const supportEmail = () => process.env.SUPPORT_EMAIL?.trim() || "";
+/** Optional business details shown on the Contact and policy pages (set in .env). */
+export const businessInfo = () => ({
+  name: process.env.BUSINESS_NAME?.trim() || "",
+  phone: process.env.SUPPORT_PHONE?.trim() || "",
+  address: process.env.BUSINESS_ADDRESS?.trim() || "",
+  email: supportEmail(),
+});
 
 export function LegalPage({ title, updated, children }: { title: string; updated: string; children: React.ReactNode }) {
   return (

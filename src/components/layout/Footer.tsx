@@ -4,7 +4,7 @@ import { Logo } from "./Logo";
 const cols = [
   { title: "Create", links: [["Instagram posts", "/templates?format=instagram-post"], ["Stories & status", "/templates?format=instagram-story"], ["Business posters", "/templates?format=business-poster"], ["Invitations", "/templates?category=invitation"], ["Visiting cards", "/templates?category=visiting-card"], ["Video & reels", "/templates?kind=VIDEO"]] },
   { title: "Discover", links: [["Festival calendar", "/festivals"], ["Business categories", "/business"], ["Free templates", "/templates?price=free"], ["New arrivals", "/templates?sort=newest"], ["Hindi templates", "/templates?lang=hi"]] },
-  { title: "Product", links: [["AI Design", "/ai"], ["Pricing", "/pricing"], ["Brand kit", "/dashboard/brand-kit"], ["My designs", "/dashboard"]] },
+  { title: "Product", links: [["AI Design", "/ai"], ["Pricing", "/pricing"], ["Brand kit", "/dashboard/brand-kit"], ["My designs", "/dashboard"], ["Contact us", "/contact"]] },
 ];
 
 export function Footer() {
@@ -42,6 +42,8 @@ export function Footer() {
           <p className="flex flex-wrap gap-x-5 gap-y-1">
             <Link href="/privacy" className="hover:text-white">Privacy Policy</Link>
             <Link href="/terms" className="hover:text-white">Terms of Service</Link>
+            <Link href="/refund-policy" className="hover:text-white">Refunds & Cancellation</Link>
+            <Link href="/contact" className="hover:text-white">Contact us</Link>
             <span>Photos via Openverse & Wikimedia Commons are credited with their licences.</span>
           </p>
         </div>

@@ -26,5 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...industries.map((i) => page(`/templates?industry=${i.slug}`, 0.7, "weekly")),
     page("/privacy", 0.2, "yearly"),
     page("/terms", 0.2, "yearly"),
+    page("/refund-policy", 0.2, "yearly"),
+    page("/contact", 0.3, "yearly"),
   ];
 }
