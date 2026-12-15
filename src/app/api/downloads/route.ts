@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
-import { getEntitlements } from "@/lib/plans";
+import { chargeDownload, downloadCost, getCreditConfig, getWallet } from "@/lib/credits";
 
 export const GET = handler(async () => {
   const user = await apiUser();
@@ -10,20 +10,45 @@ export const GET = handler(async () => {
 });
 
 /**
- * Authorises an export before the browser renders the file, then records it.
- * Exports are rendered client-side from the canvas, so this is the plan gate.
+ * Authorises an export before the browser renders the file, charges credits and records it.
+ * Exports are rendered client-side from the canvas, so this is the gate.
+ * `dryRun: true` only returns the price and balance (used by the Download window).
  */
 export const POST = handler(async (req: Request) => {
   const user = await apiUser();
-  const body = await parseBody(req, z.object({ designId: z.string().max(64), format: z.enum(["PNG", "JPG", "PDF", "WEBM"]), scale: z.number().min(0.25).max(4) }));
+  const body = await parseBody(
+    req,
+    z.object({
+      designId: z.string().max(64),
+      format: z.enum(["PNG", "JPG", "PDF", "WEBM"]),
+      scale: z.number().min(0.25).max(4),
+      transparent: z.boolean().optional().default(false),
+      dryRun: z.boolean().optional().default(false),
+    }),
+  );
   const design = await prisma.design.findFirst({ where: { id: body.designId, userId: user.id }, include: { template: { select: { isPremium: true } } } });
   if (!design) throw new HttpError(404, "Design not found");
-  const ent = await getEntitlements(user.id);
-  const L = ent.limits;
-  if (design.template?.isPremium && !L.premiumTemplates) throw new HttpError(402, "This design uses a Premium template. Upgrade to Professional to download it.", "PREMIUM_TEMPLATE");
-  if (body.scale > L.maxExportScale) throw new HttpError(402, `${body.scale}× exports need a higher plan (your limit is ${L.maxExportScale}×).`, "EXPORT_SCALE");
-  if (body.format === "PDF" && !L.pdfExport) throw new HttpError(402, "PDF downloads are available from the Starter plan.", "PDF_EXPORT");
-  if (body.format === "WEBM" && !L.videoExport) throw new HttpError(402, "Video downloads are available from the Starter plan.", "VIDEO_EXPORT");
-  const d = await prisma.download.create({ data: { userId: user.id, designId: design.id, templateId: design.templateId, format: body.format, scale: body.scale } });
-  return ok({ allowed: true, downloadId: d.id });
+  const transparent = body.transparent && body.format === "PNG";
+  const scale = body.format === "WEBM" ? 1 : body.scale;
+
+  const cfg = await getCreditConfig();
+  const price = downloadCost(cfg, { format: body.format, scale, premium: !!design.template?.isPremium, transparent });
+
+  // Same design, format and size again soon after is free (failed or repeated downloads)
+  const since = new Date(Date.now() - cfg.freeRedownloadHours * 3600_000);
+  const recent = cfg.freeRedownloadHours > 0
+    ? await prisma.download.findFirst({ where: { userId: user.id, designId: design.id, format: body.format, scale, transparent, createdAt: { gte: since }, credits: { gt: 0 } }, select: { id: true } })
+    : null;
+  const cost = recent ? 0 : price.cost;
+  const label = recent ? "Free re-download" : price.label;
+
+  if (body.dryRun) {
+    const wallet = await getWallet(user.id);
+    return ok({ cost, label, free: !!recent, wallet, enough: wallet.total >= cost });
+  }
+
+  const r = await chargeDownload(user.id, cost, `${label} · ${design.title}`.slice(0, 120), (tx) =>
+    tx.download.create({ data: { userId: user.id, designId: design.id, templateId: design.templateId, format: body.format, scale, transparent, credits: cost } }),
+  );
+  return ok({ allowed: true, downloadId: r.downloadId, charged: cost, balance: r.balance });
 });

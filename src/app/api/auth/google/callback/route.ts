@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { getWallet } from "@/lib/credits";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -84,6 +85,7 @@ export async function GET(req: Request) {
 
   const res = NextResponse.redirect(`${appUrl()}${safeNext(saved.next)}`);
   res.cookies.set(GOOGLE_STATE_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
+  await getWallet(user.id).catch(() => null); // welcome credits right away
   const session = await sessionCookie(user);
   res.cookies.set(session.name, session.value, session.options);
   return res;

@@ -9,7 +9,8 @@ import type { DesignDoc } from "@/lib/design/types";
 import { googleFontsHref } from "@/lib/design/fonts";
 import { designToSvg } from "@/lib/design/svg";
 import { FORMATS } from "@/lib/design/formats";
-import { api, cn } from "@/lib/client";
+import { api, ApiError, cn } from "@/lib/client";
+import { CreditPill, OutOfCredits } from "@/components/credits/OutOfCredits";
 import { LogoMark } from "@/components/layout/Logo";
 import { Modal } from "@/components/ui/Modal";
 import { Button } from "@/components/ui/Button";
@@ -179,7 +180,7 @@ export function Editor(props: EditorProps) {
           <Properties open={propsOpen} onClose={() => setPropsOpen(false)} />
         </div>
       </div>
-      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} designId={props.id} mode={props.mode} title={title} plan={props.plan} isPremium={props.isPremium} beforeExport={saveNow} />
+      <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} designId={props.id} mode={props.mode} title={title} beforeExport={saveNow} />
       <ResizeModal open={resizeOpen} onClose={() => setResizeOpen(false)} mode={props.mode} title={title} format={props.format} />
     </EditorCtx.Provider>
   );
@@ -311,47 +312,70 @@ function PagesBar() {
 
 /* ---------------- export ---------------- */
 
-function ExportModal({ open, onClose, designId, mode, title, plan, isPremium, beforeExport }: { open: boolean; onClose: () => void; designId: string; mode: "design" | "template"; title: string; plan: EditorProps["plan"]; isPremium: boolean; beforeExport: () => Promise<void> }) {
+type Quote = { cost: number; label: string; free: boolean; enough: boolean; wallet: { total: number; planCredits: number; credits: number } };
+
+function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { open: boolean; onClose: () => void; designId: string; mode: "design" | "template"; title: string; beforeExport: () => Promise<void> }) {
   const doc = useEditor((s) => s.doc);
   const toast = useToast();
   const animated = hasAnimations(doc);
   const [format, setFormat] = useState<ExportFormat>("PNG");
   const [scale, setScale] = useState(1);
+  const [transparent, setTransparent] = useState(false);
   const [pages, setPages] = useState<"current" | "all">("all");
   const [progress, setProgress] = useState<number | null>(null);
+  const [quote, setQuote] = useState<Quote | null>(null);
+  const [short, setShort] = useState<{ need: number; have: number } | null>(null);
+  const charged = mode === "design"; // admins editing a template download for free
 
-  const formats: { id: ExportFormat; label: string; note: string; locked: boolean }[] = [
-    { id: "PNG", label: "PNG", note: "Best quality, sharp text", locked: false },
-    { id: "JPG", label: "JPG", note: "Smaller file, great for WhatsApp", locked: false },
-    { id: "PDF", label: "PDF", note: "Print & multi-page", locked: !plan.pdfExport },
-    { id: "WEBM", label: "Video (WebM)", note: animated ? "Animated video of page 1" : "Add animations first", locked: !plan.videoExport },
+  // ask the server what this download costs (it knows about premium templates and free re-downloads)
+  useEffect(() => {
+    if (!open || !charged) return;
+    let live = true;
+    setQuote(null);
+    api<Quote>("/api/downloads", { method: "POST", json: { designId, format, scale: format === "WEBM" ? 1 : scale, transparent: format === "PNG" && transparent, dryRun: true } })
+      .then((q) => live && setQuote(q))
+      .catch(() => live && setQuote(null));
+    return () => {
+      live = false;
+    };
+  }, [open, charged, designId, format, scale, transparent, progress]);
+  useEffect(() => {
+    if (!open) setShort(null);
+  }, [open]);
+
+  const formats: { id: ExportFormat; label: string; note: string }[] = [
+    { id: "PNG", label: "PNG", note: "Best quality, sharp text" },
+    { id: "JPG", label: "JPG", note: "Smaller file, great for WhatsApp" },
+    { id: "PDF", label: "PDF", note: "Print & multi-page" },
+    { id: "WEBM", label: "Video (WebM)", note: animated ? "Animated video of page 1" : "Add animations first" },
   ];
-  const premiumBlocked = isPremium && !plan.premiumTemplates && mode === "design";
 
   const run = async () => {
+    if (charged && quote && !quote.enough) return setShort({ need: quote.cost, have: quote.wallet.total });
     setProgress(0);
     try {
       await beforeExport();
-      if (mode === "design") await api("/api/downloads", { method: "POST", json: { designId, format, scale } });
-      await exportDesign({ title, format, scale, pages, onProgress: setProgress });
-      toast.success("Download ready");
+      if (charged) await api("/api/downloads", { method: "POST", json: { designId, format, scale: format === "WEBM" ? 1 : scale, transparent: format === "PNG" && transparent } });
+      await exportDesign({ title, format, scale, pages, transparent: format === "PNG" && transparent, onProgress: setProgress });
+      toast.success(charged && quote && quote.cost > 0 ? `Download ready · ${quote.cost} credit${quote.cost === 1 ? "" : "s"} used` : "Download ready");
       onClose();
     } catch (e) {
-      toast.error(e);
+      if (e instanceof ApiError && e.code === "NO_CREDITS") setShort({ need: quote?.cost ?? 1, have: quote?.wallet.total ?? 0 });
+      else toast.error(e);
     } finally {
       setProgress(null);
     }
   };
 
   return (
-    <Modal open={open} onClose={() => progress == null && onClose()} title="Download">
+    <Modal open={open} onClose={() => progress == null && onClose()} title={short ? "Out of credits" : "Download"}>
+      {short ? (
+        <div className="space-y-3">
+          <OutOfCredits need={short.need} have={short.have} />
+          <button type="button" onClick={() => setShort(null)} className="w-full text-center text-sm font-semibold text-muted hover:text-ink">Back to download options</button>
+        </div>
+      ) : (
       <div className="space-y-5">
-        {premiumBlocked && (
-          <div className="flex items-start gap-2 rounded-xl bg-sun/40 p-3 text-sm">
-            <Crown className="mt-0.5 size-4 shrink-0" />
-            <p>This design uses a Premium template. Your {plan.name} plan can edit it, but downloading needs a plan with Premium templates. <Link href="/pricing" className="font-semibold underline">See plans</Link></p>
-          </div>
-        )}
         <div className="grid grid-cols-2 gap-2">
           {formats.map((f) => (
             <button
@@ -361,18 +385,27 @@ function ExportModal({ open, onClose, designId, mode, title, plan, isPremium, be
               onClick={() => setFormat(f.id)}
               className={cn("rounded-2xl p-3 text-left ring-1 transition disabled:opacity-40", format === f.id ? "bg-brand/5 ring-2 ring-brand" : "ring-line hover:ring-ink/30")}
             >
-              <span className="flex items-center gap-1.5 text-sm font-semibold">{f.label}{f.locked && <Crown className="size-3.5 text-amber-500" />}</span>
+              <span className="flex items-center gap-1.5 text-sm font-semibold">{f.label}</span>
               <span className="text-xs text-muted">{f.note}</span>
             </button>
           ))}
         </div>
+        {format === "PNG" && (
+          <label className="flex items-center justify-between gap-3 rounded-2xl p-3 text-sm ring-1 ring-line">
+            <span>
+              <span className="block font-semibold">Transparent background</span>
+              <span className="block text-xs text-muted">Removes the page background, for logos and stickers</span>
+            </span>
+            <input type="checkbox" checked={transparent} onChange={(e) => setTransparent(e.target.checked)} className="size-5 accent-[#7955E9]" />
+          </label>
+        )}
         {format !== "WEBM" && (
           <div>
             <p className="mb-2 text-sm font-medium">Size</p>
             <div className="flex gap-2">
               {[1, 2, 3, 4].map((s) => (
                 <button key={s} type="button" onClick={() => setScale(s)} className={cn("flex-1 rounded-xl py-2 text-sm ring-1", scale === s ? "bg-brand/5 font-semibold ring-2 ring-brand" : "ring-line")}>
-                  {s}×{s > plan.maxExportScale && <Crown className="ml-1 inline size-3 text-amber-500" />}
+                  {s}×{s >= 2 && <span className="ml-1 rounded bg-sun-soft px-1 text-[9px] font-bold text-[#8A5A00]">HD</span>}
                   <span className="block text-[10px] text-muted">{doc.width * s}×{doc.height * s}</span>
                 </button>
               ))}
@@ -388,16 +421,32 @@ function ExportModal({ open, onClose, designId, mode, title, plan, isPremium, be
             ))}
           </div>
         )}
+        {charged && (
+          <div className="flex items-center justify-between gap-3 rounded-2xl bg-paper px-4 py-3 text-sm">
+            {quote ? (
+              <>
+                <span>
+                  <span className="block font-semibold">{quote.free ? "Free re-download" : `${quote.cost} credit${quote.cost === 1 ? "" : "s"}`}</span>
+                  <span className="block text-xs text-muted">{quote.free ? "You downloaded this recently" : quote.label}</span>
+                </span>
+                <CreditPill total={quote.wallet.total} />
+              </>
+            ) : (
+              <span className="text-muted">Checking credits…</span>
+            )}
+          </div>
+        )}
         {progress != null && (
           <div className="h-2 overflow-hidden rounded-full bg-ink/10">
             <div className="h-full bg-brand transition-all" style={{ width: `${Math.round(progress * 100)}%` }} />
           </div>
         )}
-        <Button className="w-full" onClick={run} loading={progress != null} disabled={premiumBlocked}>
-          <Download className="size-4" /> Download {format === "WEBM" ? "video" : format}
+        <Button className="w-full" onClick={run} loading={progress != null} disabled={charged && !quote}>
+          <Download className="size-4" /> {charged && quote && !quote.enough ? "Get more credits" : `Download ${format === "WEBM" ? "video" : format}`}
         </Button>
         {format === "WEBM" && <p className="text-xs text-muted">The video records in real time ({Math.round(docDuration(doc) / 1000)}s). Keep this tab open until it finishes.</p>}
       </div>
+      )}
     </Modal>
   );
 }

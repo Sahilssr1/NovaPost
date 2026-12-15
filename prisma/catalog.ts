@@ -273,21 +273,21 @@ export const PLANS = [
   {
     code: "FREE", name: "Free", tagline: "Everything you need to get started", priceMonthlyPaise: 0, priceYearlyPaise: 0, sortOrder: 0,
     features: ["All free templates", "PNG & JPG downloads", "1 basic brand kit", "One-click business details", "25 saved designs"],
-    limits: { maxDesigns: 25, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 1, pdfExport: false, videoExport: false, aiCreditsMonthly: 5, uploadsMb: 100, teamSeats: 1 },
+    limits: { monthlyCredits: 0, maxDesigns: 25, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 1, pdfExport: false, videoExport: false, aiCreditsMonthly: 5, uploadsMb: 100, teamSeats: 1 },
   },
   {
     code: "STARTER", name: "Starter", tagline: "For shops and solo businesses", priceMonthlyPaise: 19900, priceYearlyPaise: 199900, sortOrder: 1,
     features: ["Everything in Free", "High-resolution 2× exports", "PDF downloads", "Video & reel exports", "200 saved designs", "50 AI credits / month"],
-    limits: { maxDesigns: 200, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 2, pdfExport: true, videoExport: true, aiCreditsMonthly: 50, uploadsMb: 1000, teamSeats: 1 },
+    limits: { monthlyCredits: 100, maxDesigns: 200, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 2, pdfExport: true, videoExport: true, aiCreditsMonthly: 50, uploadsMb: 1000, teamSeats: 1 },
   },
   {
     code: "PRO", name: "Professional", tagline: "For creators and growing brands", priceMonthlyPaise: 49900, priceYearlyPaise: 499900, sortOrder: 2, highlight: true,
     features: ["Everything in Starter", "All premium templates", "5 brand kits", "Print-ready 4× exports", "Unlimited designs", "300 AI credits / month"],
-    limits: { maxDesigns: -1, maxBrandKits: 5, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 300, uploadsMb: 10000, teamSeats: 1 },
+    limits: { monthlyCredits: 300, maxDesigns: -1, maxBrandKits: 5, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 300, uploadsMb: 10000, teamSeats: 1 },
   },
   {
     code: "AGENCY", name: "Agency", tagline: "For agencies managing many brands", priceMonthlyPaise: 149900, priceYearlyPaise: 1499900, sortOrder: 3,
     features: ["Everything in Professional", "25 brand kits for clients", "5 team seats", "1,500 AI credits / month", "Priority support"],
-    limits: { maxDesigns: -1, maxBrandKits: 25, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 1500, uploadsMb: 50000, teamSeats: 5 },
+    limits: { monthlyCredits: 1000, maxDesigns: -1, maxBrandKits: 25, premiumTemplates: true, maxExportScale: 4, pdfExport: true, videoExport: true, aiCreditsMonthly: 1500, uploadsMb: 50000, teamSeats: 5 },
   },
 ];

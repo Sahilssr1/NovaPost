@@ -73,7 +73,8 @@ export async function markPaymentPaid(orderId: string, paymentId: string) {
       await tx.subscription.update({ where: { id: current.id }, data: { currentPeriodEnd: addInterval(current.currentPeriodEnd, payment.interval), interval: payment.interval } });
     } else {
       if (current) await tx.subscription.updateMany({ where: { userId: payment.userId, status: "ACTIVE" }, data: { status: "CANCELLED" } });
-      await tx.subscription.create({ data: { userId: payment.userId, planId: payment.planId, status: "ACTIVE", interval: payment.interval, currentPeriodStart: now, currentPeriodEnd: addInterval(now, payment.interval) } });
+      await tx.subscription.create({ data: { userId: payment.userId, planId: payment.planId, status: "ACTIVE", interval: payment.interval, currentPeriodStart: now, currentPeriodEnd: addInterval(now, payment.interval) } });      // new plan: its monthly credits are given on the next wallet read, not next month
+      await tx.user.update({ where: { id: payment.userId }, data: { planCreditsPeriod: null } });
     }
     await tx.activityLog.create({ data: { userId: payment.userId, action: "payment.paid", entityType: "payment", entityId: payment.id, meta: { amountPaise: payment.amountPaise } } });
     return { alreadyProcessed: false, payment };

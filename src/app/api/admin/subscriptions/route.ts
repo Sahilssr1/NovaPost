@@ -26,6 +26,7 @@ export const POST = handler(async (req: Request) => {
     await prisma.subscription.updateMany({ where: { userId: user.id, status: "ACTIVE" }, data: { status: "CANCELLED" } });
     const now = new Date();
     const sub = await prisma.subscription.create({ data: { userId: user.id, planId: plan.id, status: "ACTIVE", interval: "MONTHLY", currentPeriodStart: now, currentPeriodEnd: new Date(now.getTime() + body.days * 86400000) } });
+    await prisma.user.update({ where: { id: user.id }, data: { planCreditsPeriod: null } }); // plan credits arrive now
     await logActivity(admin.id, "admin.subscription.grant", "subscription", sub.id, { userId: user.id, plan: plan.code, days: body.days });
     return ok({ subscription: sub });
   }

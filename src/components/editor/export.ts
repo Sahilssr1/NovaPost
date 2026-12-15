@@ -6,7 +6,7 @@ import { docDuration, nextFrame, preloadPage } from "./render-utils";
 export type ExportFormat = "PNG" | "JPG" | "PDF" | "WEBM";
 
 /** Renders one page to a data URL at `scale` × the design's pixel size. */
-async function capturePage(index: number, scale: number, mime: "image/png" | "image/jpeg"): Promise<string> {
+async function capturePage(index: number, scale: number, mime: "image/png" | "image/jpeg", transparent = false): Promise<string> {
   const s = useEditor.getState();
   if (s.pageIndex !== index) s.setPage(index);
   await preloadPage(useEditor.getState().doc.pages[index]);
@@ -16,7 +16,14 @@ async function capturePage(index: number, scale: number, mime: "image/png" | "im
   if (!stage) throw new Error("Canvas not ready");
   const { doc, zoom } = useEditor.getState();
   const { x, y } = editorRuntime.origin;
-  return stage.toDataURL({ x, y, width: doc.width * zoom, height: doc.height * zoom, pixelRatio: scale / zoom, mimeType: mime, quality: 0.92 });
+  // transparent PNG: hide the white paper and the page background while capturing
+  const hidden = transparent ? stage.find(".page-bg, .page-paper").filter((n) => n.visible()) : [];
+  hidden.forEach((n) => n.visible(false));
+  try {
+    return stage.toDataURL({ x, y, width: doc.width * zoom, height: doc.height * zoom, pixelRatio: scale / zoom, mimeType: mime, quality: 0.92 });
+  } finally {
+    hidden.forEach((n) => n.visible(true));
+  }
 }
 
 function download(href: string, name: string) {
@@ -30,7 +37,7 @@ function download(href: string, name: string) {
 
 const safeName = (t: string) => t.replace(/[^\p{L}\p{N}\-_ ]+/gu, "").trim().replace(/\s+/g, "-").slice(0, 60) || "design";
 
-export async function exportDesign(opts: { title: string; format: ExportFormat; scale: number; pages: "current" | "all"; onProgress?: (p: number) => void }) {
+export async function exportDesign(opts: { title: string; format: ExportFormat; scale: number; pages: "current" | "all"; transparent?: boolean; onProgress?: (p: number) => void }) {
   const st = useEditor.getState();
   const startPage = st.pageIndex;
   const selected = st.selected;
@@ -57,7 +64,7 @@ export async function exportDesign(opts: { title: string; format: ExportFormat; 
     }
     const mime = opts.format === "PNG" ? "image/png" : "image/jpeg";
     for (let k = 0; k < indices.length; k++) {
-      const url = await capturePage(indices[k], opts.scale, mime);
+      const url = await capturePage(indices[k], opts.scale, mime, opts.format === "PNG" && !!opts.transparent);
       download(url, `${name}${indices.length > 1 ? `-${k + 1}` : ""}.${opts.format === "PNG" ? "png" : "jpg"}`);
       opts.onProgress?.((k + 1) / indices.length);
       if (indices.length > 1) await new Promise((r) => setTimeout(r, 350)); // browsers throttle rapid downloads

@@ -23,6 +23,11 @@ model User {
   status       String    @default("ACTIVE") // ACTIVE | SUSPENDED
   locale       String    @default("en")
   lastLoginAt  DateTime?
+  // Credits: bonus/purchased credits never expire; plan credits reset each month
+  credits            Int     @default(0)
+  planCredits        Int     @default(0)
+  planCreditsPeriod  String? // "YYYY-MM" the plan credits belong to
+  creditsInitialised Boolean @default(false) // welcome bonus given
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
 
@@ -36,6 +41,7 @@ model User {
   payments      Payment[]
   activity      ActivityLog[]
   templates     Template[]     @relation("TemplateAuthor")
+  creditTxns    CreditTxn[]
 }
 
 model UserProfile {
@@ -298,7 +304,25 @@ model Download {
   templateId String?
   format     String // PNG | JPG | PDF | WEBM
   scale      Float    @default(1)
+  transparent Boolean @default(false)
+  credits    Int      @default(0) // credits charged (0 = free re-download)
   createdAt  DateTime @default(now())
+
+  @@index([userId, createdAt])
+}
+
+/// Every credit added or spent, with the balance after it (the wallet history).
+model CreditTxn {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delta       Int // + added, - spent
+  reason      String // SIGNUP_BONUS | DOWNLOAD | ADMIN | RECHARGE | MONTHLY
+  note        String?
+  downloadId  String?
+  balance     Int // total (credits + planCredits) after this entry
+  actorId     String? // admin who made an ADMIN adjustment
+  createdAt   DateTime @default(now())
 
   @@index([userId, createdAt])
 }

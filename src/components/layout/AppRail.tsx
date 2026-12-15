@@ -3,13 +3,13 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Plus, Home, FolderOpen, LayoutTemplate, BadgeCheck, MoreHorizontal, Bell, PartyPopper, Store, Clapperboard, Sparkles, Crown, Upload, Download, Heart,
+  Coins, Plus, Home, FolderOpen, LayoutTemplate, BadgeCheck, MoreHorizontal, Bell, PartyPopper, Store, Clapperboard, Sparkles, Crown, Upload, Download, Heart,
   Settings, Shield, LogOut, Languages, CalendarDays, X,
 } from "lucide-react";
 import { cn } from "@/lib/client";
 import { LogoMark } from "./Logo";
 
-export type RailUser = { name: string; email: string; staff: boolean; plan: string };
+export type RailUser = { name: string; email: string; staff: boolean; plan: string; credits: number };
 export type RailNotice = { id: string; title: string; body: string; href: string; date: string };
 type Labels = Record<"create" | "home" | "projects" | "templates" | "brand" | "more" | "festivals" | "business" | "video" | "ai" | "pricing" | "uploads" | "downloads" | "favorites" | "settings" | "admin" | "logout" | "notifications", string>;
 
@@ -104,6 +104,7 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
             <Tile href="/dashboard/favorites" icon={Heart} label={labels.favorites} tint="bg-pink-100 text-pink-600" />
             <Tile href="/dashboard/uploads" icon={Upload} label={labels.uploads} tint="bg-mint/60 text-emerald-700" />
             <Tile href="/dashboard/downloads" icon={Download} label={labels.downloads} tint="bg-sky-100 text-sky-700" />
+            <Tile href="/dashboard/credits" icon={Coins} label={`${user.credits} credits`} tint="bg-sun-soft text-[#8A5A00]" />
             <Tile href="/pricing" icon={Crown} label={labels.pricing} tint="bg-amber-100 text-amber-700" />
             <Tile href="/dashboard/brand" icon={BadgeCheck} label={labels.brand} tint="bg-indigo-100 text-indigo-700" className="md:hidden" />
           </div>
@@ -145,6 +146,10 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
               <span className="block truncate text-xs text-muted">{user.email}</span>
             </span>
           </div>
+          <Link href="/dashboard/credits" className="mb-1.5 flex items-center justify-between rounded-xl bg-sun-soft px-3 py-2 text-sm text-[#5C3D00]">
+            <span className="flex items-center gap-1.5"><Coins className="size-4" /> <strong className="tabular-nums">{user.credits}</strong> credits</span>
+            <span className="text-xs font-semibold">Recharge</span>
+          </Link>
           <Link href="/dashboard/subscription" className="mb-2 flex items-center justify-between rounded-xl bg-paper px-3 py-2 text-sm">
             <span>Plan: <strong>{user.plan}</strong></span>
             <span className="text-xs font-semibold text-brand">Manage</span>

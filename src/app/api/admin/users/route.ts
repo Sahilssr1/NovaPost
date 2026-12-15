@@ -11,7 +11,7 @@ export const GET = handler(async (req: Request) => {
     prisma.user.count({ where }),
     prisma.user.findMany({
       where, orderBy: { createdAt: "desc" }, skip: (page - 1) * 25, take: 25,
-      select: { id: true, email: true, name: true, role: true, status: true, createdAt: true, lastLoginAt: true, _count: { select: { designs: true, downloads: true } },
+      select: { id: true, email: true, name: true, role: true, status: true, createdAt: true, lastLoginAt: true, credits: true, planCredits: true, creditsInitialised: true, _count: { select: { designs: true, downloads: true } },
         subscriptions: { where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date() } }, select: { id: true, currentPeriodEnd: true, plan: { select: { name: true, code: true } } }, take: 1 } },
     }),
   ]);

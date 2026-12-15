@@ -264,7 +264,7 @@ function StageView({ page, width, height, ox, oy, zoom, docW, docH }: { page: De
     <>
       <Stage ref={stageRef} width={width} height={height} onMouseDown={onStageDown} onTouchStart={onStageDown} onMouseMove={onStageMove} onMouseUp={onStageUp} onTouchEnd={onStageUp}>
         <Layer ref={contentRef}>
-          <Rect x={ox} y={oy} width={docW * zoom} height={docH * zoom} fill="#fff" shadowColor="rgba(20,16,60,0.18)" shadowBlur={24} shadowOffsetY={6} listening={false} />
+          <Rect name="page-paper" x={ox} y={oy} width={docW * zoom} height={docH * zoom} fill="#fff" shadowColor="rgba(20,16,60,0.18)" shadowBlur={24} shadowOffsetY={6} listening={false} />
           <Group ref={pageGroupRef} x={ox} y={oy} scaleX={zoom} scaleY={zoom} clipX={0} clipY={0} clipWidth={docW} clipHeight={docH}>
             {bg.type === "image" ? (
               <>

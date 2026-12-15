@@ -127,6 +127,7 @@ export const ENTITY_UI: Record<string, EntityUi> = {
       { key: "priceMonthlyPaise", label: "Monthly price (₹)", type: "rupees", required: true, half: true },
       { key: "priceYearlyPaise", label: "Yearly price (₹)", type: "rupees", required: true, half: true },
       { key: "features", label: "Features shown on the Pricing page", type: "list", hint: "One per line" },
+      { key: "limits.monthlyCredits", label: "Download credits per month", type: "number", hint: "Reset every month, used before the user's own credits", half: true },
       { key: "limits.maxDesigns", label: "Max designs", type: "number", hint: "-1 = unlimited", half: true },
       { key: "limits.maxBrandKits", label: "Brand kits", type: "number", half: true },
       { key: "limits.aiCreditsMonthly", label: "AI credits per month", type: "number", half: true },
@@ -142,7 +143,7 @@ export const ENTITY_UI: Record<string, EntityUi> = {
     ],
     defaults: {
       code: "", name: "", tagline: "", priceMonthlyPaise: 0, priceYearlyPaise: 0, currency: "INR", features: [],
-      limits: { maxDesigns: 25, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 1, pdfExport: false, videoExport: false, aiCreditsMonthly: 0, uploadsMb: 100, teamSeats: 1 },
+      limits: { monthlyCredits: 0, maxDesigns: 25, maxBrandKits: 1, premiumTemplates: false, maxExportScale: 1, pdfExport: false, videoExport: false, aiCreditsMonthly: 0, uploadsMb: 100, teamSeats: 1 },
       highlight: false, active: true, sortOrder: 0,
     },
   },

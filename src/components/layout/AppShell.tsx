@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import { isStaff, type CurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/locale";
 import { getEntitlements } from "@/lib/plans";
+import { getWallet } from "@/lib/credits";
 import { AppRail, type RailNotice } from "./AppRail";
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -11,8 +12,9 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
   const { locale, t } = await getT();
   const today = new Date();
   today.setHours(0, 0, 0, 0);
-  const [ent, festivals] = await Promise.all([
+  const [ent, wallet, festivals] = await Promise.all([
     getEntitlements(user.id),
+    getWallet(user.id),
     prisma.festival.findMany({ where: { active: true, date: { gte: today, lte: new Date(today.getTime() + 21 * DAY) } }, orderBy: { date: "asc" }, take: 5 }),
   ]);
   const notices: RailNotice[] = festivals.map((f) => {
@@ -34,7 +36,7 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
   };
   return (
     <>
-      <AppRail user={{ name: user.name, email: user.email, staff: isStaff(user), plan: ent.planName }} labels={labels} notices={notices} locale={locale} />
+      <AppRail user={{ name: user.name, email: user.email, staff: isStaff(user), plan: ent.planName, credits: wallet.total }} labels={labels} notices={notices} locale={locale} />
       <main id="main" className="min-h-dvh overflow-x-clip pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-0 md:pl-[76px]">{children}</main>
     </>
   );

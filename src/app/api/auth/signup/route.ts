@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { getWallet } from "@/lib/credits";
 import { hashPassword, startSession } from "@/lib/auth";
 import { HttpError, handler, ok, parseBody } from "@/lib/http";
 import { signupSchema } from "@/lib/validation";
@@ -22,6 +23,7 @@ export const POST = handler(async (req: Request) => {
       brandKits: { create: { name: "My Brand", isDefault: true, colors: ["#7955E9", "#FF6B4A", "#FFD447"], fonts: { heading: "Bricolage Grotesque", body: "Poppins" }, socials: {} } },
     },
   });
+  await getWallet(user.id).catch(() => null); // welcome credits right away
   await startSession(user);
   await logActivity(user.id, "user.signup", "user", user.id);
   return ok({ user: { id: user.id, name: user.name, email: user.email } }, { status: 201 });

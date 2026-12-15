@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "./db";
 
 export type PlanLimits = {
+  monthlyCredits?: number; // download credits each month
   maxDesigns: number; // -1 = unlimited
   maxBrandKits: number;
   premiumTemplates: boolean;

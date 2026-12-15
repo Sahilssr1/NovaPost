@@ -1,0 +1,130 @@
+import "server-only";
+import { Prisma } from "@prisma/client";
+import { prisma } from "./db";
+import { getEntitlements } from "./plans";
+import { HttpError } from "./http";
+
+/**
+ * Credits wallet.
+ *
+ * Two balances per user:
+ *  - `credits`      bonus / purchased / admin-given. Never expire.
+ *  - `planCredits`  the paid plan's monthly allowance for `planCreditsPeriod` ("YYYY-MM").
+ *                   Reset to the plan's `monthlyCredits` when a new month starts; spent first.
+ *
+ * Every change writes a CreditTxn row (the history users and admins see).
+ */
+
+export type CreditConfig = {
+  signupBonus: number;
+  standard: number; // normal PNG / JPG / PDF
+  hd: number; // 2x size or larger
+  premium: number; // design made from a Premium template
+  transparent: number; // PNG with transparent background
+  video: number;
+  freeRedownloadHours: number; // same design + format + size again within this window is free
+};
+
+export const DEFAULT_CREDIT_CONFIG: CreditConfig = { signupBonus: 20, standard: 1, hd: 2, premium: 3, transparent: 3, video: 5, freeRedownloadHours: 24 };
+
+export async function getCreditConfig(): Promise<CreditConfig> {
+  const row = await prisma.setting.findUnique({ where: { key: "credits" } });
+  return { ...DEFAULT_CREDIT_CONFIG, ...((row?.value as Partial<CreditConfig>) ?? {}) };
+}
+
+export async function setCreditConfig(patch: Partial<CreditConfig>) {
+  const next = { ...(await getCreditConfig()), ...patch };
+  await prisma.setting.upsert({ where: { key: "credits" }, update: { value: next as Prisma.InputJsonValue }, create: { key: "credits", value: next as Prisma.InputJsonValue } });
+  return next;
+}
+
+export type DownloadKind = { format: "PNG" | "JPG" | "PDF" | "WEBM"; scale: number; premium: boolean; transparent: boolean };
+
+/** What one download costs, with the reason. When several apply, the highest single cost counts. */
+export function downloadCost(cfg: CreditConfig, k: DownloadKind): { cost: number; label: string } {
+  const options: { cost: number; label: string }[] = [{ cost: cfg.standard, label: "Standard download" }];
+  if (k.format === "WEBM") options.push({ cost: cfg.video, label: "Video download" });
+  if (k.premium) options.push({ cost: cfg.premium, label: "Premium template" });
+  if (k.transparent && k.format === "PNG") options.push({ cost: cfg.transparent, label: "Transparent PNG" });
+  if (k.scale >= 2 && k.format !== "WEBM") options.push({ cost: cfg.hd, label: "HD download" });
+  return options.reduce((a, b) => (b.cost > a.cost ? b : a));
+}
+
+/** Used until an admin sets "Download credits per month" on the plan. */
+const DEFAULT_MONTHLY: Record<string, number> = { FREE: 0, STARTER: 100, PRO: 300, AGENCY: 1000 };
+
+const period = (d = new Date()) => d.toISOString().slice(0, 7);
+
+export type Wallet = { credits: number; planCredits: number; total: number; monthlyCredits: number; planName: string; period: string };
+
+/**
+ * Brings the wallet up to date (welcome bonus, monthly plan allowance) and returns it.
+ * Safe to call on every request; it only writes when something changes.
+ */
+export async function getWallet(userId: string): Promise<Wallet> {
+  const [cfg, ent] = await Promise.all([getCreditConfig(), getEntitlements(userId)]);
+  const set = (ent.limits as { monthlyCredits?: number }).monthlyCredits;
+  const monthly = Math.max(0, Number(set ?? DEFAULT_MONTHLY[ent.planCode] ?? 0));
+  const now = period();
+  return prisma.$transaction(async (tx) => {
+    let u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { credits: true, planCredits: true, planCreditsPeriod: true, creditsInitialised: true } });
+    if (!u.creditsInitialised) {
+      // updateMany with the flag in the filter makes the bonus one-time even under concurrent requests
+      const r = await tx.user.updateMany({ where: { id: userId, creditsInitialised: false }, data: { creditsInitialised: true, credits: { increment: cfg.signupBonus } } });
+      if (r.count && cfg.signupBonus > 0) {
+        u = { ...u, credits: u.credits + cfg.signupBonus, creditsInitialised: true };
+        await tx.creditTxn.create({ data: { userId, delta: cfg.signupBonus, reason: "SIGNUP_BONUS", note: "Welcome bonus", balance: u.credits + u.planCredits } });
+      }
+    }
+    if (u.planCreditsPeriod !== now || (monthly === 0 && u.planCredits !== 0)) {
+      // new month (or plan ended): plan credits reset to this month's allowance, unused ones lapse
+      const r = await tx.user.updateMany({ where: { id: userId, planCreditsPeriod: u.planCreditsPeriod }, data: { planCredits: monthly, planCreditsPeriod: now } });
+      if (r.count) {
+        const lapsed = u.planCredits;
+        u = { ...u, planCredits: monthly, planCreditsPeriod: now };
+        if (monthly > 0 || lapsed > 0) {
+          await tx.creditTxn.create({ data: { userId, delta: monthly - lapsed, reason: "MONTHLY", note: monthly > 0 ? `${ent.planName} plan: ${monthly} credits for ${now}` : "Plan credits ended", balance: u.credits + u.planCredits } });
+        }
+      }
+    }
+    return { credits: u.credits, planCredits: u.planCredits, total: u.credits + u.planCredits, monthlyCredits: monthly, planName: ent.planName, period: now };
+  });
+}
+
+/**
+ * Charges `cost` credits for a download (plan credits first) and records it.
+ * Throws 402 NO_CREDITS when the balance is too low; nothing is charged then.
+ */
+export async function chargeDownload(userId: string, cost: number, label: string, record: (tx: Prisma.TransactionClient) => Promise<{ id: string }>) {
+  await getWallet(userId);
+  return prisma.$transaction(async (tx) => {
+    const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { credits: true, planCredits: true } });
+    if (u.credits + u.planCredits < cost) {
+      throw new HttpError(402, `This download needs ${cost} credit${cost === 1 ? "" : "s"} and you have ${u.credits + u.planCredits}.`, "NO_CREDITS");
+    }
+    const fromPlan = Math.min(u.planCredits, cost);
+    const fromWallet = cost - fromPlan;
+    // the balance conditions guard against two downloads spending the same credits
+    const r = await tx.user.updateMany({
+      where: { id: userId, planCredits: { gte: fromPlan }, credits: { gte: fromWallet } },
+      data: { planCredits: { decrement: fromPlan }, credits: { decrement: fromWallet } },
+    });
+    if (!r.count) throw new HttpError(409, "Your balance just changed. Please try again.", "CREDITS_CHANGED");
+    const d = await record(tx);
+    if (cost > 0) await tx.creditTxn.create({ data: { userId, delta: -cost, reason: "DOWNLOAD", note: label, downloadId: d.id, balance: u.credits + u.planCredits - cost } });
+    return { downloadId: d.id, balance: u.credits + u.planCredits - cost };
+  });
+}
+
+/** Admin adjustment (+ or -). Removing never takes the bonus/purchased balance below zero. */
+export async function adjustCredits(userId: string, delta: number, note: string, actorId: string) {
+  await getWallet(userId);
+  return prisma.$transaction(async (tx) => {
+    const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { credits: true, planCredits: true } });
+    const next = Math.max(0, u.credits + delta);
+    const applied = next - u.credits;
+    await tx.user.update({ where: { id: userId }, data: { credits: next } });
+    if (applied !== 0) await tx.creditTxn.create({ data: { userId, delta: applied, reason: "ADMIN", note, actorId, balance: next + u.planCredits } });
+    return { credits: next, planCredits: u.planCredits, total: next + u.planCredits, applied };
+  });
+}

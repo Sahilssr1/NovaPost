@@ -7,6 +7,8 @@ import { razorpayConfigured } from "@/lib/razorpay";
 import { providerStatus } from "@/lib/assets/providers";
 import { PageHead, Panel } from "@/components/admin/ui";
 import { FlagsForm } from "@/components/admin/FlagsForm";
+import { CreditsForm } from "@/components/admin/CreditsForm";
+import { getCreditConfig } from "@/lib/credits";
 
 export const metadata = { title: "Settings" };
 const KEY_NAMES: Record<string, string> = { pixabay: "PIXABAY_API_KEY", unsplash: "UNSPLASH_ACCESS_KEY", pexels: "PEXELS_API_KEY" };
@@ -27,16 +29,21 @@ function Row({ name, ok, okText = "Connected", offText, where }: { name: string;
 
 export default async function AdminSettingsPage() {
   await requireFullAdmin();
-  const [flags, uploads, assets] = await Promise.all([getFlags(), prisma.upload.aggregate({ _sum: { size: true }, _count: true }), prisma.asset.count()]);
+  const [flags, creditCfg, uploads, assets] = await Promise.all([getFlags(), getCreditConfig(), prisma.upload.aggregate({ _sum: { size: true }, _count: true }), prisma.asset.count()]);
   const providers = providerStatus();
   const mb = ((uploads._sum.size ?? 0) / 1024 / 1024).toFixed(1);
   return (
     <>
       <PageHead title="Settings" sub="Switch features on or off for everyone, and see which services are connected." />
       <div className="grid gap-4 lg:grid-cols-2">
-        <Panel title="Features">
-          <FlagsForm initial={flags} aiReady={aiConfigured().text} />
-        </Panel>
+        <div className="space-y-4">
+          <Panel title="Features">
+            <FlagsForm initial={flags} aiReady={aiConfigured().text} />
+          </Panel>
+          <Panel title="Download credits">
+            <CreditsForm initial={creditCfg} />
+          </Panel>
+        </div>
         <div className="space-y-4">
           <Panel title="Connected services">
             <ul className="divide-y divide-line text-sm">
