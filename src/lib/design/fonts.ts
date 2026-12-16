@@ -1,8 +1,8 @@
 /**
  * Curated Google Fonts (all SIL Open Font License — free for commercial use).
- * "devanagari" fonts render Hindi/Marathi text correctly.
+ * "devanagari" fonts render Hindi/Marathi text; "gujarati", "tamil" and "bengali" fonts render those scripts.
  */
-export type FontDef = { family: string; weights: number[]; category: "sans" | "serif" | "display" | "script" | "devanagari" };
+export type FontDef = { family: string; weights: number[]; category: "sans" | "serif" | "display" | "script" | "devanagari" | "gujarati" | "tamil" | "bengali" };
 
 export const FONTS: FontDef[] = [
   { family: "Poppins", weights: [400, 500, 600, 700, 800], category: "sans" },
@@ -29,6 +29,12 @@ export const FONTS: FontDef[] = [
   { family: "Yatra One", weights: [400], category: "devanagari" },
   { family: "Rozha One", weights: [400], category: "devanagari" },
   { family: "Khand", weights: [400, 600, 700], category: "devanagari" },
+  { family: "Noto Sans Gujarati", weights: [400, 600, 700, 800], category: "gujarati" },
+  { family: "Baloo Bhai 2", weights: [400, 600, 700, 800], category: "gujarati" },
+  { family: "Noto Sans Tamil", weights: [400, 600, 700, 800], category: "tamil" },
+  { family: "Baloo Thambi 2", weights: [400, 600, 700, 800], category: "tamil" },
+  { family: "Noto Sans Bengali", weights: [400, 600, 700, 800], category: "bengali" },
+  { family: "Baloo Da 2", weights: [400, 600, 700, 800], category: "bengali" },
 ];
 
 export const FONT_FAMILIES = FONTS.map((f) => f.family);

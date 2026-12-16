@@ -9,6 +9,8 @@ import { Field, Input, Select, Textarea } from "@/components/ui/Field";
 import { Modal } from "@/components/ui/Modal";
 import { FONTS } from "@/lib/design/fonts";
 
+const SCRIPT_LABEL: Record<string, string> = { devanagari: " (हिन्दी)", gujarati: " (ગુજરાતી)", tamil: " (தமிழ்)", bengali: " (বাংলা)" };
+
 export type Kit = {
   id: string; name: string; businessName: string; tagline: string; logoUrl: string; phone: string; whatsapp: string; website: string; email: string; address: string;
   colors: string[]; fonts: { heading?: string; body?: string }; socials: { instagram?: string; facebook?: string; youtube?: string; x?: string; linkedin?: string }; isDefault: boolean;
@@ -186,7 +188,7 @@ export function BrandKitEditor({ initial, maxKits, planName, defaultName }: { in
                 <Field key={k} label={k === "heading" ? "Heading font" : "Body font"}>
                   <Select value={draft.fonts[k] ?? ""} onChange={(e) => set("fonts", { ...draft.fonts, [k]: e.target.value || undefined })}>
                     <option value="">Keep template font</option>
-                    {FONTS.map((f) => <option key={f.family} value={f.family}>{f.family}{f.category === "devanagari" ? " (हिन्दी)" : ""}</option>)}
+                    {FONTS.map((f) => <option key={f.family} value={f.family}>{f.family}{SCRIPT_LABEL[f.category] ?? ""}</option>)}
                   </Select>
                 </Field>
               ))}

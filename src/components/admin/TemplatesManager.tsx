@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Check, Copy, Eye, EyeOff, Layers3, MoreVertical, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
+import { Blend, Check, Copy, Eye, EyeOff, Layers3, MoreVertical, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { thumbSrc } from "@/lib/thumbs";
 import { useToast } from "@/components/ui/Toast";
@@ -25,7 +25,7 @@ export type TemplateOptions = {
 };
 type Item = {
   id: string; slug: string; title: string; format: string; kind: string; status: string; isPremium: boolean; tier: string; isFeatured: boolean; isTrending: boolean;
-  useCount: number; thumbnailUrl: string | null; updatedAt: string; width: number; height: number; languageCode: string;
+  useCount: number; thumbnailUrl: string | null; updatedAt: string; width: number; height: number; languageCode: string; variantOfId?: string | null;
   category: { name: string } | null; festival: { name: string } | null; industry: { name: string } | null;
 };
 type Resp = { total: number; page: number; pages: number; items: Item[] };
@@ -247,6 +247,7 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
                         <MenuBtn icon={Eye} label="Publish" onClick={() => (setLive(t, true), setMenu(null))} />
                       )}
                       <MenuBtn icon={Copy} label="Duplicate" onClick={() => (duplicate(t), setMenu(null))} />
+                      {!t.variantOfId && <MenuBtn icon={Blend} label="Make variants" href={ah(`/admin/templates/${t.id}/variants`)} />}
                       {canDelete && <MenuBtn icon={Trash2} label="Delete" danger onClick={() => (setDeleting(t), setMenu(null))} />}
                     </div>
                   )}
@@ -257,7 +258,7 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
                 {t.festival ? ` · ${t.festival.name}` : t.category ? ` · ${t.category.name}` : ""}
               </p>
               <p className="mt-auto pt-1 text-[11px] text-muted">
-                {t.useCount} uses · {dateIN(t.updatedAt)}
+                {t.variantOfId ? "Variant · " : ""}{t.useCount} uses · {dateIN(t.updatedAt)}
               </p>
             </div>
           </li>

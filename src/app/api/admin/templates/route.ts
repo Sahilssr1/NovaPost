@@ -21,7 +21,7 @@ export const GET = handler(async (req: Request) => {
     prisma.template.count({ where }),
     prisma.template.findMany({
       where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * 30, take: 30,
-      select: { id: true, slug: true, title: true, format: true, kind: true, status: true, isPremium: true, tier: true, isFeatured: true, isTrending: true, useCount: true, thumbnailUrl: true, updatedAt: true, width: true, height: true,
+      select: { id: true, slug: true, title: true, format: true, kind: true, status: true, isPremium: true, tier: true, isFeatured: true, isTrending: true, useCount: true, thumbnailUrl: true, updatedAt: true, width: true, height: true, variantOfId: true,
         category: { select: { name: true } }, festival: { select: { name: true } }, industry: { select: { name: true } }, languageCode: true },
     }),
   ]);

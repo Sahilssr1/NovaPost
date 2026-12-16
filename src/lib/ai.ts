@@ -128,6 +128,37 @@ export async function suggestText(input: { text: string; goal: "shorter" | "punc
   return out.suggestions;
 }
 
+// ── Template translation (variant engine) ──────────────────────────────────
+const LANG_NAMES: Record<string, string> = {
+  en: "Indian English",
+  hi: "Hindi (Devanagari script)",
+  mr: "Marathi (Devanagari script)",
+  gu: "Gujarati (Gujarati script)",
+  ta: "Tamil (Tamil script)",
+  bn: "Bengali (Bengali script)",
+};
+
+/** Translates a design's texts for a language variant. Returns { original: translated }. */
+export async function translatePosterTexts(texts: string[], lang: string): Promise<Record<string, string>> {
+  if (!texts.length) return {};
+  const target = LANG_NAMES[lang];
+  if (!target) throw new HttpError(400, "Unsupported language");
+  const schema = z.object({ translations: z.array(z.string()).describe("One translation per input line, same order and count") });
+  const out = await structured(
+    schema,
+    `Translate these poster/template texts into ${target}. They are short lines on a design template (headlines, dates, offers, placeholders).
+Rules: write natural, idiomatic ${target} as an Indian designer would (not word-for-word), in that script (no transliteration); keep each line about as short as the original;
+keep numbers, ₹ amounts, %, dates' digits and emoji; keep brand names; placeholders like "Your Business Name" become the natural equivalent placeholder.
+Return exactly ${texts.length} translations in the same order.
+
+${texts.map((t, i) => `${i + 1}. ${JSON.stringify(t)}`).join("\n")}`,
+    "low",
+    4000,
+  );
+  if (out.translations.length !== texts.length) throw new HttpError(502, "The AI returned a different number of lines. Please try again.");
+  return Object.fromEntries(texts.map((t, i) => [t, out.translations[i].trim() || t]));
+}
+
 // ── Background removal (remove.bg) ─────────────────────────────────────────
 export async function removeBackground(image: Buffer): Promise<Buffer> {
   if (!aiConfigured().backgroundRemoval) throw new HttpError(503, "Background removal isn't configured. Add REMOVE_BG_API_KEY to .env to enable it.", "AI_DISABLED");

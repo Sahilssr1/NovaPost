@@ -170,6 +170,11 @@ model Template {
   license      License?  @relation(fields: [licenseId], references: [id], onDelete: SetNull)
   createdById  String?
   createdBy    User?     @relation("TemplateAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  /// set on templates made by the variant engine: the master they came from + "colour|format|language"
+  variantOfId  String?
+  variantOf    Template? @relation("TemplateVariants", fields: [variantOfId], references: [id], onDelete: SetNull)
+  variants     Template[] @relation("TemplateVariants")
+  variantKey   String?
 
   tags      TemplateTag[]
   assets    TemplateAsset[]
@@ -182,6 +187,7 @@ model Template {
   @@index([industryId])
   @@index([festivalId])
   @@index([tier, status])
+  @@unique([variantOfId, variantKey])
 }
 
 model TemplateTag {

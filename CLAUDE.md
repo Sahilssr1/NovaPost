@@ -47,6 +47,11 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   review). Each charged download by a user with ≥1 PAID payment (never the creator) earns a fixed amount per tier
   (`CreatorEarning`, one per download), held `holdDays` (30), paid monthly by UPI once ≥ ₹500 (Admin → Creator
   payouts, records the UTR). Rates live in the Setting `creators` (`src/lib/creator-rules.ts`, `src/lib/creators.ts`).
+- **Variant engine** (`src/lib/design/variants.ts`, Admin → Templates → ⋮ → Make variants): one master → colourways
+  (OKLCH hue turn of the main colour family; accents like gold, neutrals and photos stay) × sizes (composition scaled +
+  centred, backgrounds/frames stretch, edge strips pinned) × languages (AI translation via `translatePosterTexts`, script
+  fonts, fit text). Variants link to the master (`variantOfId` + unique `variantKey`), so re-runs skip existing ones.
+  Bump `VARIANT_ENGINE_VERSION` when the rules change (cached previews). Language variants need `ANTHROPIC_API_KEY`.
 - **QR codes** are image elements with an SVG `src` plus a `qr` field (kind, fields, colours).
 
 ## Local development
@@ -87,7 +92,7 @@ Env-only change: just `docker compose up -d app`.
 
 ## Roadmap (agreed next steps)
 Done recently: credit packs + memberships, refund/contact pages, credits redesign, template tiers, dark mode,
-settings redesign, forgot password + SMTP, MP4 export, QR codes, speed pass, creator marketplace.
+settings redesign, forgot password + SMTP, MP4 export, QR codes, speed pass, creator marketplace, template variant engine.
 Next: emails for receipts and plan-ending reminders · invoice/GST PDF · renewal reminders + renew button ·
 delete-my-account (DPDP) · WhatsApp share · template/festival landing pages (SEO) · onboarding ·
-dark-mode pass on editor + admin · template variant engine (masters × colours × sizes × languages).
+dark-mode pass on editor + admin · SVG/PSD template importer.
