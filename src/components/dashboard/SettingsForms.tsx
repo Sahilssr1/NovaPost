@@ -166,10 +166,10 @@ export function SettingsForms({ user, meta }: { user: U; meta: Meta }) {
         </div>
       </section>
 
-      <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr]">
+      <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-stretch">
         {/* Profile details */}
         <form id="profile" onSubmit={saveProfile} className="contents">
-          <Card icon={User} title="Profile details" sub="Shown on your account and invoices.">
+          <Card icon={User} title="Profile details" sub="Shown on your account and invoices." className="flex flex-col">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Row label="Full name" icon={User}>
@@ -211,6 +211,13 @@ export function SettingsForms({ user, meta }: { user: U; meta: Meta }) {
                   ))}
                 </div>
               </div>
+            </div>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-paper p-3.5 pl-4 lg:mt-auto">
+              <div className="min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wider text-muted">Signed in as</p>
+                <p className="truncate font-semibold">{user.email}</p>
+              </div>
+              <Button type="button" variant="outline" onClick={logout} className="!text-coral"><LogOut className="size-4" /> Log out</Button>
             </div>
           </Card>
         </form>
@@ -274,17 +281,6 @@ export function SettingsForms({ user, meta }: { user: U; meta: Meta }) {
       </div>
 
       <ThemePicker />
-
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-line bg-white p-5 sm:p-6">
-        <div className="flex items-center gap-3">
-          <span className="grid size-10 place-items-center rounded-2xl bg-coral-soft text-coral"><LogOut className="size-5" /></span>
-          <div>
-            <h2 className="font-display text-lg font-bold leading-tight">Log out</h2>
-            <p className="text-sm text-muted">Sign out of Kalavix on this device.</p>
-          </div>
-        </div>
-        <Button type="button" variant="outline" onClick={logout} className="!text-coral"><LogOut className="size-4" /> Log out</Button>
-      </section>
 
       {/* Save bar: appears when profile or language changed */}
       <div className={cn("fixed inset-x-0 bottom-20 z-40 flex justify-center px-4 transition duration-300 lg:bottom-6", dirty ? "translate-y-0 opacity-100" : "pointer-events-none translate-y-6 opacity-0")} aria-hidden={!dirty}>

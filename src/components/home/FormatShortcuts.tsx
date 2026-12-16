@@ -90,19 +90,19 @@ export function FormatShortcuts({ locale, createLabel }: { locale: "en" | "hi"; 
         </Link>
       </div>
 
-      {/* scroll arrows (pointer devices) with fading edges */}
+      {/* scroll arrows with fading edges (phones too: a cut-off item alone doesn't say "there's more") */}
       {!edge.start && (
         <>
-          <span className="pointer-events-none absolute inset-y-0 left-0 hidden w-16 bg-gradient-to-r from-paper to-transparent sm:block" />
-          <button type="button" onClick={() => go(-1)} aria-label="Scroll left" className="absolute left-0 top-[34px] hidden size-9 -translate-x-1/2 place-items-center rounded-full bg-white text-ink shadow-card ring-1 ring-line transition hover:scale-105 sm:grid">
+          <span className="pointer-events-none absolute inset-y-0 -left-4 w-20 bg-gradient-to-r from-paper via-paper/80 to-transparent sm:left-0" />
+          <button type="button" onClick={() => go(-1)} aria-label="Scroll left" className="absolute left-0 top-[30px] grid size-10 place-items-center rounded-full bg-white text-ink shadow-lift ring-1 ring-line transition hover:scale-105 active:scale-95">
             <ChevronLeft className="size-5" />
           </button>
         </>
       )}
       {!edge.end && (
         <>
-          <span className="pointer-events-none absolute inset-y-0 right-0 hidden w-16 bg-gradient-to-l from-paper to-transparent sm:block" />
-          <button type="button" onClick={() => go(1)} aria-label="Scroll right" className="absolute right-0 top-[34px] hidden size-9 translate-x-1/2 place-items-center rounded-full bg-white text-ink shadow-card ring-1 ring-line transition hover:scale-105 sm:grid">
+          <span className="pointer-events-none absolute inset-y-0 -right-4 w-20 bg-gradient-to-l from-paper via-paper/80 to-transparent sm:right-0" />
+          <button type="button" onClick={() => go(1)} aria-label="Scroll right" className="absolute right-0 top-[30px] grid size-10 place-items-center rounded-full bg-white text-ink shadow-lift ring-1 ring-line transition hover:scale-105 active:scale-95">
             <ChevronRight className="size-5" />
           </button>
         </>

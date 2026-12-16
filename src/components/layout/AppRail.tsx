@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
   Coins, Plus, Home, FolderOpen, LayoutTemplate, BadgeCheck, MoreHorizontal, Bell, PartyPopper, Store, Clapperboard, Sparkles, Crown, Upload, Download, Heart,
-  Settings, Shield, LogOut, Languages, CalendarDays, X,
+  Settings, Shield, LogOut, Languages, CalendarDays, X, ChevronRight, UserRound, Contrast, LifeBuoy, Receipt, Palette,
 } from "lucide-react";
 import { cn } from "@/lib/client";
 import { LogoMark } from "./Logo";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 export type RailUser = { name: string; email: string; staff: boolean; plan: string; credits: number };
 export type RailNotice = { id: string; title: string; body: string; href: string; date: string };
@@ -96,6 +97,14 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
       {/* ---------- popovers ---------- */}
       {menu === "more" && (
         <Popover onClose={() => setMenu(null)} title={labels.more}>
+          <Link href="/dashboard/settings" className="mb-2 flex items-center gap-3 rounded-2xl bg-paper p-2.5 md:hidden">
+            <Avatar initial={initial} className="size-10 text-base" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-semibold">{user.name}</span>
+              <span className="block truncate text-xs text-muted">{user.email}</span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted" />
+          </Link>
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-2">
             <Tile href="/festivals" icon={PartyPopper} label={labels.festivals} tint="bg-coral/10 text-coral" />
             <Tile href="/business" icon={Store} label={labels.business} tint="bg-brand/10 text-brand" />
@@ -109,6 +118,10 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
             <Tile href="/dashboard/brand" icon={BadgeCheck} label={labels.brand} tint="bg-indigo-100 text-indigo-700" className="md:hidden" />
           </div>
           <div className="mt-3 grid gap-0.5 border-t border-line pt-2 md:hidden">
+            <div className="flex items-center gap-2.5 px-2.5 py-1.5 text-sm font-medium">
+              <Contrast className="size-4 text-muted" /> Theme
+              <ThemeSwitch className="ml-auto" />
+            </div>
             <MenuLink href="/dashboard/settings" icon={Settings} label={labels.settings} />
             {user.staff && <MenuLink href="/admin" icon={Shield} label={labels.admin} />}
             <LocaleSwitch locale={locale} />
@@ -138,32 +151,72 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
         </Popover>
       )}
       {menu === "me" && (
-        <Popover onClose={() => setMenu(null)} title="" anchor="bottom">
-          <div className="flex items-center gap-3 px-1 pb-3">
-            <span className="grid size-11 place-items-center rounded-full bg-gradient-to-br from-coral to-[#FF9F43] font-bold text-white">{initial}</span>
-            <span className="min-w-0">
-              <span className="block truncate font-semibold">{user.name}</span>
-              <span className="block truncate text-xs text-muted">{user.email}</span>
-            </span>
-          </div>
-          <Link href="/dashboard/credits" className="mb-1.5 flex items-center justify-between rounded-xl bg-sun-soft px-3 py-2 text-sm text-[#5C3D00]">
-            <span className="flex items-center gap-1.5"><Coins className="size-4" /> <strong className="tabular-nums">{user.credits}</strong> credits</span>
-            <span className="text-xs font-semibold">Recharge</span>
-          </Link>
-          <Link href="/dashboard/subscription" className="mb-2 flex items-center justify-between rounded-xl bg-paper px-3 py-2 text-sm">
-            <span>Plan: <strong>{user.plan}</strong></span>
-            <span className="text-xs font-semibold text-brand">Manage</span>
-          </Link>
-          <div className="grid gap-0.5 border-t border-line pt-2">
-            <MenuLink href="/dashboard/settings" icon={Settings} label={labels.settings} />
-            {user.staff && <MenuLink href="/admin" icon={Shield} label={labels.admin} />}
-            <LocaleSwitch locale={locale} />
-            <LogoutButton label={labels.logout} />
-          </div>
+        <Popover onClose={() => setMenu(null)} title="" anchor="bottom" wide>
+          <AccountMenu user={user} initial={initial} labels={labels} locale={locale} />
         </Popover>
       )}
     </>
   );
+}
+
+/** Account menu on the avatar: who you are, where things live, theme, log out. */
+function AccountMenu({ user, initial, labels, locale }: { user: RailUser; initial: string; labels: Labels; locale: "en" | "hi" }) {
+  const row = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition hover:bg-paper";
+  const Item = ({ href, icon: Icon, children }: { href: string; icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) => (
+    <Link href={href} className={row}>
+      <Icon className="size-[18px] shrink-0 text-ink/70" />
+      <span className="min-w-0 flex-1 truncate">{children}</span>
+    </Link>
+  );
+  return (
+    <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
+      <div className="px-4 pb-3 pt-4">
+        <p className="text-xs font-semibold uppercase tracking-wider text-muted">Account</p>
+        <Link href="/dashboard/settings" className="-mx-2 mt-2 flex items-center gap-3 rounded-2xl p-2 transition hover:bg-paper">
+          <Avatar initial={initial} className="size-12 text-lg" />
+          <span className="min-w-0 flex-1">
+            <span className="block truncate font-display text-base font-bold">{user.name}</span>
+            <span className="block truncate text-xs text-muted">{user.email}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-muted" />
+        </Link>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Link href="/dashboard/credits" className="rounded-xl bg-sun-soft px-3 py-2 text-[#5C3D00] transition hover:brightness-[0.97]">
+            <span className="flex items-center gap-1.5 text-xs font-semibold"><Coins className="size-3.5" /> Credits</span>
+            <strong className="text-lg tabular-nums">{user.credits}</strong>
+          </Link>
+          <Link href="/dashboard/subscription" className="rounded-xl bg-brand/10 px-3 py-2 text-brand transition hover:bg-brand/15">
+            <span className="flex items-center gap-1.5 text-xs font-semibold"><Crown className="size-3.5" /> Plan</span>
+            <strong className="block truncate text-lg">{user.plan}</strong>
+          </Link>
+        </div>
+      </div>
+      <div className="grid gap-0.5 border-t border-line p-2">
+        <Item href="/dashboard/settings#profile" icon={UserRound}>Your account</Item>
+        <Item href="/dashboard/settings" icon={Settings}>{labels.settings}</Item>
+        <div className={`${row} hover:bg-transparent`}>
+          <Contrast className="size-[18px] shrink-0 text-ink/70" />
+          <span className="flex-1">Theme</span>
+          <ThemeSwitch />
+        </div>
+        <LocaleSwitch locale={locale} big />
+      </div>
+      <div className="grid gap-0.5 border-t border-line p-2">
+        <Item href="/pricing" icon={Crown}>Plans and pricing</Item>
+        <Item href="/dashboard/credits" icon={Receipt}>Purchase history</Item>
+        <Item href="/dashboard/creator" icon={Palette}>Sell your designs</Item>
+        <Item href="/contact" icon={LifeBuoy}>Help and support</Item>
+        {user.staff && <Item href="/admin" icon={Shield}>{labels.admin}</Item>}
+      </div>
+      <div className="border-t border-line p-2">
+        <LogoutButton label={labels.logout} big />
+      </div>
+    </div>
+  );
+}
+
+function Avatar({ initial, className }: { initial: string; className?: string }) {
+  return <span className={cn("grid shrink-0 place-items-center rounded-full bg-gradient-to-br from-coral to-[#FF9F43] font-bold text-white", className)}>{initial}</span>;
 }
 
 function RailLink({ href, label, icon: Icon, active }: { href: string; label: string; icon: React.ComponentType<{ className?: string }>; active: boolean }) {
@@ -197,14 +250,15 @@ function MobileTab({ href, label, icon: Icon, active }: { href: string; label: s
   );
 }
 
-function Popover({ children, title, onClose, anchor = "top" }: { children: React.ReactNode; title: string; onClose: () => void; anchor?: "top" | "bottom" }) {
+function Popover({ children, title, onClose, anchor = "top", wide }: { children: React.ReactNode; title: string; onClose: () => void; anchor?: "top" | "bottom"; wide?: boolean }) {
   return (
     <div
       data-rail-pop
       role="dialog"
       aria-label={title || "Account"}
       className={cn(
-        "fixed z-[60] w-[min(92vw,320px)] rounded-3xl border border-line bg-white p-3 shadow-[0_30px_80px_-20px_rgba(20,16,60,0.35)]",
+        "fixed z-[60] rounded-3xl border border-line bg-white shadow-[0_30px_80px_-20px_rgba(20,16,60,0.35)]",
+        wide ? "w-[min(92vw,340px)] overflow-hidden p-0" : "w-[min(92vw,320px)] p-3",
         "inset-x-3 bottom-[76px] mx-auto md:inset-x-auto md:left-[86px] md:mx-0",
         anchor === "top" ? "md:bottom-auto md:top-24" : "md:bottom-4",
       )}
@@ -237,7 +291,7 @@ function MenuLink({ href, icon: Icon, label }: { href: string; icon: React.Compo
   );
 }
 
-function LocaleSwitch({ locale }: { locale: "en" | "hi" }) {
+function LocaleSwitch({ locale, big }: { locale: "en" | "hi"; big?: boolean }) {
   const router = useRouter();
   const next = locale === "en" ? "hi" : "en";
   return (
@@ -247,9 +301,9 @@ function LocaleSwitch({ locale }: { locale: "en" | "hi" }) {
         await fetch("/api/locale", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale: next }) });
         router.refresh();
       }}
-      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium hover:bg-paper"
+      className={big ? "flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium hover:bg-paper" : "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium hover:bg-paper"}
     >
-      <Languages className="size-4 text-muted" /> {next === "hi" ? "हिन्दी में देखें" : "View in English"}
+      <Languages className={big ? "size-[18px] text-ink/70" : "size-4 text-muted"} /> {next === "hi" ? "हिन्दी में देखें" : "View in English"}
     </button>
   );
 }
@@ -274,7 +328,7 @@ function RailLogout({ label }: { label: string }) {
   );
 }
 
-function LogoutButton({ label }: { label: string }) {
+function LogoutButton({ label, big }: { label: string; big?: boolean }) {
   const router = useRouter();
   return (
     <button
@@ -284,9 +338,9 @@ function LogoutButton({ label }: { label: string }) {
         router.push("/");
         router.refresh();
       }}
-      className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium text-coral hover:bg-coral/5"
+      className={cn("flex w-full items-center rounded-xl text-left font-medium text-coral hover:bg-coral/5", big ? "gap-3 px-3 py-2.5 text-[15px]" : "gap-2.5 px-2.5 py-2 text-sm")}
     >
-      <LogOut className="size-4" /> {label}
+      <LogOut className={big ? "size-[18px]" : "size-4"} /> {label}
     </button>
   );
 }
