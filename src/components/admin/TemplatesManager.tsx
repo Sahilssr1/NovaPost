@@ -146,7 +146,7 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
             </button>
           ))}
         </div>
-        <label className="relative order-last w-full min-w-0 sm:order-none sm:w-auto sm:max-w-xs sm:flex-1">
+        <label className="relative order-last w-full min-w-0 sm:order-none sm:w-auto sm:min-w-48 sm:max-w-xs sm:flex-1">
           <span className="sr-only">Search templates</span>
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search by title" className="pl-10" />

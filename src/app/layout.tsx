@@ -32,7 +32,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();
   return (
-    <html lang={locale} className={`${display.variable} ${body.variable} ${hindi.variable} ${logo.variable}`} suppressHydrationWarning>
+    <html lang={locale} className={`${display.variable} ${body.variable} ${hindi.variable} ${logo.variable}`} data-cookie-domain={process.env.COOKIE_DOMAIN?.trim() || undefined} suppressHydrationWarning>
       <head>
         {/* sets light/dark before the first paint (no flash) */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />

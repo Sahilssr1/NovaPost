@@ -6,6 +6,7 @@ import { ArrowLeft, LogOut } from "lucide-react";
 import { LogoMark } from "@/components/layout/Logo";
 import { AdminIcon as DynamicIcon } from "@/components/admin/AdminIcon";
 import { cn } from "@/lib/client";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 export type AdminNavItem = { href: string; label: string; icon: string; group?: string };
 
@@ -24,9 +25,15 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
     window.location.href = siteUrl;
   }
   const bar = useRef<HTMLElement>(null);
+  const side = useRef<HTMLElement>(null);
   useEffect(() => {
     const el = bar.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if (el && bar.current) bar.current.scrollTo({ left: el.offsetLeft - 16, behavior: "smooth" });
+    // keep the current page visible in the desktop sidebar (lower items sit below its scroll)
+    const s = side.current, cur = s?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (s && cur && (cur.offsetTop < s.scrollTop || cur.offsetTop + cur.offsetHeight > s.scrollTop + s.clientHeight)) {
+      s.scrollTo({ top: cur.offsetTop - s.clientHeight / 2 });
+    }
   }, [pathname]);
 
   const groups = items.reduce<Record<string, AdminNavItem[]>>((acc, it) => {
@@ -45,7 +52,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
           </span>
           <span className="ml-auto rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/70">Admin</span>
         </Link>
-        <nav aria-label="Admin sections" className="flex-1 space-y-5 overflow-y-auto px-3">
+        <nav ref={side} aria-label="Admin sections" className="relative flex-1 space-y-5 overflow-y-auto px-3">
           {Object.entries(groups).map(([group, list]) => (
             <div key={group || "main"}>
               {group && <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/40">{group}</p>}
@@ -57,7 +64,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
                       <Link
                         href={it.href}
                         aria-current={on ? "page" : undefined}
-                        className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition", on ? "bg-white text-night" : "text-white/70 hover:bg-white/10 hover:text-white")}
+                        className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition", on ? "bg-[#fff] text-night dark:bg-white/15 dark:text-white" : "text-white/70 hover:bg-white/10 hover:text-white")}
                       >
                         <DynamicIcon name={it.icon} className="size-[18px]" />
                         {it.label}
@@ -70,6 +77,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
           ))}
         </nav>
         <div className="space-y-2 border-t border-white/10 p-3">
+          <ThemeSwitch onDark withLabels />
           <a href={siteUrl} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white">
             <ArrowLeft className="size-[18px]" /> Back to site
           </a>
@@ -88,7 +96,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
 
       {/* phone / tablet top bar */}
       <header className="sticky top-0 z-40 border-b border-line bg-white lg:hidden">
-        <div className="flex items-center gap-2.5 px-4 pt-3">
+        <div className="flex items-center gap-2 px-4 pt-3">
           <Link href={home} className="flex items-center gap-2">
             <LogoMark className="h-7 w-auto" />
             <span className="font-logo text-base font-semibold">
@@ -96,10 +104,12 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
             </span>
           </Link>
           <span className="rounded-md bg-ink/5 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted">Admin</span>
-          <a href={siteUrl} className="ml-auto text-sm font-semibold text-muted hover:text-ink">
-            Back to site
+          <ThemeSwitch className="ml-auto" />
+          <a href={siteUrl} className="whitespace-nowrap rounded-lg p-2 text-sm font-semibold text-muted hover:text-ink sm:p-0" aria-label="Back to site" title="Back to site">
+            <ArrowLeft className="size-4 sm:hidden" aria-hidden />
+            <span className="hidden sm:inline">Back to site</span>
           </a>
-          <button onClick={logout} className="rounded-lg p-2 text-muted hover:bg-ink/5 hover:text-ink" aria-label="Log out">
+          <button onClick={logout} className="-mr-2 rounded-lg p-2 text-muted hover:bg-ink/5 hover:text-ink" aria-label="Log out" title="Log out">
             <LogOut className="size-4" />
           </button>
         </div>
@@ -112,7 +122,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
                   <Link
                     href={it.href}
                     aria-current={on ? "page" : undefined}
-                    className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition", on ? "bg-night text-white" : "text-ink/70 hover:bg-paper")}
+                    className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition", on ? "bg-night text-white dark:bg-white/15" : "text-ink/70 hover:bg-paper")}
                   >
                     <DynamicIcon name={it.icon} className="size-4" /> {it.label}
                   </Link>
