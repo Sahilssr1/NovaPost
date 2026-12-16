@@ -64,7 +64,7 @@ export function QuickCreate({ locale, previews }: { locale: "en" | "hi"; preview
                   </div>
                 )}
               </div>
-              <div className="flex items-end justify-between gap-2 bg-white/55 px-4 py-3 backdrop-blur-sm">
+              <div className="flex items-end justify-between gap-2 bg-white/85 px-4 py-3">
                 <div className="min-w-0">
                   <p className="font-bold leading-tight">{locale === "hi" ? f.nameHi : f.name}</p>
                   <p className="text-xs font-medium text-ink/60">{f.width} × {f.height}</p>

@@ -48,7 +48,7 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
   return (
     <>
       {/* ---------- desktop / tablet rail ---------- */}
-      <nav ref={railRef} aria-label="Main" className="fixed inset-y-0 left-0 z-50 hidden w-[76px] flex-col items-center border-r border-line/70 bg-white/90 py-3 backdrop-blur-xl md:flex">
+      <nav ref={railRef} aria-label="Main" className="fixed inset-y-0 left-0 z-50 hidden w-[76px] flex-col items-center border-r border-line/70 bg-white py-3 md:flex">
         <Link href="/" className="mb-3" aria-label="Kalavix home">
           <LogoMark className="size-9" />
         </Link>
@@ -78,7 +78,7 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
       </nav>
 
       {/* ---------- phone bottom bar ---------- */}
-      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden">
+      <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-50 grid grid-cols-5 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
         <MobileTab href="/" label={labels.home} icon={Home} active={active("/")} />
         <MobileTab href="/templates" label={labels.templates} icon={LayoutTemplate} active={active("/templates")} />
         <Link href="/create" aria-label={labels.create} className="flex flex-col items-center justify-center gap-0.5 py-1.5 text-[10.5px] font-semibold text-ink/80">

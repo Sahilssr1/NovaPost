@@ -1,7 +1,6 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { AnimatePresence, motion } from "motion/react";
 import { PartyPopper, Store, Instagram, Clapperboard, Printer } from "lucide-react";
 import { thumbSrc } from "@/lib/thumbs";
 import { cn } from "@/lib/client";
@@ -26,7 +25,7 @@ export function HeroShowcase({ tabs }: { tabs: ShowcaseTab[] }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div role="tablist" aria-label="Design categories" className="mx-auto flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-white/10 p-1 ring-1 ring-white/15 backdrop-blur scrollbar-none">
+      <div role="tablist" aria-label="Design categories" className="mx-auto flex max-w-full gap-1.5 overflow-x-auto rounded-full bg-white/10 p-1 ring-1 ring-white/15 scrollbar-none">
         {tabs.map((t) => {
           const Icon = ICONS[t.key];
           const on = t.key === tab.key;
@@ -54,35 +53,33 @@ export function HeroShowcase({ tabs }: { tabs: ShowcaseTab[] }) {
       {/* deck area: whatever is left of the screen */}
       <div className="relative mt-[clamp(0.5rem,2svh,1.25rem)] min-h-0 flex-1 overflow-hidden [container-type:size] [@media(max-height:560px)_and_(max-width:1023px)]:hidden">
         <div className="absolute inset-0 [--w:min(40cqw,84cqh)] sm:[--w:min(25cqw,84cqh)] lg:[--w:min(17cqw,86cqh)]">
-          <AnimatePresence mode="popLayout" initial={true}>
-            {cards.map((c, i) => {
-              const off = i - mid;
-              return (
-                <motion.div
-                  key={`${tab.key}-${c.id}`}
-                  className="absolute bottom-0 w-[var(--w)] origin-bottom"
-                  style={{ left: `calc(50% - var(--w) / 2 + ${off} * var(--w) * 0.86)`, zIndex: 10 - Math.abs(Math.round(off * 2)) }}
-                  initial={{ y: "70%", opacity: 0, rotate: off * 2 }}
-                  animate={{ y: `${8 + Math.abs(off) * 8}%`, opacity: 1, rotate: off * 6 }}
-                  exit={{ y: "80%", opacity: 0, transition: { duration: 0.25 } }}
-                  transition={{ type: "spring", stiffness: 140, damping: 18, delay: 0.05 + Math.abs(off) * 0.07 }}
-                  whileHover={{ y: `${Math.abs(off) * 8}%`, transition: { duration: 0.2 } }}
-                >
-                  <Link href={`/create?template=${c.id}`} prefetch={false} className="group block rounded-[min(1.4rem,2.4cqw)] bg-white p-[min(0.5rem,1cqw)] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/10" aria-label={`Use template: ${c.title}`}>
+          {cards.map((c, i) => {
+            const off = i - mid;
+            const vars = {
+              left: `calc(50% - var(--w) / 2 + ${off} * var(--w) * 0.86)`,
+              zIndex: 10 - Math.abs(Math.round(off * 2)),
+              animationDelay: `${50 + Math.abs(off) * 70}ms`,
+              "--rest-y": `${8 + Math.abs(off) * 8}%`,
+              "--hover-y": `${Math.abs(off) * 8}%`,
+              "--rot": `${off * 6}deg`,
+              "--from-rot": `${off * 2}deg`,
+            } as React.CSSProperties;
+            return (
+              <div key={`${tab.key}-${c.id}`} className="deck-card absolute bottom-0 w-[var(--w)] origin-bottom" style={vars}>
+                <Link href={`/create?template=${c.id}`} prefetch={false} className="group block rounded-[min(1.4rem,2.4cqw)] bg-white p-[min(0.5rem,1cqw)] shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)] ring-1 ring-white/10" aria-label={`Use template: ${c.title}`}>
                     <div className="relative aspect-[4/5] overflow-hidden rounded-[min(1rem,1.8cqw)] bg-paper">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img decoding="async" src={thumbSrc(c)} alt="" className="absolute inset-0 size-full object-cover object-top" loading={i === 2 ? "eager" : "lazy"} />
                       <span className="absolute inset-x-2 bottom-2 translate-y-2 rounded-full bg-white/95 py-1.5 text-center text-xs font-bold text-ink opacity-0 shadow transition group-hover:translate-y-0 group-hover:opacity-100">Edit this</span>
                     </div>
                   </Link>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
+              </div>
+            );
+          })}
         </div>
         {/* soft fade into the hero's bottom edge */}
         <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[12%] bg-gradient-to-t from-[#341C86] to-transparent" aria-hidden />
-        <Link href={tab.href} className="absolute bottom-3 right-3 z-30 hidden rounded-full bg-white/90 px-4 py-2 text-sm font-semibold text-brand shadow ring-1 ring-brand/15 backdrop-blur hover:bg-white sm:block">
+        <Link href={tab.href} className="absolute bottom-3 right-3 z-30 hidden rounded-full bg-white px-4 py-2 text-sm font-semibold text-brand shadow ring-1 ring-brand/15 sm:block">
           See all {tab.label.toLowerCase()} →
         </Link>
       </div>

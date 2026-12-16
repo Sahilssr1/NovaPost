@@ -204,7 +204,7 @@ export function BrandKitEditor({ initial, maxKits, planName, defaultName }: { in
           </Card>
 
           {/* sticky save bar */}
-          <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white/95 p-3 shadow-lg backdrop-blur md:bottom-4">
+          <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3 shadow-lg md:bottom-4">
             <Button type="submit" loading={saving} disabled={!dirty && !!active}>
               <Check className="size-4" /> {active ? "Save changes" : "Create brand kit"}
             </Button>

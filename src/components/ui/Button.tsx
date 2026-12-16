@@ -17,7 +17,7 @@ const variants: Record<Variant, string> = {
 const sizes: Record<Size, string> = { sm: "h-9 px-3.5 text-sm gap-1.5", md: "h-11 px-5 text-[15px] gap-2", lg: "h-14 px-7 text-base gap-2.5" };
 
 export const buttonClass = (variant: Variant = "primary", size: Size = "md", extra = "") =>
-  `inline-flex items-center justify-center rounded-full font-semibold transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap ${variants[variant]} ${sizes[size]} ${extra}`;
+  `inline-flex items-center justify-center rounded-full font-semibold transition-[background-color,border-color,color,box-shadow,filter,scale,opacity] duration-200 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none whitespace-nowrap ${variants[variant]} ${sizes[size]} ${extra}`;
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; size?: Size; loading?: boolean };
 

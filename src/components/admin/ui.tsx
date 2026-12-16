@@ -1,4 +1,4 @@
-import { DynamicIcon } from "@/components/ui/DynamicIcon";
+import { AdminIcon as DynamicIcon } from "@/components/admin/AdminIcon";
 
 export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   return (

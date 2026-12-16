@@ -126,12 +126,12 @@ export default async function CreditsPage() {
           )}
 
           <dl className="relative mt-4 grid grid-cols-2 gap-3 text-sm">
-            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur sm:p-4">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 sm:p-4">
               <dt className="flex items-center gap-1.5 text-white/70"><span className="size-2 rounded-full bg-sun" /> Your credits</dt>
               <dd className="mt-1 whitespace-nowrap font-display text-2xl font-bold tabular-nums sm:text-3xl">{n(wallet.credits)}</dd>
               <dd className="text-xs text-white/55">Bought & bonus · never expire</dd>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 backdrop-blur sm:p-4">
+            <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 sm:p-4">
               <dt className="flex items-center gap-1.5 text-white/70"><span className="size-2 rounded-full bg-[#A78BFA]" /> {wallet.planName} plan</dt>
               <dd className="mt-1 whitespace-nowrap font-display text-2xl font-bold tabular-nums sm:text-3xl">
                 {n(wallet.planCredits)}

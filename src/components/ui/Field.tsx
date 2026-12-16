@@ -41,7 +41,7 @@ export function Toggle({ checked, onChange, label, disabled }: { checked: boolea
         onClick={() => onChange(!checked)}
         className={`relative h-6 w-11 rounded-full transition ${checked ? "bg-brand" : "bg-ink/20"}`}
       >
-        <span className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${checked ? "left-[22px]" : "left-0.5"}`} />
+        <span className={`absolute top-0.5 size-5 left-0.5 rounded-full bg-white shadow transition-transform ${checked ? "translate-x-5" : ""}`} />
       </button>
       <span className="text-sm font-medium">{label}</span>
     </label>

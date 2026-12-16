@@ -60,6 +60,34 @@ body {
   animation: var(--animate-shimmer);
 }
 
+/* Sections fade up as they enter the screen. Runs on the compositor, needs no JS. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .reveal {
+      animation: reveal-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+  }
+}
+@keyframes reveal-in {
+  from { opacity: 0; translate: 0 24px; }
+}
+
+/* Home hero: the fanned deck of template cards rises in (and again on each tab change). */
+.deck-card {
+  translate: 0 var(--rest-y);
+  rotate: var(--rot);
+  transition: translate 200ms ease-out;
+  animation: deck-in 650ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+@media (hover: hover) {
+  .deck-card:hover { translate: 0 var(--hover-y); }
+}
+@keyframes deck-in {
+  from { translate: 0 70%; rotate: var(--from-rot); opacity: 0; }
+}
+
 .grain::after {
   content: "";
   position: absolute;

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowLeft, LogOut } from "lucide-react";
 import { LogoMark } from "@/components/layout/Logo";
-import { DynamicIcon } from "@/components/ui/DynamicIcon";
+import { AdminIcon as DynamicIcon } from "@/components/admin/AdminIcon";
 import { cn } from "@/lib/client";
 
 export type AdminNavItem = { href: string; label: string; icon: string; group?: string };
@@ -85,7 +85,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
       </aside>
 
       {/* phone / tablet top bar */}
-      <header className="sticky top-0 z-40 border-b border-line bg-white/95 backdrop-blur lg:hidden">
+      <header className="sticky top-0 z-40 border-b border-line bg-white lg:hidden">
         <div className="flex items-center gap-2.5 px-4 pt-3">
           <Link href={home} className="flex items-center gap-2">
             <LogoMark className="h-7 w-auto" />

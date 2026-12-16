@@ -9,8 +9,10 @@ import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
 const body = Plus_Jakarta_Sans({ subsets: ["latin"], variable: "--font-body", display: "swap" });
-const logo = Poppins({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-logo", display: "swap" });
-const hindi = Mukta({ subsets: ["devanagari", "latin"], weight: ["400", "600", "700", "800"], variable: "--font-hindi", display: "swap" });
+// Only the two main fonts are preloaded. The logo and Hindi fonts load when text needs them, so they
+// don't hold up the first paint (12 preloaded files used to delay it by over a second).
+const logo = Poppins({ subsets: ["latin"], weight: ["600", "700"], variable: "--font-logo", display: "swap", preload: false });
+const hindi = Mukta({ subsets: ["devanagari"], weight: ["400", "600", "700", "800"], variable: "--font-hindi", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: { default: "Kalavix — Design posts, festival wishes & business creatives", template: "%s · Kalavix" },

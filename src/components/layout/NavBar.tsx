@@ -45,7 +45,7 @@ export function NavBar({ user, locale, labels }: { user: { name: string; staff: 
   };
 
   return (
-    <header className={`sticky top-0 z-50 transition-all ${scrolled ? "border-b border-line/70 bg-paper/85 backdrop-blur-xl" : "bg-transparent"}`}>
+    <header className={`sticky top-0 z-50 border-b transition-[background-color,border-color] duration-200 ${scrolled ? "border-line/70 bg-paper/95" : "border-transparent bg-transparent"}`}>
       <div className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-4 px-4 sm:px-6">
         <Logo dark={onDark} />
         <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Main">

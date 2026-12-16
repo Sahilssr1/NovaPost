@@ -15,7 +15,7 @@ export function Modal({ open, onClose, title, children, width = "max-w-lg" }: { 
       ref={ref}
       onClose={onClose}
       onClick={(e) => e.target === ref.current && onClose()}
-      className={`m-auto w-[calc(100%-2rem)] ${width} rounded-3xl bg-white p-0 shadow-2xl backdrop:bg-night/50 backdrop:backdrop-blur-sm`}
+      className={`m-auto w-[calc(100%-2rem)] ${width} rounded-3xl bg-white p-0 shadow-2xl backdrop:bg-night/60`}
       aria-labelledby="modal-title"
     >
       {open && (

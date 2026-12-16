@@ -212,7 +212,7 @@ export function TemplateLibrary({ facets, loggedIn, labels }: { facets: Facets; 
             </div>
           )}
           <div ref={sentinel} className="h-4" />
-          {!loading && page >= pages && items.length > 0 && <p className="py-8 text-center text-sm text-muted">You've seen all {total} templates ✨</p>}
+          {!loading && page >= pages && items.length > 0 && <p className="py-8 text-center text-sm text-muted">That's all {total} templates</p>}
         </div>
       </section>
 

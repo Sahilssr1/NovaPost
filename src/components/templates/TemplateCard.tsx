@@ -94,14 +94,14 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
             </span>
           )}
           {t.kind === "VIDEO" && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-night/80 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur">
+            <span className="inline-flex items-center gap-1 rounded-full bg-night/85 px-2 py-0.5 text-[11px] font-bold text-white">
               <Play className="size-3 fill-white" /> Video
             </span>
           )}
         </div>
         <button
           onClick={toggleFav}
-          className={cn("absolute right-2.5 top-2.5 grid size-9 place-items-center rounded-full bg-white/90 shadow backdrop-blur transition", fav ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100")}
+          className={cn("absolute right-2.5 top-2.5 grid size-9 place-items-center rounded-full bg-white shadow transition-opacity", fav ? "opacity-100" : "opacity-100 sm:opacity-0 sm:group-hover:opacity-100")}
           aria-label={fav ? "Remove from favourites" : "Add to favourites"}
           aria-pressed={fav}
         >
