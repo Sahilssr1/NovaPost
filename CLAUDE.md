@@ -42,6 +42,11 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Email:** SMTP via `src/lib/mail.ts` (`SMTP_*`, `MAIL_FROM`). Without SMTP, dev prints emails to the console.
 - **Theme:** light/dark/system, stored per device in localStorage (`kx-theme`). Dark mode is done mostly by
   overrides in `src/app/globals.css` (`.dark .bg-white` etc.); new colours may need a dark override there.
+- **Creators:** users apply (`/dashboard/creator`), admin approves (Admin → Creators), creators submit designs made
+  from a blank page (not from someone else's template) → `PENDING_REVIEW` → staff publish with a tier (Admin → Creator
+  review). Each charged download by a user with ≥1 PAID payment (never the creator) earns a fixed amount per tier
+  (`CreatorEarning`, one per download), held `holdDays` (30), paid monthly by UPI once ≥ ₹500 (Admin → Creator
+  payouts, records the UTR). Rates live in the Setting `creators` (`src/lib/creator-rules.ts`, `src/lib/creators.ts`).
 - **QR codes** are image elements with an SVG `src` plus a `qr` field (kind, fields, colours).
 
 ## Local development
@@ -82,8 +87,7 @@ Env-only change: just `docker compose up -d app`.
 
 ## Roadmap (agreed next steps)
 Done recently: credit packs + memberships, refund/contact pages, credits redesign, template tiers, dark mode,
-settings redesign, forgot password + SMTP, MP4 export, QR codes.
+settings redesign, forgot password + SMTP, MP4 export, QR codes, speed pass, creator marketplace.
 Next: emails for receipts and plan-ending reminders · invoice/GST PDF · renewal reminders + renew button ·
 delete-my-account (DPDP) · WhatsApp share · template/festival landing pages (SEO) · onboarding ·
-dark-mode pass on editor + admin · template variant engine (masters × colours × sizes × languages) ·
-creator marketplace (royalties, later).
+dark-mode pass on editor + admin · template variant engine (masters × colours × sizes × languages).

@@ -17,6 +17,8 @@ function isOn(pathname: string, href: string, home: string) {
 export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user: { name: string; email: string; role: string }; siteUrl: string }) {
   const pathname = usePathname();
   const home = items[0]?.href ?? "/admin";
+  // only the closest match is highlighted (/admin/creators/payouts shouldn't also light up /admin/creators)
+  const active = items.filter((it) => isOn(pathname, it.href, home)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     window.location.href = siteUrl;
@@ -49,7 +51,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
               {group && <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/40">{group}</p>}
               <ul className="space-y-0.5">
                 {list.map((it) => {
-                  const on = isOn(pathname, it.href, home);
+                  const on = it.href === active;
                   return (
                     <li key={it.href}>
                       <Link
@@ -104,7 +106,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
         <nav ref={bar} aria-label="Admin sections" className="overflow-x-auto px-4 py-2.5 scrollbar-none">
           <ul className="flex w-max gap-1">
             {items.map((it) => {
-              const on = isOn(pathname, it.href, home);
+              const on = it.href === active;
               return (
                 <li key={it.href}>
                   <Link

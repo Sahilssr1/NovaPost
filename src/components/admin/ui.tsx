@@ -88,8 +88,12 @@ export function StatusPill({ status }: { status: string }) {
     CANCELLED: "bg-coral-soft text-[#C2392F]",
     SUSPENDED: "bg-coral-soft text-[#C2392F]",
     FAILED: "bg-coral-soft text-[#C2392F]",
+    APPROVED: "bg-mint-soft text-[#0F6B4F]",
+    PENDING: "bg-sun-soft text-[#7A5B00]",
+    PENDING_REVIEW: "bg-sun-soft text-[#7A5B00]",
+    REJECTED: "bg-coral-soft text-[#C2392F]",
   };
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${map[status] ?? "bg-ink/5 text-muted"}`}>{status.toLowerCase()}</span>;
+  return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${map[status] ?? "bg-ink/5 text-muted"}`}>{status.toLowerCase().replace("_", " ")}</span>;
 }
 
 export const dateIN = (d: string | Date | null | undefined) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");

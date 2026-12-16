@@ -4,6 +4,7 @@ import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
 import { chargeDownload, downloadCost, getCreditConfig, getWallet } from "@/lib/credits";
 import { getEntitlements } from "@/lib/plans";
 import { asTier, includedTier } from "@/lib/tiers";
+import { recordCreatorEarning } from "@/lib/creators";
 
 export const GET = handler(async () => {
   const user = await apiUser();
@@ -54,5 +55,7 @@ export const POST = handler(async (req: Request) => {
   const r = await chargeDownload(user.id, cost, `${label} · ${design.title}`.slice(0, 120), (tx) =>
     tx.download.create({ data: { userId: user.id, designId: design.id, templateId: design.templateId, format: body.format, scale, transparent, credits: cost } }),
   );
+  // the template's creator earns from paid downloads (src/lib/creators.ts has the rules)
+  if (cost > 0 && design.templateId) await recordCreatorEarning(r.downloadId);
   return ok({ allowed: true, downloadId: r.downloadId, charged: cost, balance: r.balance });
 });

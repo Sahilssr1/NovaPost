@@ -15,36 +15,37 @@ datasource db {
 // ── Identity ────────────────────────────────────────────────────────────────
 
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  name         String
-  role         String    @default("USER") // USER | EDITOR | ADMIN
-  status       String    @default("ACTIVE") // ACTIVE | SUSPENDED
-  locale       String    @default("en")
-  lastLoginAt  DateTime?
+  id                 String    @id @default(cuid())
+  email              String    @unique
+  passwordHash       String
+  name               String
+  role               String    @default("USER") // USER | EDITOR | ADMIN
+  status             String    @default("ACTIVE") // ACTIVE | SUSPENDED
+  locale             String    @default("en")
+  lastLoginAt        DateTime?
   // sessions issued before this time are rejected (password reset/change logs out other devices)
   sessionsValidAfter DateTime?
   // Credits: bonus/purchased credits never expire; plan credits reset each month
-  credits            Int     @default(0)
-  planCredits        Int     @default(0)
+  credits            Int       @default(0)
+  planCredits        Int       @default(0)
   planCreditsPeriod  String? // "YYYY-MM" the plan credits belong to
-  creditsInitialised Boolean @default(false) // welcome bonus given
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  creditsInitialised Boolean   @default(false) // welcome bonus given
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
 
-  profile       UserProfile?
-  designs       Design[]
-  brandKits     BrandKit[]
-  uploads       Upload[]
-  favorites     Favorite[]
-  downloads     Download[]
-  subscriptions Subscription[]
-  payments      Payment[]
-  activity      ActivityLog[]
-  templates     Template[]     @relation("TemplateAuthor")
-  creditTxns    CreditTxn[]
+  profile        UserProfile?
+  designs        Design[]
+  brandKits      BrandKit[]
+  uploads        Upload[]
+  favorites      Favorite[]
+  downloads      Download[]
+  subscriptions  Subscription[]
+  payments       Payment[]
+  activity       ActivityLog[]
+  templates      Template[]      @relation("TemplateAuthor")
+  creditTxns     CreditTxn[]
   passwordResets PasswordReset[]
+  creatorProfile CreatorProfile?
 }
 
 model UserProfile {
@@ -146,7 +147,9 @@ model Template {
   previewUrl    String?
   isPremium     Boolean   @default(false) // kept in step with tier (true for every tier above ESSENTIALS)
   tier          String    @default("ESSENTIALS") // ESSENTIALS | PREMIUM | EXCLUSIVE | CORPORATE (src/lib/tiers.ts)
-  status        String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED
+  status        String    @default("DRAFT") // DRAFT | PUBLISHED | ARCHIVED | PENDING_REVIEW | REJECTED (creator submissions)
+  submittedAt   DateTime? // when a creator sent it for review
+  reviewNote    String? // admin's note to the creator (why it was rejected)
   isFeatured    Boolean   @default(false)
   isTrending    Boolean   @default(false)
   popularity    Int       @default(0)
@@ -172,6 +175,7 @@ model Template {
   assets    TemplateAsset[]
   favorites Favorite[]
   designs   Design[]
+  earnings  CreatorEarning[]
 
   @@index([status, format])
   @@index([categoryId])
@@ -301,33 +305,33 @@ model Favorite {
 }
 
 model Download {
-  id         String   @id @default(cuid())
-  userId     String
-  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  designId   String?
-  design     Design?  @relation(fields: [designId], references: [id], onDelete: SetNull)
-  templateId String?
-  format     String // PNG | JPG | PDF | MP4 | WEBM
-  scale      Float    @default(1)
-  transparent Boolean @default(false)
-  credits    Int      @default(0) // credits charged (0 = free re-download)
-  createdAt  DateTime @default(now())
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  designId    String?
+  design      Design?  @relation(fields: [designId], references: [id], onDelete: SetNull)
+  templateId  String?
+  format      String // PNG | JPG | PDF | MP4 | WEBM
+  scale       Float    @default(1)
+  transparent Boolean  @default(false)
+  credits     Int      @default(0) // credits charged (0 = free re-download)
+  createdAt   DateTime @default(now())
 
   @@index([userId, createdAt])
 }
 
 /// Every credit added or spent, with the balance after it (the wallet history).
 model CreditTxn {
-  id          String   @id @default(cuid())
-  userId      String
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  delta       Int // + added, - spent
-  reason      String // SIGNUP_BONUS | DOWNLOAD | ADMIN | RECHARGE | MONTHLY
-  note        String?
-  downloadId  String?
-  balance     Int // total (credits + planCredits) after this entry
-  actorId     String? // admin who made an ADMIN adjustment
-  createdAt   DateTime @default(now())
+  id         String   @id @default(cuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  delta      Int // + added, - spent
+  reason     String // SIGNUP_BONUS | DOWNLOAD | ADMIN | RECHARGE | MONTHLY
+  note       String?
+  downloadId String?
+  balance    Int // total (credits + planCredits) after this entry
+  actorId    String? // admin who made an ADMIN adjustment
+  createdAt  DateTime @default(now())
 
   @@index([userId, createdAt])
 }
@@ -382,24 +386,24 @@ model Subscription {
 }
 
 model Payment {
-  id                String   @id @default(cuid())
+  id                String      @id @default(cuid())
   userId            String
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user              User        @relation(fields: [userId], references: [id], onDelete: Cascade)
   // a payment is for a plan (planId + interval) or for a credit pack (packId, interval "ONE_TIME")
   planId            String?
-  plan              Plan?    @relation(fields: [planId], references: [id])
+  plan              Plan?       @relation(fields: [planId], references: [id])
   packId            String?
   pack              CreditPack? @relation(fields: [packId], references: [id])
-  credits           Int      @default(0) // credits bought (pack payments)
+  credits           Int         @default(0) // credits bought (pack payments)
   interval          String
   amountPaise       Int
-  currency          String   @default("INR")
-  razorpayOrderId   String   @unique
-  razorpayPaymentId String?  @unique
-  status            String   @default("CREATED") // CREATED | PAID | FAILED
+  currency          String      @default("INR")
+  razorpayOrderId   String      @unique
+  razorpayPaymentId String?     @unique
+  status            String      @default("CREATED") // CREATED | PAID | FAILED
   failureReason     String?
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
 }
 
 model WebhookEvent {
@@ -430,7 +434,9 @@ model Setting {
   updatedAt DateTime @updatedAt
 }
 
-/** One-time password reset links. Only a SHA-256 of the token is stored. */
+/**
+ * One-time password reset links. Only a SHA-256 of the token is stored.
+ */
 model PasswordReset {
   id        String    @id @default(cuid())
   userId    String
@@ -442,4 +448,60 @@ model PasswordReset {
   createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// A user who applied to publish templates and earn from downloads (src/lib/creators.ts).
+model CreatorProfile {
+  id           String           @id @default(cuid())
+  userId       String           @unique
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  displayName  String
+  bio          String?
+  portfolioUrl String?
+  upiId        String // where payouts are sent
+  pan          String // needed for tax (TDS); only admins see it, masked elsewhere
+  status       String           @default("PENDING") // PENDING | APPROVED | REJECTED | SUSPENDED
+  reviewNote   String?
+  approvedAt   DateTime?
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  earnings     CreatorEarning[]
+  payouts      CreatorPayout[]
+
+  @@index([status])
+}
+
+/// One paid download of a creator's template. Held for a while (refunds), then paid out monthly.
+model CreatorEarning {
+  id          String         @id @default(cuid())
+  creatorId   String
+  creator     CreatorProfile @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  templateId  String?
+  template    Template?      @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  downloadId  String         @unique // one earning per download
+  tier        String
+  amountPaise Int
+  availableAt DateTime // can be paid out from this date
+  status      String         @default("EARNED") // EARNED | PAID | VOID
+  payoutId    String?
+  payout      CreatorPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
+  createdAt   DateTime       @default(now())
+
+  @@index([creatorId, status, availableAt])
+  @@index([templateId])
+}
+
+/// Money sent to a creator (by UPI, recorded by an admin).
+model CreatorPayout {
+  id          String           @id @default(cuid())
+  creatorId   String
+  creator     CreatorProfile   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+  amountPaise Int
+  upiId       String // where it was sent
+  reference   String // UPI/bank reference (UTR)
+  paidById    String
+  createdAt   DateTime         @default(now())
+  earnings    CreatorEarning[]
+
+  @@index([creatorId, createdAt])
 }

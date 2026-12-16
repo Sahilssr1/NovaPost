@@ -1,7 +1,7 @@
 import {
   BadgeCheck, BadgePercent, Briefcase, CalendarHeart, Clapperboard, Coins, Crown, Download, Facebook, FileText, Film,
   FolderOpen, Heart, IdCard, IndianRupee, Instagram, Languages, LayoutDashboard, LayoutTemplate, Mail, MessageCircle,
-  PanelTop, Play, Presentation, RectangleVertical, ScrollText, Settings, Shapes, Smartphone, Sparkles, Store, Sun,
+  Palette, PanelTop, Play, Presentation, RectangleVertical, ScrollText, Settings, Shapes, Smartphone, Sparkles, Store, Sun,
   Upload, Users, Youtube,
 } from "lucide-react";
 import type { LucideIcon, LucideProps } from "lucide-react";
@@ -15,7 +15,7 @@ import type { LucideIcon, LucideProps } from "lucide-react";
 const ICONS: Record<string, LucideIcon> = {
   BadgeCheck, BadgePercent, Briefcase, CalendarHeart, Clapperboard, Coins, Crown, Download, Facebook, FileText, Film,
   FolderOpen, Heart, IdCard, IndianRupee, Instagram, Languages, LayoutDashboard, LayoutTemplate, Mail, MessageCircle,
-  PanelTop, Play, Presentation, RectangleVertical, ScrollText, Settings, Shapes, Smartphone, Sparkles, Store, Sun,
+  Palette, PanelTop, Play, Presentation, RectangleVertical, ScrollText, Settings, Shapes, Smartphone, Sparkles, Store, Sun,
   Upload, Users, Youtube,
 };
 

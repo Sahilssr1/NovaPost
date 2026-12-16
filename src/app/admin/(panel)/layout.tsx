@@ -12,6 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const all: AdminNavItem[] = [
     { href: "/admin", label: "Overview", icon: "LayoutDashboard" },
     { href: "/admin/templates", label: "Templates", icon: "LayoutTemplate", group: "Content" },
+    { href: "/admin/creators/review", label: "Creator review", icon: "ClipboardCheck", group: "Content" },
     ...(full
       ? [
           { href: "/admin/catalog/categories", label: "Categories", icon: "Shapes", group: "Content" },
@@ -23,6 +24,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           { href: "/admin/subscriptions", label: "Subscriptions", icon: "Crown", group: "People & money" },
           { href: "/admin/catalog/plans", label: "Plans & pricing", icon: "IndianRupee", group: "People & money" },
           { href: "/admin/catalog/creditPacks", label: "Credit packs", icon: "Coins", group: "People & money" },
+          { href: "/admin/creators", label: "Creators", icon: "Palette", group: "People & money" },
+          { href: "/admin/creators/payouts", label: "Creator payouts", icon: "Wallet", group: "People & money" },
           { href: "/admin/settings", label: "Settings", icon: "Settings", group: "System" },
         ]
       : []),

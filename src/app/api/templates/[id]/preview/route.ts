@@ -12,9 +12,14 @@ const MAX = 1500;
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const t = await prisma.template.findUnique({ where: { id }, select: { design: true, status: true, updatedAt: true } });
+  const t = await prisma.template.findUnique({ where: { id }, select: { design: true, status: true, updatedAt: true, createdById: true } });
   if (!t) return new Response("Not found", { status: 404 });
-  if (t.status !== "PUBLISHED" && !isStaff(await getCurrentUser())) return new Response("Not found", { status: 404 });
+  const live = t.status === "PUBLISHED";
+  if (!live) {
+    // unpublished: staff, or the creator who submitted it
+    const me = await getCurrentUser();
+    if (!isStaff(me) && !(me && t.createdById === me.id)) return new Response("Not found", { status: 404 });
+  }
   const etag = `"${t.updatedAt.getTime()}"`;
   if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304 });
   const url = new URL(req.url);
@@ -31,7 +36,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     cache.set(key, svg);
   }
   // the URL carries ?v=<updatedAt>, so a versioned request can be cached for good
-  const cacheControl = url.searchParams.get("v") ? "public, max-age=31536000, immutable" : "public, max-age=300, stale-while-revalidate=86400";
+  const cacheControl = !live ? "private, no-store" : url.searchParams.get("v") ? "public, max-age=31536000, immutable" : "public, max-age=300, stale-while-revalidate=86400";
   return new Response(svg, {
     headers: { "Content-Type": "image/svg+xml; charset=utf-8", "Cache-Control": cacheControl, ETag: etag, "Content-Security-Policy": "default-src 'none'; img-src data:; style-src 'unsafe-inline'" },
   });
