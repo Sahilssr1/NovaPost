@@ -4,7 +4,7 @@ import { isMulticolorIcon } from "@/lib/icon-sets";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bold, BringToFront, Copy, FlipHorizontal2, FlipVertical2, Group as GroupIcon, Italic, Lock, SendToBack,
   Trash2, Underline, Ungroup, Unlock, CaseUpper, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
-  ChevronUp, ChevronDown, Replace, Eraser, Sparkles, Maximize2,
+  ChevronUp, ChevronDown, Replace, Eraser, Sparkles, Maximize2, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter,
 } from "lucide-react";
 import type { DesignElement, ImageElement, ShapeElement, TextElement, IconElement, Animation } from "@/lib/design/types";
 import { BRAND_ROLES } from "@/lib/design/types";
@@ -107,6 +107,65 @@ function AlignToPage({ ids }: { ids: string[] }) {
 
 /* ---------- multi ---------- */
 
+/** Align a multi-selection to each other (not the page) and distribute equal spacing. */
+function AlignAndDistribute({ els }: { els: DesignElement[] }) {
+  const st = useEditor.getState;
+  const ids = els.map((e) => e.id);
+  const minX = Math.min(...els.map((e) => e.x));
+  const maxX = Math.max(...els.map((e) => e.x + e.width));
+  const minY = Math.min(...els.map((e) => e.y));
+  const maxY = Math.max(...els.map((e) => e.y + e.height));
+  const align = (how: "left" | "center" | "right" | "top" | "middle" | "bottom") => {
+    st().updateElements(ids, (e) => {
+      switch (how) {
+        case "left": return { x: minX };
+        case "center": return { x: (minX + maxX) / 2 - e.width / 2 };
+        case "right": return { x: maxX - e.width };
+        case "top": return { y: minY };
+        case "middle": return { y: (minY + maxY) / 2 - e.height / 2 };
+        case "bottom": return { y: maxY - e.height };
+      }
+    });
+  };
+  const distribute = (axis: "x" | "y") => {
+    if (els.length < 3) return;
+    const sorted = [...els].sort((a, b) => a[axis] - b[axis]);
+    const size = axis === "x" ? "width" : "height";
+    const start = sorted[0][axis];
+    const end = sorted[sorted.length - 1][axis] + sorted[sorted.length - 1][size];
+    const totalSize = sorted.reduce((sum, e) => sum + e[size], 0);
+    const gap = (end - start - totalSize) / (sorted.length - 1);
+    const pos = new Map<string, number>();
+    let cursor = start;
+    for (const e of sorted) {
+      pos.set(e.id, cursor);
+      cursor += e[size] + gap;
+    }
+    st().updateElements(ids, (e) => ({ [axis]: pos.get(e.id) ?? e[axis] }) as Partial<DesignElement>);
+  };
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-6 gap-0.5">
+        <IconBtn label="Align left edges" onClick={() => align("left")}><AlignStartVertical className="size-4" /></IconBtn>
+        <IconBtn label="Align centres horizontally" onClick={() => align("center")}><AlignCenterVertical className="size-4" /></IconBtn>
+        <IconBtn label="Align right edges" onClick={() => align("right")}><AlignEndVertical className="size-4" /></IconBtn>
+        <IconBtn label="Align top edges" onClick={() => align("top")}><AlignStartHorizontal className="size-4" /></IconBtn>
+        <IconBtn label="Align middles vertically" onClick={() => align("middle")}><AlignCenterHorizontal className="size-4" /></IconBtn>
+        <IconBtn label="Align bottom edges" onClick={() => align("bottom")}><AlignEndHorizontal className="size-4" /></IconBtn>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <button type="button" disabled={els.length < 3} onClick={() => distribute("x")} className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand disabled:opacity-40">
+          <AlignHorizontalDistributeCenter className="size-4" /> Space evenly ↔
+        </button>
+        <button type="button" disabled={els.length < 3} onClick={() => distribute("y")} className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand disabled:opacity-40">
+          <AlignVerticalDistributeCenter className="size-4" /> Space evenly ↕
+        </button>
+      </div>
+      {els.length < 3 && <p className="text-xs text-muted">Select 3 or more elements to distribute spacing evenly.</p>}
+    </div>
+  );
+}
+
 function MultiProps({ els }: { els: DesignElement[] }) {
   const ids = els.map((e) => e.id);
   const u = useUpdate(ids);
@@ -116,6 +175,7 @@ function MultiProps({ els }: { els: DesignElement[] }) {
     <>
       <div className="px-4 pt-4 text-sm font-semibold">{els.length} elements selected</div>
       <ArrangeBar ids={ids} locked={locked} />
+      <Section title="Align to each other & spacing"><AlignAndDistribute els={els} /></Section>
       <Section title="Align to page"><AlignToPage ids={ids} /></Section>
       <Section title="Transparency">
         <Slider label="Opacity" value={op * 100} min={0} max={100} onLive={(v) => u.live({ opacity: v / 100 })} onDone={u.done} />

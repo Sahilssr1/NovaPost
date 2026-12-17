@@ -97,70 +97,177 @@ const docNow = () => useEditor.getState().doc;
 
 /* ---------------- templates ---------------- */
 
-type TplCard = { id: string; title: string; width: number; height: number; isPremium: boolean; thumbnailUrl: string | null; updatedAt: string; format: string };
+type TplCard = {
+  id: string;
+  title: string;
+  width: number;
+  height: number;
+  isPremium: boolean;
+  tier?: string;
+  thumbnailUrl: string | null;
+  updatedAt: string;
+  format: string;
+  category?: { slug: string; name: string; nameHi?: string | null } | null;
+  festival?: { slug: string; name: string } | null;
+};
+
+type Facet = { value: string; label: string };
+type TplSort = "trending" | "popular" | "newest";
+
+/** Clone a template page with fresh element/group ids so applying the same template twice never duplicates ids. */
+function cloneTemplatePage(page: DesignDoc["pages"][number], keepPageId?: string): DesignDoc["pages"][number] {
+  const groups = new Map<string, string>();
+  return {
+    ...structuredClone(page),
+    id: keepPageId ?? crypto.randomUUID().slice(0, 8),
+    elements: page.elements.map((el) => ({
+      ...structuredClone(el),
+      id: crypto.randomUUID().slice(0, 10),
+      groupId: el.groupId ? (groups.get(el.groupId) ?? groups.set(el.groupId, crypto.randomUUID().slice(0, 8)).get(el.groupId)) : undefined,
+    })),
+  };
+}
 
 function TemplatesPanel() {
   const doc = useEditor((s) => s.doc);
   const [q, setQ] = useState("");
   const [items, setItems] = useState<TplCard[]>([]);
+  const [categories, setCategories] = useState<Facet[]>([]);
+  const [category, setCategory] = useState("");
+  const [sort, setSort] = useState<TplSort>("popular");
+  const [page, setPage] = useState(1);
+  const [pages, setPages] = useState(1);
+  const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [applying, setApplying] = useState<string | null>(null);
   const [sameSize, setSameSize] = useState(true);
   const toast = useToast();
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    try {
-      const p = new URLSearchParams({ pageSize: "40", sort: "popular" });
-      if (q.trim()) p.set("q", q.trim());
-      const r = await api<{ items: TplCard[] }>(`/api/templates?${p}`);
-      const ratio = doc.width / doc.height;
-      setItems(sameSize ? r.items.filter((t) => Math.abs(t.width / t.height - ratio) < 0.02) : r.items);
-    } catch (e) {
-      toast.error(e);
-    } finally {
-      setLoading(false);
-    }
+  useEffect(() => {
+    api<{ categories: Facet[] }>("/api/templates/facets")
+      .then((r) => setCategories(r.categories ?? []))
+      .catch(() => setCategories([]));
+  }, []);
+
+  const load = useCallback(
+    async (nextPage: number, append: boolean) => {
+      setLoading(true);
+      try {
+        const p = new URLSearchParams({ pageSize: "40", page: String(nextPage), sort });
+        if (q.trim()) p.set("q", q.trim());
+        if (category) p.set("category", category);
+        const r = await api<{ items: TplCard[]; total: number; page: number; pages: number }>(`/api/templates?${p}`);
+        const ratio = doc.width / doc.height;
+        const visible = sameSize ? r.items.filter((t) => Math.abs(t.width / t.height - ratio) < 0.02) : r.items;
+        setItems((cur) => (append ? [...cur, ...visible] : visible));
+        setTotal(r.total);
+        setPage(r.page);
+        setPages(r.pages);
+      } catch (e) {
+        toast.error(e);
+      } finally {
+        setLoading(false);
+      }
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, sameSize, doc.width, doc.height]);
+    [q, category, sort, sameSize, doc.width, doc.height],
+  );
 
   useEffect(() => {
-    const t = setTimeout(load, q ? 350 : 0);
+    const t = setTimeout(() => load(1, false), q ? 350 : 0);
     return () => clearTimeout(t);
   }, [load, q]);
 
-  const apply = async (t: TplCard) => {
+  const apply = async (t: TplCard, asNewPage: boolean) => {
     const st = useEditor.getState();
     const hasContent = st.doc.pages[st.pageIndex].elements.length > 0;
-    if (hasContent && !confirm("Replace this page with the template? You can undo with Ctrl+Z.")) return;
+    if (!asNewPage && hasContent && !confirm("Replace this page with the template? You can undo with Ctrl+Z.")) return;
+    setApplying(t.id);
     try {
       const r = await api<{ template: { design: DesignDoc } }>(`/api/templates/${t.id}`);
       let tdoc = r.template.design;
       if (tdoc.width !== st.doc.width || tdoc.height !== st.doc.height) tdoc = resizeDoc(tdoc, st.doc.width, st.doc.height);
-      const page = tdoc.pages[0];
-      st.commitDoc((d) => ({ ...d, durationMs: d.durationMs ?? tdoc.durationMs, pages: d.pages.map((p, i) => (i === st.pageIndex ? { ...page, id: p.id } : p)) }));
+      const at = st.pageIndex;
+      st.commitDoc((d) => {
+        const incoming = tdoc.pages.map((p, i) => cloneTemplatePage(p, !asNewPage && i === 0 ? d.pages[at].id : undefined));
+        const nextPages = asNewPage
+          ? [...d.pages.slice(0, at + 1), ...incoming, ...d.pages.slice(at + 1)]
+          : [...d.pages.slice(0, at), ...incoming, ...d.pages.slice(at + 1)];
+        return { ...d, durationMs: d.durationMs ?? tdoc.durationMs, pages: nextPages };
+      });
+      if (asNewPage) st.setPage(at + 1);
       st.select([]);
+      toast.success(asNewPage ? "Template added as a new page" : "Template applied — every element is editable");
     } catch (e) {
       toast.error(e);
+    } finally {
+      setApplying(null);
     }
   };
 
   return (
     <div className="space-y-3">
-      <SearchBox value={q} onChange={setQ} placeholder="Search templates" />
-      <label className="flex items-center gap-2 text-xs text-muted">
-        <input type="checkbox" checked={sameSize} onChange={(e) => setSameSize(e.target.checked)} className="accent-[#7955E9]" /> Only this size ({doc.width}×{doc.height})
-      </label>
-      {loading && <Loader2 className="mx-auto size-5 animate-spin text-muted" />}
+      <SearchBox value={q} onChange={setQ} placeholder="Search templates, festivals, offers…" />
+      {categories.length > 0 && (
+        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Template categories">
+          {[{ value: "", label: "All" }, ...categories].map((c) => (
+            <button
+              key={c.value || "all"}
+              type="button"
+              onClick={() => setCategory(c.value)}
+              aria-pressed={category === c.value}
+              className={cn("shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition", category === c.value ? "bg-brand text-white ring-brand" : "bg-paper text-ink/70 ring-line hover:ring-brand hover:text-brand")}
+            >
+              {c.label}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="flex items-center justify-between gap-2">
+        <label className="flex items-center gap-2 text-xs text-muted">
+          <input type="checkbox" checked={sameSize} onChange={(e) => setSameSize(e.target.checked)} className="accent-[#7955E9]" /> Only this size ({doc.width}×{doc.height})
+        </label>
+        <select aria-label="Sort templates" value={sort} onChange={(e) => setSort(e.target.value as TplSort)} className="rounded-lg border border-line bg-white px-2 py-1 text-xs font-medium">
+          <option value="popular">Popular</option>
+          <option value="trending">Trending</option>
+          <option value="newest">Newest</option>
+        </select>
+      </div>
+      <p className="text-[11px] text-muted" aria-live="polite">
+        {loading && items.length === 0 ? "Loading templates…" : `${items.length} shown${total ? ` of ${total}` : ""} · click to use, + adds a new page`}
+      </p>
+      {loading && items.length === 0 && <Loader2 className="mx-auto size-5 animate-spin text-muted" />}
       <div className="columns-2 gap-2">
         {items.map((t) => (
-          <button key={t.id} type="button" onClick={() => apply(t)} className="group relative mb-2 block w-full overflow-hidden rounded-xl bg-paper ring-1 ring-line transition hover:ring-brand" title={t.title}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumbSrc(t)} alt={t.title} loading="lazy" className="w-full" style={{ aspectRatio: `${t.width}/${t.height}` }} />
-            {t.isPremium && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-sun text-ink"><Crown className="size-3" /></span>}
-          </button>
+          <div key={t.id} className="group relative mb-2 break-inside-avoid overflow-hidden rounded-xl bg-paper ring-1 ring-line transition hover:ring-brand">
+            <button type="button" onClick={() => apply(t, false)} disabled={applying === t.id} className="block w-full text-left" title={`Use “${t.title}” on this page`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumbSrc(t)} alt={t.title} loading="lazy" className="w-full" style={{ aspectRatio: `${t.width}/${t.height}` }} />
+              <span className="block px-2 py-1.5">
+                <span className="block truncate text-[11px] font-semibold text-ink">{t.title}</span>
+                <span className="block truncate text-[10px] text-muted">{t.festival?.name ?? t.category?.name ?? t.format}</span>
+              </span>
+            </button>
+            {t.isPremium && <span className="absolute right-1.5 top-1.5 grid size-5 place-items-center rounded-full bg-sun text-ink" title="Premium template"><Crown className="size-3" /></span>}
+            <button
+              type="button"
+              onClick={() => apply(t, true)}
+              disabled={applying === t.id}
+              title="Add as a new page"
+              aria-label={`Add “${t.title}” as a new page`}
+              className="absolute bottom-12 right-1.5 grid size-7 place-items-center rounded-full bg-white/95 text-base font-bold text-brand shadow ring-1 ring-line transition hover:bg-brand hover:text-white"
+            >
+              {applying === t.id ? <Loader2 className="size-3.5 animate-spin" /> : "+"}
+            </button>
+          </div>
         ))}
       </div>
       {!loading && items.length === 0 && <p className="text-center text-sm text-muted">No templates found{sameSize ? " for this size. Untick “Only this size” to see more." : "."}</p>}
+      {page < pages && (
+        <button type="button" disabled={loading} onClick={() => load(page + 1, true)} className="w-full rounded-xl bg-paper py-2.5 text-sm font-semibold ring-1 ring-line transition hover:ring-brand disabled:opacity-50">
+          {loading ? "Loading…" : "Load more templates"}
+        </button>
+      )}
     </div>
   );
 }
@@ -458,6 +565,36 @@ function IconPicker({ kind, suggest, cols, placeholder, recolour }: { kind: "ico
 
 /* ---------------- background ---------------- */
 
+
+/** Locally generated pattern backgrounds (no external assets, no licence issues). */
+function patternSrc(kind: string, base: string, ink: string): string {
+  const tile =
+    kind === "dots"
+      ? `<circle cx="18" cy="18" r="5" fill="${ink}" fill-opacity="0.35"/><circle cx="54" cy="54" r="5" fill="${ink}" fill-opacity="0.2"/>`
+      : kind === "grid"
+        ? `<path d="M72 0H0V72" fill="none" stroke="${ink}" stroke-opacity="0.25" stroke-width="2"/>`
+        : kind === "diagonal"
+          ? `<path d="M-18 18L18 -18M0 72L72 0M54 90L90 54" stroke="${ink}" stroke-opacity="0.3" stroke-width="10"/>`
+          : kind === "rings"
+            ? `<circle cx="36" cy="36" r="24" fill="none" stroke="${ink}" stroke-opacity="0.35" stroke-width="5"/><circle cx="36" cy="36" r="8" fill="${ink}" fill-opacity="0.35"/>`
+            : kind === "waves"
+              ? `<path d="M0 36 Q18 12 36 36 T72 36" fill="none" stroke="${ink}" stroke-opacity="0.4" stroke-width="5" stroke-linecap="round"/>`
+              : `<circle cx="14" cy="16" r="6" fill="${ink}"/><rect x="42" y="8" width="14" height="6" rx="3" fill="${ink}" fill-opacity="0.6" transform="rotate(30 49 11)"/><path d="M18 52l5 10 10 1-8 7 2 10-9-6-9 6 2-10-8-7 10-1z" fill="${ink}" fill-opacity="0.75"/><circle cx="58" cy="58" r="5" fill="${ink}" fill-opacity="0.5"/>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1080" viewBox="0 0 1080 1080"><defs><pattern id="p" width="72" height="72" patternUnits="userSpaceOnUse">${tile}</pattern></defs><rect width="1080" height="1080" fill="${base}"/><rect width="1080" height="1080" fill="url(#p)"/></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+const PATTERNS: { kind: string; label: string; base: string; ink: string }[] = [
+  { kind: "dots", label: "Dots", base: "#FFF4E0", ink: "#FF6B4A" },
+  { kind: "grid", label: "Grid", base: "#FAF9F6", ink: "#7955E9" },
+  { kind: "diagonal", label: "Stripes", base: "#101828", ink: "#FFD447" },
+  { kind: "rings", label: "Rings", base: "#EAE8FF", ink: "#7955E9" },
+  { kind: "waves", label: "Waves", base: "#E8F7F0", ink: "#2A9D8F" },
+  { kind: "confetti", label: "Confetti", base: "#7A1F3D", ink: "#FFD447" },
+  { kind: "dots", label: "Night dots", base: "#1F3A93", ink: "#FFFFFF" },
+  { kind: "confetti", label: "Party", base: "#FFF4E0", ink: "#E63946" },
+];
+
 function BackgroundPanel() {
   const { brandColors } = useEditorCtx();
   const st = useEditor.getState;
@@ -485,6 +622,21 @@ function BackgroundPanel() {
           ))}
         </div>
       </div>
+      <div>
+        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Patterns</h3>
+        <div className="grid grid-cols-4 gap-2">
+          {PATTERNS.map((p) => {
+            const src = patternSrc(p.kind, p.base, p.ink);
+            return (
+              <button key={p.label} type="button" aria-label={`${p.label} pattern background`} title={p.label} onClick={() => st().setBackground({ type: "image", src }, allPages)} className="aspect-square rounded-lg ring-1 ring-black/10 transition hover:scale-105" style={{ backgroundImage: `url("${src}")`, backgroundSize: "cover" }} />
+            );
+          })}
+        </div>
+      </div>
+      <label className="flex items-center justify-between gap-3 rounded-xl bg-paper px-3 py-2.5 text-sm ring-1 ring-line">
+        <span className="font-medium">Custom colour</span>
+        <input type="color" aria-label="Custom background colour" defaultValue="#7955E9" onChange={(e) => st().setBackground({ type: "solid", color: e.target.value }, allPages)} className="size-9 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
+      </label>
       <p className="text-xs text-muted">To use a photo as the background, select an image on the page and choose “Set as background” in Uploads or Photos.</p>
     </div>
   );

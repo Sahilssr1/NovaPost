@@ -41,6 +41,8 @@ type SaveState = "saved" | "saving" | "dirty" | "error";
 
 export function Editor(props: EditorProps) {
   const toast = useToast();
+  const router = useRouter();
+  const [duplicating, setDuplicating] = useState(false);
   const [title, setTitle] = useState(props.title);
   const [tab, setTab] = useState<LeftTab | null>(() => (typeof window !== "undefined" && window.innerWidth < 768 ? null : "templates"));
   const [propsOpen, setPropsOpen] = useState(false);
@@ -161,6 +163,23 @@ export function Editor(props: EditorProps) {
     }
   };
 
+  const duplicateDesign = async () => {
+    if (props.mode !== "design" || duplicating) return;
+    setDuplicating(true);
+    try {
+      await saveNow();
+      const r = await api<{ design: { id: string } }>("/api/designs", {
+        method: "POST",
+        json: { title: `${title} copy`.slice(0, 120), format: props.format, data: useEditor.getState().doc },
+      });
+      toast.success("Design duplicated");
+      router.push(`/editor/${r.design.id}`);
+    } catch (e) {
+      toast.error(e);
+      setDuplicating(false);
+    }
+  };
+
   useShortcuts(saveNow);
 
   return (
@@ -168,7 +187,7 @@ export function Editor(props: EditorProps) {
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href={googleFontsHref()} />
       <div className="flex h-dvh select-none flex-col overflow-hidden bg-paper text-ink [&_input]:select-text [&_textarea]:select-text">
-        <TopBar backHref={props.backHref} title={title} onRename={renameTitle} save={save} onSave={saveNow} onExport={() => setExportOpen(true)} onResize={() => setResizeOpen(true)} mode={props.mode} isPremium={props.isPremium} />
+        <TopBar backHref={props.backHref} title={title} onRename={renameTitle} save={save} onSave={saveNow} onExport={() => setExportOpen(true)} onResize={() => setResizeOpen(true)} onDuplicate={props.mode === "design" ? duplicateDesign : undefined} duplicating={duplicating} mode={props.mode} isPremium={props.isPremium} />
         <div className="flex min-h-0 flex-1">
           <LeftPanel />
           <main className="relative flex min-w-0 flex-1 flex-col pb-[60px] md:pb-0">
@@ -189,7 +208,7 @@ export function Editor(props: EditorProps) {
 
 /* ---------------- top bar ---------------- */
 
-function TopBar({ backHref, title, onRename, save, onSave, onExport, onResize, mode, isPremium }: { backHref: string; title: string; onRename: (t: string) => void; save: SaveState; onSave: () => void; onExport: () => void; onResize: () => void; mode: "design" | "template"; isPremium: boolean }) {
+function TopBar({ backHref, title, onRename, save, onSave, onExport, onResize, onDuplicate, duplicating, mode, isPremium }: { backHref: string; title: string; onRename: (t: string) => void; save: SaveState; onSave: () => void; onExport: () => void; onResize: () => void; onDuplicate?: () => void; duplicating?: boolean; mode: "design" | "template"; isPremium: boolean }) {
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
   const zoom = useEditor((s) => s.zoom);
@@ -228,6 +247,11 @@ function TopBar({ backHref, title, onRename, save, onSave, onExport, onResize, m
       <button type="button" title="Undo (Ctrl+Z)" aria-label="Undo" disabled={!canUndo} onClick={() => st().undo()} className="grid size-9 place-items-center rounded-lg hover:bg-ink/5 disabled:opacity-30"><Undo2 className="size-4" /></button>
       <button type="button" title="Redo (Ctrl+Shift+Z)" aria-label="Redo" disabled={!canRedo} onClick={() => st().redo()} className="grid size-9 place-items-center rounded-lg hover:bg-ink/5 disabled:opacity-30"><Redo2 className="size-4" /></button>
       <button type="button" onClick={onResize} className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium hover:bg-ink/5 md:flex"><Maximize2 className="size-4" /> Resize</button>
+      {onDuplicate && (
+        <button type="button" onClick={onDuplicate} disabled={duplicating} title="Duplicate this design" className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium hover:bg-ink/5 disabled:opacity-50 md:flex">
+          {duplicating ? <Loader2 className="size-4 animate-spin" /> : <Copy className="size-4" />} Duplicate
+        </button>
+      )}
       <span className="ml-1 hidden text-xs tabular-nums text-muted lg:inline">{doc.width} × {doc.height}</span>
 
       <div className="mx-auto flex min-w-0 items-center gap-2">
