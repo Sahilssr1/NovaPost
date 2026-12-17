@@ -52,6 +52,10 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   centred, backgrounds/frames stretch, edge strips pinned) × languages (AI translation via `translatePosterTexts`, script
   fonts, fit text). Variants link to the master (`variantOfId` + unique `variantKey`), so re-runs skip existing ones.
   Bump `VARIANT_ENGINE_VERSION` when the rules change (cached previews). Language variants need `ANTHROPIC_API_KEY`.
+- **Landing page** (signed-out `/`): scroll story in `src/components/marketing/story/` (StoryLanding.tsx + story.css).
+  The previous hero is kept in `ClassicHero.tsx`: `LANDING_DESIGN=classic` in `.env` brings it back; `/?design=classic`
+  previews it. Git tag `landing-classic-2026-12-17` = the last commit with only the old design.
+  Card photos: free Pexels photos in `public/landing/*.jpg`, listed in `story/showcase.ts` (swap a file to change a card).
 - **QR codes** are image elements with an SVG `src` plus a `qr` field (kind, fields, colours).
 
 ## Local development

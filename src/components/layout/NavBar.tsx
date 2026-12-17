@@ -9,7 +9,7 @@ import { LangToggle } from "./LangToggle";
 
 type Labels = Record<"templates" | "festivals" | "business" | "video" | "ai" | "pricing" | "login" | "signup" | "start" | "dashboard" | "admin" | "search", string>;
 
-export function NavBar({ user, locale, labels }: { user: { name: string; staff: boolean } | null; locale: "en" | "hi"; labels: Labels }) {
+export function NavBar({ user, locale, labels, heroDark: heroDarkInitial = false }: { user: { name: string; staff: boolean } | null; locale: "en" | "hi"; labels: Labels; heroDark?: boolean }) {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [q, setQ] = useState("");
@@ -22,6 +22,9 @@ export function NavBar({ user, locale, labels }: { user: { name: string; staff: 
     return () => window.removeEventListener("scroll", on);
   }, []);
   useEffect(() => setOpen(false), [pathname]);
+  // light-on-dark only over a hero that asks for it (the classic violet landing hero has data-hero-dark)
+  const [heroDark, setHeroDark] = useState(heroDarkInitial);
+  useEffect(() => setHeroDark(!!document.querySelector("[data-hero-dark]")), [pathname]);
 
   const links = [
     { href: "/templates", label: labels.templates },
@@ -31,8 +34,8 @@ export function NavBar({ user, locale, labels }: { user: { name: string; staff: 
     { href: "/ai", label: labels.ai },
     { href: "/pricing", label: labels.pricing },
   ];
-  // Over the signed-out home hero (deep violet) the bar starts light-on-dark.
-  const onDark = pathname === "/" && !user && !scrolled && !open;
+  // Over the classic signed-out home hero (deep violet) the bar starts light-on-dark.
+  const onDark = heroDark && pathname === "/" && !user && !scrolled && !open;
   const linkTone = onDark ? "text-white/85 hover:bg-white/10 hover:text-white" : "hover:bg-ink/5";
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -45,7 +48,7 @@ export function NavBar({ user, locale, labels }: { user: { name: string; staff: 
   };
 
   return (
-    <header className={`sticky top-0 z-50 border-b transition-[background-color,border-color] duration-200 ${scrolled ? "border-line/70 bg-paper/95" : "border-transparent bg-transparent"}`}>
+    <header className={`kx-nav sticky top-0 z-50 border-b transition-[background-color,border-color] duration-200 ${scrolled ? "border-line/70 bg-paper/95" : "border-transparent bg-transparent"}`}>
       <div className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-4 px-4 sm:px-6">
         <Logo dark={onDark} />
         <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Main">
