@@ -199,8 +199,9 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
           ))}
         {data?.items.length === 0 && <li className="col-span-full rounded-2xl border border-dashed border-line bg-white py-14 text-center text-muted">No templates here yet.</li>}
         {data?.items.map((t) => (
-          <li key={t.id} className={cn("group relative flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-white shadow-card", picked.has(t.id) ? "border-brand ring-2 ring-brand" : "border-line")}>
-            <div className="relative">
+          <li key={t.id} className={cn("group relative flex min-w-0 flex-col rounded-2xl border bg-white shadow-card", picked.has(t.id) ? "border-brand ring-2 ring-brand" : "border-line", menu === t.id && "z-30")}>
+            {/* no overflow-hidden on the card: it would cut off the ⋮ menu */}
+            <div className="relative overflow-hidden rounded-t-2xl">
             <Link href={ah(`/admin/templates/${t.id}/edit`)} className="relative grid aspect-square place-items-center bg-paper p-3" aria-label={`Edit design of ${t.title}`}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={thumbSrc(t)} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
