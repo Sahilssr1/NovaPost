@@ -6,6 +6,7 @@ import { Menu, Search, X, LayoutDashboard, Shield, LogOut } from "lucide-react";
 import { Logo } from "./Logo";
 import { ButtonLink } from "@/components/ui/Button";
 import { LangToggle } from "./LangToggle";
+import { FEATURES } from "@/lib/features";
 
 type Labels = Record<"templates" | "festivals" | "business" | "video" | "ai" | "pricing" | "login" | "signup" | "start" | "dashboard" | "admin" | "search", string>;
 
@@ -22,6 +23,9 @@ export function NavBar({ user, locale, labels, heroDark: heroDarkInitial = false
     return () => window.removeEventListener("scroll", on);
   }, []);
   useEffect(() => setOpen(false), [pathname]);
+  // read ?kind= after load (reading it while rendering would differ between server and browser)
+  const [kind, setKind] = useState<string | null>(null);
+  useEffect(() => setKind(new URLSearchParams(window.location.search).get("kind")), [pathname]);
   // light-on-dark only over a hero that asks for it (the classic violet landing hero has data-hero-dark)
   const [heroDark, setHeroDark] = useState(heroDarkInitial);
   useEffect(() => setHeroDark(!!document.querySelector("[data-hero-dark]")), [pathname]);
@@ -31,12 +35,20 @@ export function NavBar({ user, locale, labels, heroDark: heroDarkInitial = false
     { href: "/festivals", label: labels.festivals },
     { href: "/business", label: labels.business },
     { href: "/templates?kind=VIDEO", label: labels.video },
-    { href: "/ai", label: labels.ai },
+    ...(FEATURES.aiDesign ? [{ href: "/ai", label: labels.ai }] : []),
     { href: "/pricing", label: labels.pricing },
   ];
   // Over the classic signed-out home hero (deep violet) the bar starts light-on-dark.
   const onDark = heroDark && pathname === "/" && !user && !scrolled && !open;
-  const linkTone = onDark ? "text-white/85 hover:bg-white/10 hover:text-white" : "hover:bg-ink/5";
+  const linkTone = onDark ? "text-white/90 hover:bg-white/10 hover:text-white" : "text-ink hover:bg-ink/[0.06]";
+  // crisp, slightly tight bold text in a soft rounded hover pill
+  const linkBase = "kx-navlink inline-flex h-10 items-center whitespace-nowrap rounded-xl px-3.5 text-[15px] font-bold tracking-[-0.015em] transition-colors duration-150";
+  const isActive = (href: string) => {
+    const [path, query] = href.split("?");
+    if (pathname !== path) return false;
+    // "Templates" and "Video" share /templates: only one of them is the current page
+    return query ? kind === "VIDEO" : kind !== "VIDEO";
+  };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     router.push(`/templates${q.trim() ? `?q=${encodeURIComponent(q.trim())}` : ""}`);
@@ -51,9 +63,9 @@ export function NavBar({ user, locale, labels, heroDark: heroDarkInitial = false
     <header className={`kx-nav sticky top-0 z-50 border-b transition-[background-color,border-color] duration-200 ${scrolled ? "border-line/70 bg-paper/95" : "border-transparent bg-transparent"}`}>
       <div className="mx-auto flex h-[72px] max-w-[1320px] items-center gap-4 px-4 sm:px-6">
         <Logo dark={onDark} />
-        <nav className="ml-4 hidden items-center gap-1 xl:flex" aria-label="Main">
+        <nav className="ml-3 hidden items-center gap-0.5 xl:flex" aria-label="Main">
           {links.map((l) => (
-            <Link key={l.href} href={l.href} className={`whitespace-nowrap rounded-full px-3 py-2 text-[15px] font-semibold transition ${linkTone} ${onDark ? "" : pathname === l.href.split("?")[0] ? "text-brand" : "text-ink/80"}`}>
+            <Link key={l.href} href={l.href} aria-current={isActive(l.href) ? "page" : undefined} className={`${linkBase} ${!onDark && isActive(l.href) ? "bg-brand/10 text-brand hover:bg-brand/15" : linkTone}`}>
               {l.label}
             </Link>
           ))}
@@ -84,7 +96,7 @@ export function NavBar({ user, locale, labels, heroDark: heroDarkInitial = false
               </button>
             </>
           ) : (
-            <Link href="/login" className={`hidden rounded-full px-3 py-2 text-[15px] font-semibold sm:inline-flex ${onDark ? linkTone : "text-ink/80 hover:bg-ink/5"}`}>
+            <Link href="/login" className={`${linkBase} hidden sm:inline-flex ${linkTone}`}>
               {labels.login}
             </Link>
           )}

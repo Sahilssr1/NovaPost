@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { ArrowUpRight, BellRing, Play, Sparkles } from "lucide-react";
+import { ArrowUpRight, BellRing, Play, QrCode, Sparkles } from "lucide-react";
+import { FEATURES } from "@/lib/features";
 
 const UPCOMING = ["Makar Sankranti", "Republic Day", "Holi", "Eid", "Raksha Bandhan", "Diwali"];
 
@@ -46,7 +47,8 @@ export function FeatureBento({ locale, resizeSample }: { locale: "en" | "hi"; re
         </div>
       </Tile>
 
-      {/* AI */}
+      {/* AI (while AI is switched off, this spot shows UPI QR codes instead) */}
+      {FEATURES.aiDesign ? (
       <Tile href="/ai" className="bg-mint text-ink">
         <h3 className="flex items-center gap-2 font-display text-xl font-bold"><Sparkles className="size-5 text-[#0F7B5C]" /> Words, written for you.</h3>
         <p className="mt-1 text-sm text-ink/70">Captions, offers and festival wishes in seconds.</p>
@@ -55,6 +57,18 @@ export function FeatureBento({ locale, resizeSample }: { locale: "en" | "hi"; re
           <p className="w-fit rounded-2xl rounded-bl-md bg-ink px-3 py-2 text-white">🪔 Is Diwali, mithaas dugni! Flat 20% off on all gift boxes.</p>
         </div>
       </Tile>
+      ) : (
+      <Tile href="/create" className="bg-mint text-ink">
+        <h3 className="flex items-center gap-2 font-display text-xl font-bold"><QrCode className="size-5 text-[#0F7B5C]" /> Scan & pay, on every post.</h3>
+        <p className="mt-1 text-sm text-ink/70">Add your UPI, WhatsApp or website QR code to any design.</p>
+        <div className="mt-auto flex items-center gap-3">
+          <span className="grid size-16 grid-cols-5 gap-[3px] rounded-xl bg-white p-2 shadow-sm" aria-hidden>
+            {[1,1,1,0,1, 1,0,1,1,0, 1,1,0,1,1, 0,1,1,0,1, 1,0,1,1,1].map((on, i) => <span key={i} className={`rounded-[1px] ${on ? "bg-ink" : ""}`} />)}
+          </span>
+          <span className="rounded-2xl rounded-bl-md bg-ink px-3 py-2 text-sm text-white">Scan to pay ₹499 · UPI</span>
+        </div>
+      </Tile>
+      )}
 
       {/* video */}
       <Tile href="/templates?kind=VIDEO" className="bg-night text-white">

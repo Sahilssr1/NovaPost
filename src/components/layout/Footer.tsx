@@ -1,10 +1,11 @@
+import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { Logo } from "./Logo";
 
 const cols = [
   { title: "Create", links: [["Instagram posts", "/templates?format=instagram-post"], ["Stories & status", "/templates?format=instagram-story"], ["Business posters", "/templates?format=business-poster"], ["Invitations", "/templates?category=invitation"], ["Visiting cards", "/templates?category=visiting-card"], ["Video & reels", "/templates?kind=VIDEO"]] },
   { title: "Discover", links: [["Festival calendar", "/festivals"], ["Business categories", "/business"], ["Essentials templates", "/templates?tier=ESSENTIALS"], ["New arrivals", "/templates?sort=newest"], ["Hindi templates", "/templates?lang=hi"]] },
-  { title: "Product", links: [["AI Design", "/ai"], ["Pricing", "/pricing"], ["Become a creator", "/creators"], ["Brand kit", "/dashboard/brand-kit"], ["My designs", "/dashboard"], ["Contact us", "/contact"]] },
+  { title: "Product", links: [...(FEATURES.aiDesign ? [["AI Design", "/ai"]] : []), ["Pricing", "/pricing"], ["Become a creator", "/creators"], ["Brand kit", "/dashboard/brand-kit"], ["My designs", "/dashboard"], ["Contact us", "/contact"]] },
 ];
 
 export function Footer() {

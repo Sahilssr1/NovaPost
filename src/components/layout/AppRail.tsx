@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { FEATURES } from "@/lib/features";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -109,7 +110,7 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
             <Tile href="/festivals" icon={PartyPopper} label={labels.festivals} tint="bg-coral/10 text-coral" />
             <Tile href="/business" icon={Store} label={labels.business} tint="bg-brand/10 text-brand" />
             <Tile href="/templates?kind=VIDEO" icon={Clapperboard} label={labels.video} tint="bg-purple-100 text-purple-700" />
-            <Tile href="/ai" icon={Sparkles} label={labels.ai} tint="bg-sun/30 text-amber-700" />
+            {FEATURES.aiDesign && <Tile href="/ai" icon={Sparkles} label={labels.ai} tint="bg-sun/30 text-amber-700" />}
             <Tile href="/dashboard/favorites" icon={Heart} label={labels.favorites} tint="bg-pink-100 text-pink-600" />
             <Tile href="/dashboard/uploads" icon={Upload} label={labels.uploads} tint="bg-mint/60 text-emerald-700" />
             <Tile href="/dashboard/downloads" icon={Download} label={labels.downloads} tint="bg-sky-100 text-sky-700" />

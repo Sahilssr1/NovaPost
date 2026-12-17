@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Captions, Eraser, Maximize2, Languages, Layers, Sparkles } from "lucide-react";
+import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
+import { FEATURES } from "@/lib/features";
 import { aiConfigured } from "@/lib/ai";
 import { AIStudio } from "@/components/ai/AIStudio";
 import { Badge } from "@/components/ui/Badge";
@@ -9,6 +11,7 @@ export const metadata: Metadata = { title: "AI Design", description: "Generate e
 export const dynamic = "force-dynamic";
 
 export default async function AIPage() {
+  if (!FEATURES.aiDesign) notFound(); // hidden until AI is set up (src/lib/features.ts)
   const user = await getCurrentUser();
   const cfg = aiConfigured();
   const features = [

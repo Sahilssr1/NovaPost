@@ -56,6 +56,8 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   The previous hero is kept in `ClassicHero.tsx`: `LANDING_DESIGN=classic` in `.env` brings it back; `/?design=classic`
   previews it. Git tag `landing-classic-2026-12-17` = the last commit with only the old design.
   Card photos: free Pexels photos in `public/landing/*.jpg`, listed in `story/showcase.ts` (swap a file to change a card).
+- **Feature switches** in `src/lib/features.ts`: `aiDesign` (off) hides the AI Design page + all its links
+  (navbar, footer, app menu, home tile → shows a UPI QR tile instead, sitemap). Turn on once AI is set up.
 - **QR codes** are image elements with an SVG `src` plus a `qr` field (kind, fields, colours).
 
 ## Local development

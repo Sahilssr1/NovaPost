@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/db";
 import { appUrl } from "@/lib/site-url";
@@ -19,7 +20,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     page("/templates", 0.9, "daily"),
     page("/festivals", 0.9, "daily"),
     page("/business", 0.8, "weekly"),
-    page("/ai", 0.6, "monthly"),
+    ...(FEATURES.aiDesign ? [page("/ai", 0.6, "monthly")] : []),
     page("/pricing", 0.6, "monthly"),
     page("/creators", 0.5, "monthly"),
     ...festivals.map((f) => page(`/templates?festival=${f.slug}`, 0.7, "weekly")),
