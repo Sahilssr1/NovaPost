@@ -124,25 +124,3 @@ export function AuthForm({ mode, google = false }: { mode: "login" | "signup"; g
     </form>
   );
 }
-
-export function AuthShell({ title, sub, children }: { title: string; sub: string; children: React.ReactNode }) {
-  return (
-    <div className="mx-auto grid max-w-[1100px] items-center gap-10 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:py-16">
-      <div className="hidden lg:block">
-        <div className="relative aspect-square overflow-hidden rounded-[2.5rem] bg-brand p-10 text-white">
-          <div className="absolute -right-16 -top-16 size-72 rounded-full bg-sun" />
-          <div className="absolute -bottom-24 -left-10 size-80 rounded-full bg-coral" />
-          <div className="relative flex h-full flex-col justify-end">
-            <p className="font-display text-5xl font-extrabold leading-none">Design it.<br />Post it.<br /><span className="text-sun">Grow it.</span></p>
-            <p className="mt-4 max-w-sm text-white/80">Festival wishes, offers and ads for your business — ready in minutes.</p>
-          </div>
-        </div>
-      </div>
-      <div className="mx-auto w-full max-w-md rounded-[2rem] bg-white p-8 shadow-card ring-1 ring-ink/5">
-        <h1 className="font-display text-3xl font-extrabold">{title}</h1>
-        <p className="mb-6 mt-1 text-muted">{sub}</p>
-        {children}
-      </div>
-    </div>
-  );
-}
