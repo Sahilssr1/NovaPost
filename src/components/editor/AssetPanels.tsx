@@ -273,3 +273,118 @@ export function PhotosPanel() {
     </div>
   );
 }
+
+/* ---------------- Pixabay illustrations & clip-art (Elements → Stickers) ---------------- */
+
+const ART_TOPICS = ["diwali", "diya", "rangoli", "mandala", "holi", "ganesha", "rakhi", "flowers", "floral frame", "birthday", "wedding", "sale", "christmas", "eid", "food", "cartoon"];
+
+export function PixabayArtPanel() {
+  const [enabled, setEnabled] = useState<boolean | null>(null);
+  const [type, setType] = useState<"vector" | "illustration">("vector");
+  const [q, setQ] = useState("");
+  const [submitted, setSubmitted] = useState("");
+  const [results, setResults] = useState<Result[]>([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [importing, setImporting] = useState<string | null>(null);
+  const toast = useToast();
+  const place = usePlaceImage();
+
+  useEffect(() => {
+    api<{ providers: Provider[] }>("/api/assets/search")
+      .then((r) => setEnabled(!!r.providers.find((p) => p.id === "pixabay")?.enabled))
+      .catch(() => setEnabled(false));
+  }, []);
+
+  const run = useCallback(async (term: string, p: number, t: "vector" | "illustration") => {
+    if (!term.trim()) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const r = await api<{ results: Result[]; hasMore: boolean }>(`/api/assets/search?provider=pixabay&type=${t}&q=${encodeURIComponent(term)}&page=${p}`);
+      setResults((cur) => (p === 1 ? r.results : [...cur, ...r.results]));
+      setHasMore(r.hasMore);
+      setPage(p);
+    } catch (e) {
+      setError((e as Error).message);
+      if (p === 1) setResults([]);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const search = (term: string, t = type) => {
+    setQ(term);
+    setSubmitted(term);
+    run(term, 1, t);
+  };
+
+  const pick = async (r: Result) => {
+    setImporting(r.externalId);
+    try {
+      const res = await api<{ asset: { id: string; url: string; width: number | null; height: number | null } }>("/api/assets/import", { method: "POST", json: { provider: r.provider, externalId: r.externalId } });
+      place(res.asset.url, res.asset, { assetId: res.asset.id, name: r.title.split(",")[0].slice(0, 120) });
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setImporting(null);
+    }
+  };
+
+  if (enabled === null) return <Loader2 className="mx-auto size-5 animate-spin text-muted" />;
+  if (!enabled)
+    return (
+      <div className="rounded-xl bg-paper p-3 text-xs text-ink/80 ring-1 ring-line">
+        Clip-art and illustrations aren&apos;t switched on yet. Use the 3D &amp; colour icons for now.
+      </div>
+    );
+
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-1.5">
+        {([["vector", "Clip-art"], ["illustration", "Illustrations"]] as const).map(([t, label]) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => {
+              setType(t);
+              if (submitted) run(submitted, 1, t);
+            }}
+            className={cn("rounded-full px-3 py-1 text-xs font-medium ring-1", type === t ? "bg-ink text-white ring-ink" : "ring-line hover:ring-ink/30")}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <SearchBox value={q} onChange={setQ} placeholder={type === "vector" ? "Search clip-art (diya, frame…)" : "Search illustrations"} onSubmit={() => search(q)} />
+      <div className="flex flex-wrap gap-1.5">
+        {ART_TOPICS.map((t) => (
+          <button key={t} type="button" onClick={() => search(t)} className={cn("rounded-full px-2.5 py-1 text-xs ring-1 hover:ring-brand", submitted === t ? "bg-brand/10 text-brand ring-brand/40" : "bg-paper ring-line")}>{t}</button>
+        ))}
+      </div>
+      {error && <p className="rounded-lg bg-coral/10 px-3 py-2 text-xs text-coral">{error}</p>}
+      {!submitted && !loading && <p className="text-center text-xs text-muted">Pick a topic or search to see artwork.</p>}
+      <div className="columns-2 gap-2">
+        {results.map((r) => (
+          <div key={r.externalId} className="mb-2 break-inside-avoid overflow-hidden rounded-xl bg-[repeating-conic-gradient(#0000000d_0_25%,transparent_0_50%)] bg-[length:14px_14px] ring-1 ring-line hover:ring-brand">
+            <button type="button" onClick={() => pick(r)} className="relative block w-full" title={`Add ${r.title}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={r.thumbUrl} alt={r.title} loading="lazy" className="w-full" />
+              {importing === r.externalId && <span className="absolute inset-0 grid place-items-center bg-white/60"><Loader2 className="size-5 animate-spin text-brand" /></span>}
+            </button>
+          </div>
+        ))}
+      </div>
+      {loading && <Loader2 className="mx-auto size-5 animate-spin text-muted" />}
+      {!loading && hasMore && <button type="button" onClick={() => run(submitted, page + 1, type)} className="w-full rounded-xl py-2 text-sm font-semibold text-brand ring-1 ring-line hover:ring-brand">Load more</button>}
+      {!loading && submitted && results.length === 0 && !error && <p className="text-center text-sm text-muted">Nothing found. Try another English word.</p>}
+      <p className="text-[11px] text-muted">
+        Artwork from{" "}
+        <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">Pixabay</a>
+        , free for commercial use, no credit needed. Clip-art usually has a see-through background.
+      </p>
+    </div>
+  );
+}

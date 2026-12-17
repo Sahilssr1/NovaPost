@@ -22,13 +22,16 @@ export type AssetResult = {
   attribution?: string;
 };
 
+/** Pixabay only: illustration / vector (clip-art) instead of photos. */
+export type SearchOpts = { imageType?: "photo" | "illustration" | "vector" };
+
 export interface AssetProvider {
   id: string;
   name: string;
   /** false when the provider needs an API key that isn't configured */
   enabled(): boolean;
   needsKey?: string;
-  search(q: string, page: number): Promise<{ results: AssetResult[]; hasMore: boolean }>;
+  search(q: string, page: number, opts?: SearchOpts): Promise<{ results: AssetResult[]; hasMore: boolean }>;
   get(externalId: string): Promise<AssetResult | null>;
 }
 
@@ -126,8 +129,9 @@ const pixabay: AssetProvider = {
   name: "Pixabay",
   needsKey: "PIXABAY_API_KEY",
   enabled: () => !!process.env.PIXABAY_API_KEY,
-  async search(q, page) {
-    const res = await fetch(`https://pixabay.com/api/?key=${process.env.PIXABAY_API_KEY}&q=${encodeURIComponent(q)}&page=${page}&per_page=24&safesearch=true&image_type=photo`, { signal: timeout() });
+  async search(q, page, opts) {
+    const type = opts?.imageType ?? "photo";
+    const res = await fetch(`https://pixabay.com/api/?key=${process.env.PIXABAY_API_KEY}&q=${encodeURIComponent(q)}&page=${page}&per_page=24&safesearch=true&image_type=${type}`, { signal: timeout() });
     if (!res.ok) throw new Error(`Pixabay returned ${res.status}`);
     const json = (await res.json()) as { hits: PXItem[]; totalHits: number };
     return { results: json.hits.map(mapPX), hasMore: page * 24 < json.totalHits };

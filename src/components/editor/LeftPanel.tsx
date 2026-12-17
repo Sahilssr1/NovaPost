@@ -15,7 +15,7 @@ import { useEditor } from "./store";
 import { useEditorCtx, type LeftTab } from "./context";
 import { iconEl, motifEls, shapeEl, textEl, resizeDoc } from "./ops";
 import { fillToCss, iconUrl } from "./render-utils";
-import { UploadsPanel, PhotosPanel } from "./AssetPanels";
+import { UploadsPanel, PhotosPanel, PixabayArtPanel } from "./AssetPanels";
 import { BrandPanel } from "./BrandPanel";
 import { AIPanel } from "./AIPanel";
 import { AddQrBlock } from "./QrPanel";
@@ -263,8 +263,28 @@ function ElementsPanel() {
       </div>
       {sub === "shapes" && <ShapesView />}
       {sub === "emoji" && <IconPicker key="emoji" kind="emoji" suggest={EMOJI_SUGGEST} cols={5} placeholder="Search emoji (diya, heart, gift…)" note="Emoji: Noto (Google, Apache 2.0) and Fluent (Microsoft, MIT). Free to use in your designs." />}
-      {sub === "stickers" && <IconPicker key="sticker" kind="sticker" suggest={STICKER_SUGGEST} cols={4} placeholder="Search stickers (shop, offer, party…)" note="Stickers: Fluent Emoji (Microsoft, MIT) and Flat Color Icons (MIT). Free to use in your designs." />}
+      {sub === "stickers" && <StickersView />}
       {sub === "icons" && <IconPicker key="icon" kind="icon" suggest={ICON_SUGGEST} cols={5} placeholder="Search 10,000+ icons" recolour note="Icons: Phosphor, Tabler, Lucide (MIT/ISC) and Material (Apache 2.0). Pick a colour after adding." />}
+    </div>
+  );
+}
+
+function StickersView() {
+  const [src, setSrc] = useState<"emoji" | "pixabay">("emoji");
+  return (
+    <div className="space-y-3">
+      <div className="flex gap-1.5">
+        {([["emoji", "3D & colour icons"], ["pixabay", "Clip-art & illustrations"]] as const).map(([id, label]) => (
+          <button key={id} type="button" onClick={() => setSrc(id)} className={cn("rounded-full px-3 py-1 text-xs font-medium ring-1", src === id ? "bg-brand/10 text-brand ring-brand/40" : "ring-line hover:ring-ink/30")}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {src === "emoji" ? (
+        <IconPicker key="sticker" kind="sticker" suggest={STICKER_SUGGEST} cols={4} placeholder="Search stickers (shop, offer, party…)" note="Stickers: Fluent Emoji (Microsoft, MIT) and Flat Color Icons (MIT). Free to use in your designs." />
+      ) : (
+        <PixabayArtPanel />
+      )}
     </div>
   );
 }

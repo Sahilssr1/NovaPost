@@ -7,6 +7,8 @@ export const GET = handler(async (req: Request) => {
   const sp = new URL(req.url).searchParams;
   const providerId = sp.get("provider") ?? "openverse";
   const q = (sp.get("q") ?? "").trim().slice(0, 80);
+  const t = sp.get("type");
+  const imageType = t === "illustration" || t === "vector" ? t : undefined;
   const page = Math.min(50, Math.max(1, Number(sp.get("page")) || 1));
   if (!q) return ok({ results: [], hasMore: false, providers: providerStatus() });
   const p = PROVIDERS[providerId];
@@ -14,7 +16,7 @@ export const GET = handler(async (req: Request) => {
   if (!p.enabled()) throw new HttpError(503, `${p.name} isn't configured. Add ${p.needsKey} to .env to enable it.`, "PROVIDER_DISABLED");
   if (!rateLimit(`asset-search:${user.id}`, 120, 60 * 60 * 1000).ok) throw new HttpError(429, "Too many searches. Please slow down.");
   try {
-    const r = await p.search(q, page);
+    const r = await p.search(q, page, { imageType });
     return ok({ ...r, providers: providerStatus() });
   } catch (e) {
     throw new HttpError(502, `${p.name} search failed: ${(e as Error).message}. Check your internet connection.`);
