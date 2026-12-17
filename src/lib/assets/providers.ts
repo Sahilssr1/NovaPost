@@ -20,6 +20,8 @@ export type AssetResult = {
   creator?: string;
   sourceUrl?: string;
   attribution?: string;
+  /** tried in order when fullUrl is missing (404) */
+  altUrls?: string[];
 };
 
 /** Pixabay only: illustration / vector (clip-art) instead of photos. */
@@ -120,8 +122,14 @@ const wikimedia: AssetProvider = {
 
 // ── Pixabay — requires PIXABAY_API_KEY
 type PXItem = { id: number; tags: string; previewURL: string; webformatURL: string; largeImageURL: string; imageWidth: number; imageHeight: number; user: string; pageURL: string };
+// pixabay.com/get/… links (webformat/largeImage) are heavily rate-limited; the CDN serves the same picture
+// at fixed sizes: swap "_150." in previewURL for "_640." (thumb) or "_1280." (import, falls back to 640).
+const pxCdn = (h: PXItem, size: 640 | 1280) => (/_150\.\w+$/.test(h.previewURL) ? h.previewURL.replace(/_150\.(\w+)$/, `_${size}.$1`) : null);
 const mapPX = (h: PXItem): AssetResult => ({
-  provider: "pixabay", externalId: String(h.id), title: h.tags, thumbUrl: h.webformatURL || h.previewURL, fullUrl: h.largeImageURL, width: h.imageWidth, height: h.imageHeight,
+  provider: "pixabay", externalId: String(h.id), title: h.tags, thumbUrl: pxCdn(h, 640) ?? h.webformatURL ?? h.previewURL,
+  fullUrl: (h.imageWidth >= 1280 || h.imageHeight >= 1280 ? pxCdn(h, 1280) : null) ?? pxCdn(h, 640) ?? h.largeImageURL,
+  altUrls: [pxCdn(h, 640), h.largeImageURL].filter((u): u is string => !!u),
+  width: h.imageWidth, height: h.imageHeight,
   licenseCode: "PIXABAY", licenseUrl: "https://pixabay.com/service/license-summary/", creator: h.user, sourceUrl: h.pageURL, attribution: `Image by ${h.user} from Pixabay`,
 });
 const pixabay: AssetProvider = {

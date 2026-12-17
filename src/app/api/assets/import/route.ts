@@ -21,7 +21,11 @@ export const POST = handler(async (req: Request) => {
   const license = await prisma.license.findUnique({ where: { code: item.licenseCode } });
   if (!license?.commercialUse) throw new HttpError(422, "This asset's licence doesn't permit commercial use.");
 
-  const res = await fetch(item.fullUrl, { headers: { "User-Agent": "Kalavix/0.1" }, signal: AbortSignal.timeout(15000) });
+  let res = await fetch(item.fullUrl, { headers: { "User-Agent": "Kalavix/0.1" }, signal: AbortSignal.timeout(15000) });
+  for (const alt of item.altUrls ?? []) {
+    if (res.ok) break;
+    res = await fetch(alt, { headers: { "User-Agent": "Kalavix/0.1" }, signal: AbortSignal.timeout(15000) });
+  }
   if (res.status === 429 || res.status === 403) throw new HttpError(503, `${p.name} is busy right now. Please try again in a minute.`);
   if (!res.ok) throw new HttpError(502, "Couldn't download the image from the provider.");
   const buf = Buffer.from(await res.arrayBuffer());
