@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Blend, Check, Copy, Eye, EyeOff, Layers3, MoreVertical, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
+import { Blend, Check, Copy, Eye, EyeOff, FileUp, Layers3, MoreVertical, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { thumbSrc } from "@/lib/thumbs";
 import { useToast } from "@/components/ui/Toast";
@@ -166,7 +166,10 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
           ))}
         </Select>
         <span className="text-sm text-muted">{data ? `${data.total.toLocaleString("en-IN")} templates` : "Loading…"}</span>
-        <button onClick={() => setCreating(true)} className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-deep">
+        <Link href={ah("/admin/templates/import")} className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink shadow-sm hover:bg-paper">
+          <FileUp className="size-4" /> Import PSD / SVG
+        </Link>
+        <button onClick={() => setCreating(true)} className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-deep">
           <Plus className="size-4" /> New template
         </button>
       </div>
@@ -311,7 +314,7 @@ function MenuBtn({ icon: Icon, label, onClick, href, danger }: { icon: React.Com
   );
 }
 
-function TaxonomySelects({ v, set, options }: { v: Record<string, string>; set: (k: string, val: string) => void; options: TemplateOptions }) {
+export function TaxonomySelects({ v, set, options }: { v: Record<string, string>; set: (k: string, val: string) => void; options: TemplateOptions }) {
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <Field label="Category" htmlFor="tp-cat">

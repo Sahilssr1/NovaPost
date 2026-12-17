@@ -58,6 +58,11 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   Card photos: free Pexels photos in `public/landing/*.jpg`, listed in `story/showcase.ts` (swap a file to change a card).
 - **Feature switches** in `src/lib/features.ts`: `aiDesign` (off) hides the AI Design page + all its links
   (navbar, footer, app menu, home tile → shows a UPI QR tile instead, sitemap). Turn on once AI is set up.
+- **PSD / SVG importer** (Admin → Templates → Import PSD / SVG, `src/components/admin/ImportStudio.tsx`): the file is
+  read in the admin's browser (`src/lib/design/import/{psd,svg,common}.ts`, PSD via `ag-psd`). Text layers → editable
+  text (fonts matched to ours, unknown fonts → Poppins/Mukta + a warning), plain rect/ellipse shapes → shapes, everything
+  else → PNG (PSD) or cropped SVG art (SVG) uploaded via `/api/admin/import/asset` (staff only, 14 MB). Creates a DRAFT
+  plus a thumbnail. Layers named Logo/Photo become replaceable placeholders; phone/website/email text gets brand roles.
 - **QR codes** are image elements with an SVG `src` plus a `qr` field (kind, fields, colours).
 
 ## Local development
@@ -98,7 +103,7 @@ Env-only change: just `docker compose up -d app`.
 
 ## Roadmap (agreed next steps)
 Done recently: credit packs + memberships, refund/contact pages, credits redesign, template tiers, dark mode,
-settings redesign, forgot password + SMTP, MP4 export, QR codes, speed pass, creator marketplace, template variant engine.
+settings redesign, forgot password + SMTP, MP4 export, QR codes, speed pass, creator marketplace, template variant engine, PSD/SVG importer.
 Next: emails for receipts and plan-ending reminders · invoice/GST PDF · renewal reminders + renew button ·
 delete-my-account (DPDP) · WhatsApp share · template/festival landing pages (SEO) · onboarding ·
-dark-mode pass on editor + admin · SVG/PSD template importer.
+dark-mode pass on editor + admin.
