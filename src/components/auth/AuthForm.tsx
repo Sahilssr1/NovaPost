@@ -30,11 +30,11 @@ function GoogleG() {
   );
 }
 
-export function AuthForm({ mode, google = false }: { mode: "login" | "signup"; google?: boolean }) {
+export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: "login" | "signup"; google?: boolean; home?: string }) {
   const router = useRouter();
   const sp = useSearchParams();
   const next = sp.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : home;
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(() => GOOGLE_ERRORS[sp.get("error") ?? ""] ?? null);

@@ -40,6 +40,8 @@ export async function middleware(req: NextRequest) {
   // ── Admin subdomain: admin.kalavix.in/templates shows /admin/templates ──
   if (isAdminHost(host)) {
     if (isAdminPath(pathname)) return NextResponse.redirect(publicUrl(req, (pathname.slice("/admin".length) || "/") + search));
+    // The user dashboard lives on the main site; on the admin subdomain send staff to the admin Overview.
+    if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return NextResponse.redirect(publicUrl(req, "/"));
     const passThrough = pathname.startsWith("/api/") || pathname.startsWith("/_next/") || pathname.startsWith("/uploads/") || pathname === "/login" || /\.[a-z0-9]+$/i.test(pathname);
     if (passThrough) return noindex(NextResponse.next());
     const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);

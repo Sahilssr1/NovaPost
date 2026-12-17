@@ -11,6 +11,21 @@ import { TaxonomySelects, type TemplateOptions } from "./TemplatesManager";
 import { useAdminHref } from "./useAdminHref";
 
 type Kind = "psd" | "svg";
+type BulkRow = { file: File; kind: Kind; title: string; state: "waiting" | "working" | "done" | "failed"; id?: string; error?: string };
+
+const kindOf = (name: string): Kind | null => {
+  const ext = name.split(".").pop()?.toLowerCase();
+  return ext === "psd" || ext === "svg" ? ext : null;
+};
+/** "04-republic-day.svg" → "Republic Day" */
+const titleFromName = (name: string) =>
+  name
+    .replace(/\.(psd|svg)$/i, "")
+    .replace(/[-_]+/g, " ")
+    .replace(/^\s*\d+\s+/, "")
+    .trim()
+    .replace(/\b\p{Ll}/gu, (c) => c.toUpperCase())
+    .slice(0, 120) || name.slice(0, 120);
 
 const toDataUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = rej; r.readAsDataURL(b); });
 
@@ -83,13 +98,74 @@ export function ImportStudio({ options }: { options: TemplateOptions }) {
   const [step, setStep] = useState<{ msg: string; frac: number } | null>(null);
   const [done, setDone] = useState<Done | null>(null);
   const [drag, setDrag] = useState(false);
+  const [bulk, setBulk] = useState<BulkRow[] | null>(null);
   const set = (k: string, val: string) => setV((x) => ({ ...x, [k]: val }));
   const formats = options.formats.filter((f) => !f.video);
   const out = src ? targetSize(src.w, src.h, v.format) : null;
   const fmt = options.formats.find((f) => f.key === v.format);
 
+  async function pickMany(list: FileList | null | undefined) {
+    const files = [...(list ?? [])];
+    if (files.length <= 1) return pick(files[0]);
+    const ok = files.filter((f) => kindOf(f.name));
+    if (ok.length < files.length) toast.error({ message: `${files.length - ok.length} file(s) skipped: only .psd and .svg can be imported.` });
+    if (ok.length === 0) return;
+    if (ok.length === 1) return pick(ok[0]);
+    const first = await peekSize(ok[0], kindOf(ok[0].name)!);
+    setFile(null);
+    setSrc(first);
+    setDone(null);
+    setBulk(ok.map((f) => ({ file: f, kind: kindOf(f.name)!, title: titleFromName(f.name), state: "waiting" })));
+    setV((x) => ({ ...x, format: first ? closestFormat(first.w, first.h) : x.format }));
+  }
+
+  /** Reads one file, saves it as a draft template and makes its thumbnail. */
+  async function importOne(f: File, k: Kind, title: string, progress: (msg: string, frac?: number) => void) {
+    const { doc, report } =
+      k === "psd"
+        ? await (await import("@/lib/design/import/psd")).importPsd(f, v.format, uploadImportAsset, progress)
+        : await (await import("@/lib/design/import/svg")).importSvg(f, v.format, uploadImportAsset, progress);
+    progress("Saving the template…", 1);
+    const res = await api<{ template: { id: string } }>("/api/admin/templates", {
+      method: "POST",
+      json: {
+        title, format: v.format, kind: "STATIC", status: "DRAFT", tier, design: doc, tags: ["imported", k],
+        categoryId: v.categoryId || null, festivalId: v.festivalId || null, industryId: v.industryId || null, languageCode: v.languageCode,
+      },
+    });
+    progress("Making the preview…", 1);
+    const thumb = await makeThumbnail(res.template.id);
+    return { id: res.template.id, report, width: doc.width, height: doc.height, thumb };
+  }
+
+  async function runBulk(e: React.FormEvent) {
+    e.preventDefault();
+    if (!bulk) return;
+    setBusy(true);
+    let ok = 0;
+    for (let i = 0; i < bulk.length; i++) {
+      const row = bulk[i];
+      if (row.state === "done") continue;
+      const patch = (p: Partial<BulkRow>) => setBulk((rows) => rows && rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
+      patch({ state: "working", error: undefined });
+      setStep({ msg: `${i + 1} of ${bulk.length}: ${row.title}`, frac: i / bulk.length });
+      try {
+        const title = row.title.trim().length >= 2 ? row.title.trim() : titleFromName(row.file.name);
+        const r = await importOne(row.file, row.kind, title, (msg) => setStep({ msg: `${i + 1} of ${bulk.length}: ${msg}`, frac: i / bulk.length }));
+        patch({ state: "done", id: r.id });
+        ok++;
+      } catch (err) {
+        patch({ state: "failed", error: err instanceof Error ? err.message : "Couldn't import this file" });
+      }
+    }
+    setBusy(false);
+    setStep(null);
+    toast.success(`${ok} imported as drafts`);
+  }
+
   async function pick(f: File | undefined) {
     if (!f) return;
+    setBulk(null);
     const ext = f.name.split(".").pop()?.toLowerCase();
     if (ext !== "psd" && ext !== "svg") {
       toast.error({ message: "Choose a .psd (Photoshop) or .svg (CorelDRAW / Illustrator export) file." });
@@ -111,21 +187,7 @@ export function ImportStudio({ options }: { options: TemplateOptions }) {
     setStep({ msg: "Starting…", frac: 0 });
     try {
       const progress = (msg: string, frac = 0) => setStep({ msg, frac });
-      const { doc, report } =
-        kind === "psd"
-          ? await (await import("@/lib/design/import/psd")).importPsd(file, v.format, uploadImportAsset, progress)
-          : await (await import("@/lib/design/import/svg")).importSvg(file, v.format, uploadImportAsset, progress);
-      setStep({ msg: "Saving the template…", frac: 1 });
-      const res = await api<{ template: { id: string } }>("/api/admin/templates", {
-        method: "POST",
-        json: {
-          title: v.title, format: v.format, kind: "STATIC", status: "DRAFT", tier, design: doc, tags: ["imported", kind],
-          categoryId: v.categoryId || null, festivalId: v.festivalId || null, industryId: v.industryId || null, languageCode: v.languageCode,
-        },
-      });
-      setStep({ msg: "Making the preview…", frac: 1 });
-      const thumb = await makeThumbnail(res.template.id);
-      setDone({ id: res.template.id, report, width: doc.width, height: doc.height, thumb });
+      setDone(await importOne(file, kind, v.title, progress));
       toast.success("Imported as a draft");
     } catch (err) {
       toast.error(err instanceof Error ? { message: err.message } : err);
@@ -136,6 +198,7 @@ export function ImportStudio({ options }: { options: TemplateOptions }) {
   }
 
   const reset = () => {
+    setBulk(null);
     setFile(null);
     setSrc(null);
     setDone(null);
@@ -208,30 +271,64 @@ export function ImportStudio({ options }: { options: TemplateOptions }) {
 
   // ---------- form ----------
   return (
-    <form onSubmit={run} className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+    <form onSubmit={bulk ? runBulk : run} className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <div className="space-y-4">
         <button
           type="button"
           onClick={() => input.current?.click()}
           onDragOver={(e) => (e.preventDefault(), setDrag(true))}
           onDragLeave={() => setDrag(false)}
-          onDrop={(e) => (e.preventDefault(), setDrag(false), pick(e.dataTransfer.files[0]))}
+          onDrop={(e) => (e.preventDefault(), setDrag(false), pickMany(e.dataTransfer.files))}
           className={cn("flex w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed px-6 py-12 text-center transition", drag ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-brand/50 hover:bg-paper")}
         >
-          {file ? <FileImage className="size-10 text-brand" /> : <Upload className="size-10 text-muted" />}
-          {file ? (
+          {file || bulk ? <FileImage className="size-10 text-brand" /> : <Upload className="size-10 text-muted" />}
+          {bulk ? (
+            <span>
+              <span className="block font-bold">{bulk.length} files chosen</span>
+              <span className="text-sm text-muted">Same size, category and tier for all · click to change</span>
+            </span>
+          ) : file ? (
             <span>
               <span className="block font-bold">{file.name}</span>
               <span className="text-sm text-muted">{(file.size / 1024 / 1024).toFixed(1)} MB · {kind === "psd" ? "Photoshop" : "SVG"}{src ? ` · ${src.w} × ${src.h}px` : ""} · click to change</span>
             </span>
           ) : (
             <span>
-              <span className="block font-bold">Drop a .psd or .svg file here</span>
-              <span className="text-sm text-muted">or click to choose · the file is read in your browser</span>
+              <span className="block font-bold">Drop .psd or .svg files here</span>
+              <span className="text-sm text-muted">or click to choose · pick several to import them together · read in your browser</span>
             </span>
           )}
         </button>
-        <input ref={input} type="file" accept=".psd,.svg,image/svg+xml,image/vnd.adobe.photoshop" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
+        <input ref={input} type="file" accept=".psd,.svg,image/svg+xml,image/vnd.adobe.photoshop" multiple className="hidden" onChange={(e) => pickMany(e.target.files)} />
+
+        {bulk && (
+          <div className="overflow-hidden rounded-2xl border border-line bg-white">
+            <p className="border-b border-line px-4 py-2.5 text-sm font-bold">Titles ({bulk.length}) <span className="font-normal text-muted">· from the file names, edit if needed</span></p>
+            <ul className="max-h-[46vh] divide-y divide-line overflow-auto">
+              {bulk.map((r, i) => (
+                <li key={r.file.name + i} className="flex items-center gap-2 px-3 py-2">
+                  <span className="grid size-6 shrink-0 place-items-center" aria-label={r.state}>
+                    {r.state === "working" ? <Loader2 className="size-4 animate-spin text-brand" /> : r.state === "done" ? <CheckCircle2 className="size-4 text-emerald-600" /> : r.state === "failed" ? <AlertTriangle className="size-4 text-red-600" /> : <span className="text-xs text-muted">{i + 1}</span>}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <Input
+                      aria-label={`Title for ${r.file.name}`}
+                      value={r.title}
+                      maxLength={120}
+                      disabled={busy || r.state === "done"}
+                      onChange={(e) => setBulk((rows) => rows && rows.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
+                      className="!py-1.5 text-sm"
+                    />
+                    <p className="mt-0.5 truncate text-[11px] text-muted">{r.file.name}{r.error ? ` · ${r.error}` : ""}</p>
+                  </div>
+                  {r.id && (
+                    <Link href={ah(`/admin/templates/${r.id}/edit`)} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-brand hover:bg-brand-soft">Open</Link>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="rounded-2xl bg-paper p-4 text-sm leading-relaxed">
           <p className="mb-1.5 font-bold">For the best result</p>
@@ -244,9 +341,11 @@ export function ImportStudio({ options }: { options: TemplateOptions }) {
       </div>
 
       <div className="space-y-4">
-        <Field label="Title" htmlFor="im-title">
-          <Input id="im-title" required minLength={2} maxLength={120} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="Diwali Sale Poster" />
-        </Field>
+        {!bulk && (
+          <Field label="Title" htmlFor="im-title">
+            <Input id="im-title" required minLength={2} maxLength={120} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="Diwali Sale Poster" />
+          </Field>
+        )}
         <Field
           label="Size"
           htmlFor="im-format"
@@ -267,9 +366,21 @@ export function ImportStudio({ options }: { options: TemplateOptions }) {
               {TIERS.map((x) => <option key={x} value={x}>{TIER_INFO[x].label}</option>)}
             </Select>
           </label>
-          <button disabled={!file || busy} className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-deep disabled:opacity-50">
-            {busy ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />} {busy ? "Importing…" : "Import as draft"}
-          </button>
+          {bulk && bulk.every((r) => r.state === "done") ? (
+            <div className="flex flex-wrap gap-2">
+              <Link href={ah("/admin/templates")} className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-deep">
+                <ArrowLeft className="size-4" /> Back to templates
+              </Link>
+              <button type="button" onClick={reset} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold hover:bg-paper">
+                <FileUp className="size-4" /> Import more
+              </button>
+            </div>
+          ) : (
+            <button disabled={(!file && !bulk) || busy} className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-deep disabled:opacity-50">
+              {busy ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}{" "}
+              {busy ? "Importing…" : bulk ? (bulk.some((r) => r.state === "failed") ? "Retry the failed ones" : `Import ${bulk.length} as drafts`) : "Import as draft"}
+            </button>
+          )}
         </div>
         {step && (
           <div className="space-y-1.5" aria-live="polite">
