@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { isMulticolorIcon } from "@/lib/icon-sets";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bold, BringToFront, Copy, FlipHorizontal2, FlipVertical2, Group as GroupIcon, Italic, Lock, SendToBack,
   Trash2, Underline, Ungroup, Unlock, CaseUpper, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
@@ -369,8 +370,12 @@ function ShapeProps({ el, brandColors }: { el: ShapeElement; brandColors: string
 function IconProps({ el, brandColors }: { el: IconElement; brandColors: string[] }) {
   const u = useUpdate([el.id]);
   return (
-    <Section title="Icon">
-      <Row label="Colour"><ColorInput value={el.color} extra={brandColors} onChange={(c) => u.set({ color: c })} /></Row>
+    <Section title={isMulticolorIcon(el.icon) ? "Emoji / sticker" : "Icon"}>
+      {isMulticolorIcon(el.icon) ? (
+        <p className="text-xs text-muted">This one keeps its own colours. Use opacity, shadow or flip to change it.</p>
+      ) : (
+        <Row label="Colour"><ColorInput value={el.color} extra={brandColors} onChange={(c) => u.set({ color: c })} /></Row>
+      )}
       <p className="truncate text-xs text-muted">{el.icon}</p>
     </Section>
   );

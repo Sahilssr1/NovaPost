@@ -7,11 +7,11 @@ export type Motif = { name: string; box: number; layers: Layer[] };
 
 const f = (n: number) => Math.round(n * 100) / 100;
 
-function circle(cx: number, cy: number, r: number) {
+export function circle(cx: number, cy: number, r: number) {
   return `M${f(cx - r)} ${f(cy)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
 }
 
-function star(cx: number, cy: number, outer: number, inner: number, n: number, rot = -90) {
+export function star(cx: number, cy: number, outer: number, inner: number, n: number, rot = -90) {
   const pts: string[] = [];
   for (let i = 0; i < n * 2; i++) {
     const r = i % 2 === 0 ? outer : inner;

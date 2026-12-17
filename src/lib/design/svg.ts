@@ -147,7 +147,15 @@ function elementSvg(el: DesignElement, defs: Defs, icons: Record<string, string>
     if (raw) {
       const m = raw.match(/viewBox="([^"]+)"/);
       const vb = m ? m[1] : "0 0 24 24";
-      const inner = raw.replace(/^[\s\S]*?<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "").replace(/currentColor/g, el.color);
+      // Colour emoji/stickers carry their own gradients: give their ids a per-element prefix so two icons never clash.
+      const pre = `i${gid++}-`;
+      const inner = raw
+        .replace(/^[\s\S]*?<svg[^>]*>/, "")
+        .replace(/<\/svg>\s*$/, "")
+        .replace(/currentColor/g, el.color)
+        .replace(/\bid="([^"]+)"/g, (_m, i) => `id="${pre}${i}"`)
+        .replace(/url\(#([^)]+)\)/g, (_m, i) => `url(#${pre}${i})`)
+        .replace(/href="#([^"]+)"/g, (_m, i) => `href="#${pre}${i}"`);
       body = `<svg width="${w}" height="${h}" viewBox="${vb}" color="${el.color}">${inner}</svg>`;
     } else body = `<circle cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) / 2.4}" fill="${el.color}" opacity=".5"/>`;
   } else if (el.type === "text") {

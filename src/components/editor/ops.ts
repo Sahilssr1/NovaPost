@@ -2,6 +2,7 @@
 import { nanoid } from "nanoid";
 import type { BrandRole, DesignDoc, DesignElement, Fill, ShapeElement, TextElement } from "@/lib/design/types";
 import { MOTIFS, type MotifKey } from "@/lib/design/motifs";
+import type { Badge } from "@/lib/design/badges";
 import { lum } from "@/lib/design/generator";
 import { useEditor } from "./store";
 
@@ -113,14 +114,15 @@ export function imageEl(doc: DesignDoc, src: string, natural?: { width?: number 
   return { id: id(), type: "image", name: "Image", src, x: (doc.width - w) / 2, y: (doc.height - h) / 2, width: w, height: h, rotation: 0, opacity: 1, cornerRadius: 0, ...extra } as DesignElement;
 }
 
-/** A motif becomes a group of recolourable path shapes. */
-export function motifEls(doc: DesignDoc, key: MotifKey, color = "#7955E9"): DesignElement[] {
-  const m = MOTIFS[key];
-  const s = Math.min(doc.width, doc.height) * 0.32;
+/** A motif (or badge) becomes a group of recolourable path shapes, plus editable label text for badges. */
+export function motifEls(doc: DesignDoc, key: MotifKey | Badge, color = "#7955E9"): DesignElement[] {
+  const m: Badge = typeof key === "string" ? MOTIFS[key] : key;
+  const s = Math.min(doc.width, doc.height) * (m.label ? 0.4 : 0.32);
   const x = (doc.width - s) / 2;
   const y = (doc.height - s) / 2;
   const g = nanoid(8);
-  return m.layers.map((l, i) => ({
+  const grouped = m.layers.length + (m.label ? 1 : 0) > 1;
+  const els: DesignElement[] = m.layers.map((l, i) => ({
     id: id(),
     type: "shape" as const,
     name: `${m.name} ${i + 1}`,
@@ -135,8 +137,32 @@ export function motifEls(doc: DesignDoc, key: MotifKey, color = "#7955E9"): Desi
     opacity: l.opacity ?? 1,
     fill: solid(l.color ?? color),
     cornerRadius: 0,
-    groupId: m.layers.length > 1 ? g : undefined,
+    groupId: grouped ? g : undefined,
   }));
+  if (m.label) {
+    const k = s / m.box;
+    const L = m.label;
+    els.push(
+      textEl(doc, "heading", {
+        name: `${m.name} text`,
+        text: L.text,
+        x: x + L.x * k,
+        y: y + L.y * k,
+        width: L.w * k,
+        height: L.h * k,
+        fontSize: L.size * k,
+        fontFamily: L.font,
+        fontWeight: L.weight,
+        fill: solid(L.color),
+        align: "center",
+        verticalAlign: "middle",
+        lineHeight: 1.05,
+        autoFit: true,
+        groupId: g,
+      }),
+    );
+  }
+  return els;
 }
 
 /* ---------- brand autofill ---------- */

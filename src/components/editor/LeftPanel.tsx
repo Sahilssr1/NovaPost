@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import type { DesignDoc, DesignElement, ShapeElement } from "@/lib/design/types";
 import { MOTIFS, MOTIF_KEYS } from "@/lib/design/motifs";
+import { BADGES, BADGE_KEYS } from "@/lib/design/badges";
 import { PALETTES } from "@/lib/design/generator";
 import { api, cn } from "@/lib/client";
 import { thumbSrc } from "@/lib/thumbs";
@@ -216,34 +217,64 @@ const SHAPES: { shape: ShapeElement["shape"]; label: string; icon: React.Compone
 
 const ICON_SUGGEST = ["ph:phone-fill", "ph:whatsapp-logo-fill", "ph:map-pin-fill", "ph:globe-simple-fill", "ph:envelope-simple-fill", "ph:instagram-logo-fill", "ph:facebook-logo-fill", "ph:youtube-logo-fill", "ph:storefront-fill", "ph:shopping-bag-fill", "ph:tag-fill", "ph:percent-bold", "ph:sparkle-fill", "ph:star-fill", "ph:heart-fill", "ph:gift-fill", "ph:calendar-check-fill", "ph:clock-fill", "ph:truck-fill", "ph:seal-check-fill", "ph:fork-knife-fill", "ph:coffee-fill", "ph:scissors-fill", "ph:graduation-cap-fill"];
 
+const EMOJI_SUGGEST = [
+  "diya-lamp", "fireworks", "sparkler", "firecracker", "sparkles", "party-popper", "confetti-ball", "wrapped-gift", "birthday-cake", "balloon",
+  "red-heart", "two-hearts", "sparkling-heart", "heart-with-ribbon", "heart-with-arrow", "smiling-face-with-heart-eyes", "star-struck", "partying-face", "face-with-tears-of-joy", "smiling-face-with-sunglasses",
+  "grinning-face-with-big-eyes", "winking-face", "hugging-face", "smiling-face-with-halo", "folded-hands", "raising-hands", "clapping-hands", "thumbs-up", "ok-hand", "victory-hand",
+  "backhand-index-pointing-right", "backhand-index-pointing-down", "eyes", "fire", "hundred-points", "glowing-star", "crown", "gem-stone", "trophy", "1st-place-medal",
+  "money-bag", "shopping-bags", "shopping-cart", "credit-card", "megaphone", "loudspeaker", "bell", "new-button", "free-button", "light-bulb",
+  "chart-increasing", "rocket", "check-mark-button", "cross-mark", "warning", "round-pushpin", "mobile-phone", "telephone-receiver", "calendar", "alarm-clock",
+  "kite", "lotus", "om", "hindu-temple", "mosque", "crescent-moon", "christmas-tree", "santa-claus", "red-envelope", "ring",
+  "rose", "sunflower", "hibiscus", "tulip", "cherry-blossom", "bouquet", "sun", "rainbow", "man-dancing", "woman-dancing",
+  "hot-beverage", "teacup-without-handle", "curry-rice", "pizza", "hamburger", "ice-cream", "doughnut", "shortcake", "mango", "watermelon",
+  "dress", "lipstick", "nail-polish", "person-getting-haircut", "graduation-cap", "books", "house-with-garden", "key", "automobile", "motor-scooter",
+  "stethoscope", "pill", "airplane", "camera", "musical-notes", "cricket-game", "soccer-ball",
+].map((n) => `noto:${n}`);
+
+const STICKER_SUGGEST = [
+  ...["diya-lamp", "fireworks", "sparkles", "party-popper", "confetti-ball", "wrapped-gift", "birthday-cake", "balloon", "red-heart", "fire",
+    "hundred-points", "glowing-star", "crown", "gem-stone", "trophy", "money-bag", "shopping-bags", "shopping-cart", "megaphone", "rocket",
+    "light-bulb", "chart-increasing", "camera", "mobile-phone", "alarm-clock", "graduation-cap", "house", "thumbs-up", "clapping-hands", "lotus",
+    "kite", "christmas-tree", "crescent-moon", "bouquet", "ring", "ice-cream", "hot-beverage", "partying-face", "star-struck", "smiling-face-with-heart-eyes"].map((n) => `fluent-emoji:${n}`),
+  ...["shop", "shipped", "sales-performance", "advertising", "calendar", "phone", "clock", "ok", "like", "rating",
+    "money-transfer", "briefcase", "home", "idea", "graduation-cap", "camera", "music", "businessman", "businesswoman", "customer-support",
+    "bullish", "cell-phone", "globe", "approval", "collaboration", "currency-exchange", "donate", "in-transit", "planner", "positive-dynamic",
+    "survey", "video-call", "reading", "diploma-1", "cloth"].map((n) => `flat-color-icons:${n}`),
+];
+
+type ElTab = "shapes" | "emoji" | "stickers" | "icons";
+const EL_TABS: { id: ElTab; label: string }[] = [
+  { id: "shapes", label: "Shapes" },
+  { id: "emoji", label: "Emoji" },
+  { id: "stickers", label: "Stickers" },
+  { id: "icons", label: "Icons" },
+];
+
 function ElementsPanel() {
+  const [sub, setSub] = useState<ElTab>("shapes");
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-4 gap-1 rounded-xl bg-paper p-1 ring-1 ring-line" role="tablist" aria-label="Element types">
+        {EL_TABS.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={sub === t.id} onClick={() => setSub(t.id)} className={cn("rounded-lg py-1.5 text-xs font-semibold transition", sub === t.id ? "bg-white text-brand shadow-sm ring-1 ring-line" : "text-muted hover:text-ink")}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {sub === "shapes" && <ShapesView />}
+      {sub === "emoji" && <IconPicker key="emoji" kind="emoji" suggest={EMOJI_SUGGEST} cols={5} placeholder="Search emoji (diya, heart, gift…)" note="Emoji: Noto (Google, Apache 2.0) and Fluent (Microsoft, MIT). Free to use in your designs." />}
+      {sub === "stickers" && <IconPicker key="sticker" kind="sticker" suggest={STICKER_SUGGEST} cols={4} placeholder="Search stickers (shop, offer, party…)" note="Stickers: Fluent Emoji (Microsoft, MIT) and Flat Color Icons (MIT). Free to use in your designs." />}
+      {sub === "icons" && <IconPicker key="icon" kind="icon" suggest={ICON_SUGGEST} cols={5} placeholder="Search 10,000+ icons" recolour note="Icons: Phosphor, Tabler, Lucide (MIT/ISC) and Material (Apache 2.0). Pick a colour after adding." />}
+    </div>
+  );
+}
+
+function ShapesView() {
   const doc = useEditor((s) => s.doc);
   const { brandColors } = useEditorCtx();
   const color = brandColors[0] ?? "#7955E9";
-  const [q, setQ] = useState("");
-  const [icons, setIcons] = useState<string[]>(ICON_SUGGEST);
-  const [loading, setLoading] = useState(false);
-  const toast = useToast();
-  const search = useCallback(async (term: string) => {
-    if (!term.trim()) return setIcons(ICON_SUGGEST);
-    setLoading(true);
-    try {
-      const r = await api<{ icons: string[] }>(`/api/icons/search?q=${encodeURIComponent(term.trim())}`);
-      setIcons(r.icons);
-    } catch (e) {
-      toast.error(e);
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  useEffect(() => {
-    const t = setTimeout(() => search(q), 400);
-    return () => clearTimeout(t);
-  }, [q, search]);
-
   return (
-    <div className="space-y-4">
+    <>
       <div>
         <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Shapes</h3>
         <div className="grid grid-cols-3 gap-2">
@@ -253,6 +284,26 @@ function ElementsPanel() {
               {s.label}
             </button>
           ))}
+        </div>
+      </div>
+      <div>
+        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Badges & labels</h3>
+        <div className="grid grid-cols-3 gap-2">
+          {BADGE_KEYS.map((k) => {
+            const b = BADGES[k];
+            return (
+              <button key={k} type="button" title={b.name} onClick={() => add(motifEls(doc, b, color))} className="grid aspect-square place-items-center rounded-xl bg-paper p-1.5 ring-1 ring-line hover:ring-brand">
+                <svg viewBox={`0 0 ${b.box} ${b.box}`} className="size-full" aria-label={b.name}>
+                  {b.layers.map((l, i) => <path key={i} d={l.path} fill={l.color ?? color} opacity={l.opacity ?? 1} />)}
+                  {b.label && (
+                    <text x={b.label.x + b.label.w / 2} y={b.label.y + b.label.h / 2} textAnchor="middle" dominantBaseline="central" fill={b.label.color} style={{ fontFamily: `"${b.label.font}"`, fontWeight: b.label.weight, fontSize: Math.min(b.label.size, (b.label.w / Math.max(b.label.text.length, 1)) * 1.7) }}>
+                      {b.label.text}
+                    </text>
+                  )}
+                </svg>
+              </button>
+            );
+          })}
         </div>
       </div>
       <div>
@@ -268,21 +319,50 @@ function ElementsPanel() {
         </div>
       </div>
       <AddQrBlock doc={doc} />
-      <div className="space-y-2">
-        <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">Icons</h3>
-        <SearchBox value={q} onChange={setQ} placeholder="Search 10,000+ icons" />
-        {loading && <Loader2 className="mx-auto size-4 animate-spin text-muted" />}
-        <div className="grid grid-cols-5 gap-1.5">
-          {icons.map((name) => (
-            <button key={name} type="button" title={name} onClick={() => add([iconEl(doc, name, color)])} className="grid aspect-square place-items-center rounded-lg bg-paper p-2 ring-1 ring-line hover:ring-brand">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={iconUrl(name, "#101828")} alt={name} loading="lazy" className="size-full" />
-            </button>
-          ))}
-        </div>
-        {!loading && icons.length === 0 && <p className="text-center text-xs text-muted">No icons found.</p>}
-        <p className="text-[11px] text-muted">Icons via Iconify — open-source sets (MIT/Apache/CC BY). Licences are listed on the Licences page.</p>
+    </>
+  );
+}
+
+function IconPicker({ kind, suggest, cols, placeholder, note, recolour }: { kind: "icon" | "emoji" | "sticker"; suggest: string[]; cols: 4 | 5; placeholder: string; note: string; recolour?: boolean }) {
+  const doc = useEditor((s) => s.doc);
+  const { brandColors } = useEditorCtx();
+  const color = brandColors[0] ?? "#7955E9";
+  const [q, setQ] = useState("");
+  const [icons, setIcons] = useState<string[]>(suggest);
+  const [loading, setLoading] = useState(false);
+  const toast = useToast();
+  const search = useCallback(async (term: string) => {
+    if (!term.trim()) return setIcons(suggest);
+    setLoading(true);
+    try {
+      const r = await api<{ icons: string[] }>(`/api/icons/search?q=${encodeURIComponent(term.trim())}&kind=${kind}`);
+      setIcons(r.icons);
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setLoading(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind]);
+  useEffect(() => {
+    const t = setTimeout(() => search(q), 400);
+    return () => clearTimeout(t);
+  }, [q, search]);
+
+  return (
+    <div className="space-y-2">
+      <SearchBox value={q} onChange={setQ} placeholder={placeholder} />
+      {loading && <Loader2 className="mx-auto size-4 animate-spin text-muted" />}
+      <div className={cn("grid gap-1.5", cols === 4 ? "grid-cols-4" : "grid-cols-5")}>
+        {icons.map((name) => (
+          <button key={name} type="button" title={name.split(":")[1]?.replace(/-/g, " ")} onClick={() => add([iconEl(doc, name, recolour ? color : "#101828")])} className={cn("grid aspect-square place-items-center rounded-lg bg-paper ring-1 ring-line transition hover:scale-105 hover:ring-brand", recolour ? "p-2" : "p-1.5")}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={iconUrl(name, "#101828")} alt={name.split(":")[1]?.replace(/-/g, " ") ?? name} loading="lazy" className="size-full" />
+          </button>
+        ))}
       </div>
+      {!loading && icons.length === 0 && <p className="text-center text-xs text-muted">Nothing found. Try an English word like “gift” or “phone”.</p>}
+      <p className="text-[11px] text-muted">{note}</p>
     </div>
   );
 }

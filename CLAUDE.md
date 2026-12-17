@@ -63,6 +63,10 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   text (fonts matched to ours, unknown fonts → Poppins/Mukta + a warning), plain rect/ellipse shapes → shapes, everything
   else → PNG (PSD) or cropped SVG art (SVG) uploaded via `/api/admin/import/asset` (staff only, 14 MB). Creates a DRAFT
   plus a thumbnail. Layers named Logo/Photo become replaceable placeholders; phone/website/email text gets brand roles.
+- **Editor Elements tab** (`LeftPanel.tsx`): Shapes (shapes, badges & labels from `src/lib/design/badges.ts` with editable
+  text, festive motifs, QR) · Emoji (Noto, Fluent Flat) · Stickers (Fluent Emoji, Flat Color Icons) · Icons. Sets and
+  licences live in `src/lib/icon-sets.ts` (only MIT/ISC/Apache, no CC BY/BY-SA). `src/lib/icons.ts` batches Iconify
+  fetches per set (avoids their rate limit) and caches SVGs in `storage/icon-cache` (server: `/opt/kalavix/data/cache`).
 - **QR codes** are image elements with an SVG `src` plus a `qr` field (kind, fields, colours).
 
 ## Local development
