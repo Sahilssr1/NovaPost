@@ -30,6 +30,7 @@
     "jose": "^5.10.0",
     "jspdf": "^3.0.4",
     "konva": "^9.3.22",
+    "lottie-web": "^5.13.0",
     "lucide-react": "^0.577.0",
     "mediabunny": "^1.66.7",
     "nanoid": "^5.1.16",

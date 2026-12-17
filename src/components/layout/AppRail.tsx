@@ -75,7 +75,6 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
           <button data-rail-trigger type="button" onClick={() => toggle("me")} aria-label="Account" aria-expanded={menu === "me"} className="grid size-10 place-items-center rounded-full bg-gradient-to-br from-coral to-[#FF9F43] text-sm font-bold text-white ring-2 ring-white transition hover:scale-105">
             {initial}
           </button>
-          <RailLogout label={labels.logout} />
         </div>
       </nav>
 
@@ -305,26 +304,6 @@ function LocaleSwitch({ locale, big }: { locale: "en" | "hi"; big?: boolean }) {
       className={big ? "flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium hover:bg-paper" : "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium hover:bg-paper"}
     >
       <Languages className={big ? "size-[18px] text-ink/70" : "size-4 text-muted"} /> {next === "hi" ? "हिन्दी में देखें" : "View in English"}
-    </button>
-  );
-}
-
-/** Always-visible log out at the foot of the desktop rail. */
-function RailLogout({ label }: { label: string }) {
-  const router = useRouter();
-  return (
-    <button
-      type="button"
-      title={label}
-      onClick={async () => {
-        await fetch("/api/auth/logout", { method: "POST" });
-        router.push("/");
-        router.refresh();
-      }}
-      className="flex w-[68px] flex-col items-center gap-0.5 rounded-xl py-1 text-[10.5px] font-semibold text-ink/60 transition hover:bg-coral/5 hover:text-coral"
-    >
-      <LogOut className="size-[18px]" />
-      {label}
     </button>
   );
 }

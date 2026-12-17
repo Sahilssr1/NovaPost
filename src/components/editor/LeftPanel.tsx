@@ -13,7 +13,9 @@ import { thumbSrc } from "@/lib/thumbs";
 import { useToast } from "@/components/ui/Toast";
 import { useEditor } from "./store";
 import { useEditorCtx, type LeftTab } from "./context";
-import { iconEl, motifEls, shapeEl, textEl, resizeDoc } from "./ops";
+import { iconEl, lottieEl, motifEls, shapeEl, textEl, resizeDoc } from "./ops";
+import { createPlayer, type LottieSpec } from "./lottie";
+import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
 import { fillToCss, iconUrl } from "./render-utils";
 import { UploadsPanel, PhotosPanel, PixabayArtPanel } from "./AssetPanels";
 import { BrandPanel } from "./BrandPanel";
@@ -262,31 +264,99 @@ function ElementsPanel() {
         ))}
       </div>
       {sub === "shapes" && <ShapesView />}
-      {sub === "emoji" && <IconPicker key="emoji" kind="emoji" suggest={EMOJI_SUGGEST} cols={5} placeholder="Search emoji (diya, heart, gift…)" note="Emoji: Noto (Google, Apache 2.0) and Fluent (Microsoft, MIT). Free to use in your designs." />}
+      {sub === "emoji" && <IconPicker key="emoji" kind="emoji" suggest={EMOJI_SUGGEST} cols={5} placeholder="Search emoji (diya, heart, gift…)" />}
       {sub === "stickers" && <StickersView />}
-      {sub === "icons" && <IconPicker key="icon" kind="icon" suggest={ICON_SUGGEST} cols={5} placeholder="Search 10,000+ icons" recolour note="Icons: Phosphor, Tabler, Lucide (MIT/ISC) and Material (Apache 2.0). Pick a colour after adding." />}
+      {sub === "icons" && <IconPicker key="icon" kind="icon" suggest={ICON_SUGGEST} cols={5} placeholder="Search 10,000+ icons" recolour />}
     </div>
   );
 }
 
 function StickersView() {
-  const [src, setSrc] = useState<"emoji" | "pixabay">("emoji");
+  const [src, setSrc] = useState<"emoji" | "animated" | "pixabay">("emoji");
   return (
     <div className="space-y-3">
       <div className="flex gap-1.5">
-        {([["emoji", "3D & colour icons"], ["pixabay", "Clip-art & illustrations"]] as const).map(([id, label]) => (
+        {([["emoji", "3D & colour"], ["animated", "Animated"], ["pixabay", "Clip-art"]] as const).map(([id, label]) => (
           <button key={id} type="button" onClick={() => setSrc(id)} className={cn("rounded-full px-3 py-1 text-xs font-medium ring-1", src === id ? "bg-brand/10 text-brand ring-brand/40" : "ring-line hover:ring-ink/30")}>
             {label}
           </button>
         ))}
       </div>
-      {src === "emoji" ? (
-        <IconPicker key="sticker" kind="sticker" suggest={STICKER_SUGGEST} cols={4} placeholder="Search stickers (shop, offer, party…)" note="Stickers: Fluent Emoji (Microsoft, MIT) and Flat Color Icons (MIT). Free to use in your designs." />
+      {src === "animated" ? (
+        <AnimatedPanel />
+      ) : src === "emoji" ? (
+        <IconPicker key="sticker" kind="sticker" suggest={STICKER_SUGGEST} cols={4} placeholder="Search stickers (shop, offer, party…)" />
       ) : (
         <PixabayArtPanel />
       )}
     </div>
   );
+}
+
+function AnimatedPanel() {
+  const doc = useEditor((s) => s.doc);
+  const { brandColors } = useEditorCtx();
+  const color = brandColors[0] ?? "#7955E9";
+  const [busy, setBusy] = useState<string | null>(null);
+  const toast = useToast();
+  const addOne = async (key: string, recolour: boolean) => {
+    setBusy(key);
+    try {
+      const el = await lottieEl(doc, { pack: key, ...(recolour ? { color } : {}) });
+      if (el) add([el]);
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-3 gap-2">
+        {LOTTIE_PACK.map((p) => (
+          <button key={p.key} type="button" title={p.name} onClick={() => addOne(p.key, p.recolour)} className="group relative flex flex-col items-center gap-1 rounded-xl bg-paper p-1.5 pb-1 text-[10.5px] ring-1 ring-line transition hover:ring-brand">
+            <LottieTile spec={{ pack: p.key, ...(p.recolour ? { color } : {}) }} />
+            <span className="w-full truncate text-center text-muted group-hover:text-ink">{p.name}</span>
+            {busy === p.key && <span className="absolute inset-0 grid place-items-center rounded-xl bg-white/60"><Loader2 className="size-5 animate-spin text-brand" /></span>}
+          </button>
+        ))}
+      </div>
+      <p className="text-[11px] text-muted">These move when you press Play and in video (MP4) downloads.</p>
+    </div>
+  );
+}
+
+/** Small looping preview of an animated sticker. */
+function LottieTile({ spec }: { spec: LottieSpec }) {
+  const box = useRef<HTMLDivElement>(null);
+  const key = JSON.stringify(spec);
+  useEffect(() => {
+    let alive = true;
+    let raf = 0;
+    let destroy: (() => void) | null = null;
+    createPlayer(JSON.parse(key), 160).then((p) => {
+      if (!p) return;
+      if (!alive || !box.current) return p.destroy();
+      destroy = () => p.destroy();
+      p.canvas.className = "size-full";
+      box.current.replaceChildren(p.canvas);
+      let last = 0;
+      const loop = (now: number) => {
+        if (now - last > 40) {
+          last = now;
+          p.draw(now);
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      raf = requestAnimationFrame(loop);
+    });
+    return () => {
+      alive = false;
+      cancelAnimationFrame(raf);
+      destroy?.();
+    };
+  }, [key]);
+  return <div ref={box} className="aspect-square w-full" aria-hidden />;
 }
 
 function ShapesView() {
@@ -343,7 +413,7 @@ function ShapesView() {
   );
 }
 
-function IconPicker({ kind, suggest, cols, placeholder, note, recolour }: { kind: "icon" | "emoji" | "sticker"; suggest: string[]; cols: 4 | 5; placeholder: string; note: string; recolour?: boolean }) {
+function IconPicker({ kind, suggest, cols, placeholder, recolour }: { kind: "icon" | "emoji" | "sticker"; suggest: string[]; cols: 4 | 5; placeholder: string; recolour?: boolean }) {
   const doc = useEditor((s) => s.doc);
   const { brandColors } = useEditorCtx();
   const color = brandColors[0] ?? "#7955E9";
@@ -382,7 +452,6 @@ function IconPicker({ kind, suggest, cols, placeholder, note, recolour }: { kind
         ))}
       </div>
       {!loading && icons.length === 0 && <p className="text-center text-xs text-muted">Nothing found. Try an English word like “gift” or “phone”.</p>}
-      <p className="text-[11px] text-muted">{note}</p>
     </div>
   );
 }

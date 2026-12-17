@@ -104,6 +104,15 @@ export const imageElementSchema = z.object({
   placeholder: z.boolean().optional(),
   assetId: z.string().optional(),
   filters: z.object({ brightness: z.number().min(-1).max(1).optional(), grayscale: z.boolean().optional(), blur: z.number().min(0).max(40).optional() }).optional(),
+  /** set when this image is an animated (Lottie) sticker; `src` then holds a still poster frame */
+  lottie: z
+    .object({
+      pack: z.string().max(40).optional(),
+      src: z.string().max(2048).optional(),
+      color: z.string().max(32).optional(),
+      speed: z.number().min(0.25).max(4).optional(),
+    })
+    .optional(),
   /** set when this image is a QR code (what it encodes, so it can be edited) */
   qr: z
     .object({

@@ -380,10 +380,8 @@ export function PixabayArtPanel() {
       {loading && <Loader2 className="mx-auto size-5 animate-spin text-muted" />}
       {!loading && hasMore && <button type="button" onClick={() => run(submitted, page + 1, type)} className="w-full rounded-xl py-2 text-sm font-semibold text-brand ring-1 ring-line hover:ring-brand">Load more</button>}
       {!loading && submitted && results.length === 0 && !error && <p className="text-center text-sm text-muted">Nothing found. Try another English word.</p>}
-      <p className="text-[11px] text-muted">
-        Artwork from{" "}
-        <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">Pixabay</a>
-        , free for commercial use, no credit needed. Clip-art usually has a see-through background.
+      <p className="text-right text-[11px] text-muted">
+        <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer" className="hover:underline">Pixabay</a>
       </p>
     </div>
   );

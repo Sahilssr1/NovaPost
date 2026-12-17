@@ -13,6 +13,8 @@ import { useEditor } from "./store";
 import { useEditorCtx } from "./context";
 import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } from "./controls";
 import { alignBox } from "./ops";
+import { lottiePoster } from "./lottie";
+import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
 import { useImage } from "./render-utils";
 import { QrProps } from "./QrPanel";
 import type { QrSpec } from "@/lib/design/qr";
@@ -142,7 +144,7 @@ function SingleProps({ el }: { el: DesignElement }) {
       </div>
       <ArrangeBar ids={ids} locked={!!el.locked} />
       {el.type === "text" && <TextProps el={el} />}
-      {el.type === "image" && (el.qr ? <QrProps el={el as ImageElement & { qr: QrSpec }} /> : <ImageProps el={el} />)}
+      {el.type === "image" && (el.lottie ? <LottieProps el={el} brandColors={brandColors} /> : el.qr ? <QrProps el={el as ImageElement & { qr: QrSpec }} /> : <ImageProps el={el} />)}
       {el.type === "shape" && <ShapeProps el={el} brandColors={brandColors} />}
       {el.type === "icon" && <IconProps el={el} brandColors={brandColors} />}
       <Section title="Position & size">
@@ -263,6 +265,34 @@ function TextProps({ el }: { el: TextElement }) {
       <button type="button" onClick={() => openTab("ai")} className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand/5 py-2 text-xs font-semibold text-brand hover:bg-brand/10">
         <Sparkles className="size-3.5" /> Rewrite with AI
       </button>
+    </Section>
+  );
+}
+
+const SPEEDS = [0.5, 1, 1.5, 2];
+
+function LottieProps({ el, brandColors }: { el: ImageElement; brandColors: string[] }) {
+  const u = useUpdate([el.id]);
+  const spec = el.lottie ?? {};
+  const item = LOTTIE_PACK.find((p) => p.key === spec.pack);
+  const change = async (patch: Partial<typeof spec>) => {
+    const next = { ...spec, ...patch };
+    const poster = await lottiePoster(next);
+    u.set({ lottie: next, ...(poster ? { src: poster } : {}) } as Partial<DesignElement>);
+  };
+  return (
+    <Section title="Animated sticker">
+      {item?.recolour && <Row label="Colour"><ColorInput value={spec.color ?? "#7955E9"} extra={brandColors} onChange={(c) => change({ color: c })} /></Row>}
+      <Row label="Speed">
+        <div className="flex gap-1">
+          {SPEEDS.map((v) => (
+            <button key={v} type="button" onClick={() => change({ speed: v })} className={`rounded-lg px-2 py-1 text-xs font-semibold ring-1 ${(spec.speed ?? 1) === v ? "bg-brand/10 text-brand ring-brand/40" : "ring-line hover:ring-ink/30"}`}>
+              {v}×
+            </button>
+          ))}
+        </div>
+      </Row>
+      <p className="text-xs text-muted">It moves when you press Play and in video (MP4) downloads.</p>
     </Section>
   );
 }

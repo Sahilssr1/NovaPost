@@ -5,6 +5,7 @@ import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Stage, Text, 
 import type { DesignElement, DesignPage, IconElement, ImageElement, ShapeElement, TextElement } from "@/lib/design/types";
 import { useEditor, type Guide } from "./store";
 import { animState, cropFor, fillProps, fitText, fontStack, fontStyle, iconUrl, textBlockHeight, useImage } from "./render-utils";
+import { createPlayer, type LottiePlayer } from "./lottie";
 
 Konva.pixelRatio = typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
 
@@ -391,7 +392,7 @@ const ElementNode = memo(function ElementNode({ el, hiddenForEdit, onSelect, onD
         <Group x={el.flipX ? w : 0} y={el.flipY ? h : 0} scaleX={el.flipX ? -1 : 1} scaleY={el.flipY ? -1 : 1}>
           {el.type === "text" && <TextBody el={el} shadow={shadow} stroke={stroke} fontsTick={fontsTick} />}
           {el.type === "shape" && <ShapeBody el={el} shadow={shadow} stroke={stroke} />}
-          {el.type === "image" && <ImageBody el={el} shadow={shadow} stroke={stroke} />}
+          {el.type === "image" && (el.lottie ? <LottieBody el={el} shadow={shadow} /> : <ImageBody el={el} shadow={shadow} stroke={stroke} />)}
           {el.type === "icon" && <IconBody el={el} shadow={shadow} />}
         </Group>
       </Group>
@@ -469,6 +470,54 @@ function ShapeBody({ el, shadow, stroke }: { el: ShapeElement; shadow: Extra; st
       return <Path data={el.path ?? ""} scaleX={w / box} scaleY={h / box} {...fillProps(el.fill, box, box)} {...shadow} />;
     }
   }
+}
+
+/** Animated (Lottie) sticker: draws the frame for the editor's play time, or loops on the wall clock while editing. */
+function LottieBody({ el, shadow }: { el: ImageElement; shadow: Extra }) {
+  const poster = useImage(el.src);
+  const ref = useRef<Konva.Image>(null);
+  const [player, setPlayer] = useState<LottiePlayer | null>(null);
+  const playTime = useEditor((s) => s.playTime);
+  const spec = el.lottie;
+  const specKey = JSON.stringify(spec ?? {});
+  useEffect(() => {
+    let alive = true;
+    let made: LottiePlayer | null = null;
+    createPlayer(JSON.parse(specKey), 512)
+      .then((p) => {
+        if (!alive) return p?.destroy();
+        made = p;
+        setPlayer(p);
+      })
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+      made?.destroy();
+      setPlayer(null);
+    };
+  }, [specKey]);
+  useEffect(() => {
+    if (!player) return;
+    if (playTime != null) {
+      player.draw(playTime);
+      ref.current?.getLayer()?.draw(); // synchronous, so video export captures this frame
+      return;
+    }
+    let raf = 0;
+    let last = 0;
+    const loop = (now: number) => {
+      if (now - last > 33) {
+        last = now;
+        player.draw(now);
+        ref.current?.getLayer()?.batchDraw();
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [player, playTime]);
+  const image = player?.canvas ?? poster;
+  return image ? <KImage ref={ref} image={image} width={el.width} height={el.height} {...shadow} /> : <Rect width={el.width} height={el.height} fill="#e4e2ee" opacity={0.4} />;
 }
 
 function ImageBody({ el, shadow, stroke }: { el: ImageElement; shadow: Extra; stroke: Extra }) {

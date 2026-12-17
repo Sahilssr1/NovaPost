@@ -67,6 +67,11 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   text, festive motifs, QR) · Emoji (Noto, Fluent Flat) · Stickers (Fluent Emoji, Flat Color Icons) · Icons. Sets and
   licences live in `src/lib/icon-sets.ts` (only MIT/ISC/Apache, no CC BY/BY-SA). `src/lib/icons.ts` batches Iconify
   fetches per set (avoids their rate limit) and caches SVGs in `storage/icon-cache` (server: `/opt/kalavix/data/cache`).
+- **Animated stickers** (Elements → Stickers → Animated): our own Lottie animations generated in code
+  (`src/lib/design/lottie-pack.ts`, no outside files). An image element with a `lottie` field (pack key, colour, speed);
+  its `src` is a still poster PNG so previews/PNG/PDF still work. Played with lottie-web's light canvas build
+  (`src/components/editor/lottie.ts`) by `LottieBody` in `Canvas.tsx`, driven by `playTime`, so Play and MP4 include it.
+  Don't call `anim.resize()` on the player (it turns shapes black).
 - **QR codes** are image elements with an SVG `src` plus a `qr` field (kind, fields, colours).
 
 ## Local development

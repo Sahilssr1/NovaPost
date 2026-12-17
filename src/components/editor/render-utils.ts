@@ -161,7 +161,7 @@ export function animState(el: DesignElement, t: number | null): AnimState {
   }
 }
 
-export const hasAnimations = (doc: DesignDoc) => doc.pages.some((p) => p.elements.some((e) => e.animation && e.animation.type !== "none"));
+export const hasAnimations = (doc: DesignDoc) => doc.pages.some((p) => p.elements.some((e) => (e.animation && e.animation.type !== "none") || (e.type === "image" && !!e.lottie)));
 
 export function docDuration(doc: DesignDoc): number {
   if (doc.durationMs) return doc.durationMs;

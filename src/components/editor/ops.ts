@@ -3,6 +3,8 @@ import { nanoid } from "nanoid";
 import type { BrandRole, DesignDoc, DesignElement, Fill, ShapeElement, TextElement } from "@/lib/design/types";
 import { MOTIFS, type MotifKey } from "@/lib/design/motifs";
 import type { Badge } from "@/lib/design/badges";
+import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
+import { lottiePoster, type LottieSpec } from "./lottie";
 import { lum } from "@/lib/design/generator";
 import { useEditor } from "./store";
 
@@ -163,6 +165,15 @@ export function motifEls(doc: DesignDoc, key: MotifKey | Badge, color = "#7955E9
     );
   }
   return els;
+}
+
+/** An animated (Lottie) sticker: an image element whose src is a still poster frame. */
+export async function lottieEl(doc: DesignDoc, spec: LottieSpec): Promise<DesignElement | null> {
+  const poster = await lottiePoster(spec);
+  if (!poster) return null;
+  const s = Math.min(doc.width, doc.height) * 0.4;
+  const name = LOTTIE_PACK.find((p) => p.key === spec.pack)?.name ?? "Animated sticker";
+  return { id: id(), type: "image", name, src: poster, lottie: spec, x: (doc.width - s) / 2, y: (doc.height - s) / 2, width: s, height: s, rotation: 0, opacity: 1, cornerRadius: 0 } as DesignElement;
 }
 
 /* ---------- brand autofill ---------- */
