@@ -21,10 +21,27 @@ async function capturePage(index: number, scale: number, mime: "image/png" | "im
   const hidden = transparent ? stage.find(".page-bg, .page-paper").filter((n) => n.visible()) : [];
   hidden.forEach((n) => n.visible(false));
   try {
-    return stage.toDataURL({ x, y, width: doc.width * zoom, height: doc.height * zoom, pixelRatio: scale / zoom, mimeType: mime, quality: 0.92 });
+    const canvas = stage.toCanvas({ x, y, width: doc.width * zoom, height: doc.height * zoom, pixelRatio: scale / zoom });
+    return exactSize(canvas, Math.round(doc.width * scale), Math.round(doc.height * scale)).toDataURL(mime, 0.92);
   } finally {
     hidden.forEach((n) => n.visible(true));
   }
+}
+
+/**
+ * The capture size comes from the on-screen zoom, so rounding can leave it a pixel short
+ * (1080 × 1919 instead of 1080 × 1920). Redraws onto a canvas of the exact size when needed.
+ */
+function exactSize(src: HTMLCanvasElement, w: number, h: number): HTMLCanvasElement {
+  if (src.width === w && src.height === h) return src;
+  const out = document.createElement("canvas");
+  out.width = w;
+  out.height = h;
+  const ctx = out.getContext("2d");
+  if (!ctx) return src;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(src, 0, 0, w, h);
+  return out;
 }
 
 function download(href: string, name: string) {

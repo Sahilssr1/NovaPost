@@ -19,6 +19,9 @@ export const GET = handler(async (req: Request) => {
     const r = await p.search(q, page, { imageType });
     return ok({ ...r, providers: providerStatus() });
   } catch (e) {
-    throw new HttpError(502, `${p.name} search failed: ${(e as Error).message}. Check your internet connection.`);
+    const msg = (e as Error).message;
+    // network trouble gets a hint; a clear message from the photo site is shown as it is
+    const net = /fetch failed|abort|timeout|ENOTFOUND|ECONN/i.test(msg);
+    throw new HttpError(502, net ? `${p.name} couldn't be reached. Check your internet connection and try again.` : `${p.name} search failed: ${msg}.`);
   }
 });

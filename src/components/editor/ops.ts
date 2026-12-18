@@ -98,9 +98,15 @@ export function shapeEl(doc: DesignDoc, shape: ShapeElement["shape"], color = "#
   };
 }
 
+/** "fluent-emoji:wrapped-gift" → "Wrapped gift" (the name shown in Layers and the panel title). */
+export const iconLabel = (icon: string) => {
+  const n = (icon.split(":")[1] ?? icon).replace(/[-_]+/g, " ").trim();
+  return n ? n[0].toUpperCase() + n.slice(1) : icon;
+};
+
 export function iconEl(doc: DesignDoc, icon: string, color = "#7955E9"): DesignElement {
   const s = Math.min(doc.width, doc.height) * 0.18;
-  return { id: id(), type: "icon", name: icon, icon, color, x: (doc.width - s) / 2, y: (doc.height - s) / 2, width: s, height: s, rotation: 0, opacity: 1 };
+  return { id: id(), type: "icon", name: iconLabel(icon), icon, color, x: (doc.width - s) / 2, y: (doc.height - s) / 2, width: s, height: s, rotation: 0, opacity: 1 };
 }
 
 export function imageEl(doc: DesignDoc, src: string, natural?: { width?: number | null; height?: number | null }, extra: Partial<DesignElement> = {}): DesignElement {

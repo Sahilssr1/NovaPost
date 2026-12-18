@@ -13,7 +13,7 @@ import { thumbSrc } from "@/lib/thumbs";
 import { useToast } from "@/components/ui/Toast";
 import { useEditor } from "./store";
 import { aiOn, useEditorCtx, type LeftTab } from "./context";
-import { iconEl, lottieEl, motifEls, shapeEl, textEl, resizeDoc } from "./ops";
+import { iconEl, iconLabel, lottieEl, motifEls, shapeEl, textEl, resizeDoc } from "./ops";
 import { createPlayer, type LottieSpec } from "./lottie";
 import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
 import { fillToCss, iconUrl } from "./render-utils";
@@ -565,7 +565,19 @@ function IconPicker({ kind, suggest, cols, placeholder, recolour }: { kind: "ico
         {icons.map((name) => (
           <button key={name} type="button" title={name.split(":")[1]?.replace(/-/g, " ")} onClick={() => add([iconEl(doc, name, recolour ? color : "#101828")])} className={cn("grid aspect-square place-items-center rounded-lg bg-paper ring-1 ring-line transition hover:scale-105 hover:ring-brand", recolour ? "p-2" : "p-1.5")}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={iconUrl(name, "#101828")} alt={name.split(":")[1]?.replace(/-/g, " ") ?? name} loading="lazy" className="size-full" />
+            <img
+              src={iconUrl(name, "#101828")}
+              alt={name.split(":")[1]?.replace(/-/g, " ") ?? name}
+              loading="lazy"
+              className="size-full"
+              // the first load of a new icon can fail while the server fetches it: try once more
+              onError={(e) => {
+                const img = e.currentTarget;
+                if (img.dataset.retried) return;
+                img.dataset.retried = "1";
+                setTimeout(() => { img.src = `${iconUrl(name, "#101828")}&r=1`; }, 1500);
+              }}
+            />
           </button>
         ))}
       </div>
@@ -661,7 +673,7 @@ function LayersPanel() {
   const selected = useEditor((s) => s.selected);
   const st = useEditor.getState;
   const list = [...page.elements].reverse();
-  const label = (el: DesignElement) => el.name || (el.type === "text" ? el.text.slice(0, 28) : el.type);
+  const label = (el: DesignElement) => (el.type === "icon" && el.name === el.icon ? iconLabel(el.icon) : el.name) || (el.type === "text" ? el.text.slice(0, 28) : el.type);
   const move = (id: string, dir: -1 | 1) => {
     st().select([id]);
     st().reorder(dir === 1 ? "forward" : "backward");

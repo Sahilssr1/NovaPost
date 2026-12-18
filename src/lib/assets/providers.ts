@@ -58,7 +58,8 @@ const openverse: AssetProvider = {
   name: "Openverse",
   enabled: () => true,
   async search(q, page) {
-    const res = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page=${page}&page_size=24&license_type=commercial,modification&mature=false`, { headers: UA, signal: timeout() });
+    // anonymous Openverse requests may ask for at most 20 results per page
+    const res = await fetch(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page=${page}&page_size=20&license_type=commercial,modification&mature=false`, { headers: UA, signal: timeout() });
     if (!res.ok) throw new Error(`Openverse returned ${res.status}`);
     const json = (await res.json()) as { results: OVItem[]; page_count: number };
     return { results: json.results.map(mapOV).filter(Boolean) as AssetResult[], hasMore: page < json.page_count };
@@ -104,9 +105,18 @@ const wikimedia: AssetProvider = {
   enabled: () => true,
   async search(q, page) {
     const offset = (page - 1) * 24;
-    const res = await fetch(`https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`filetype:bitmap ${q}`)}&gsrnamespace=6&gsrlimit=24&gsroffset=${offset}&${WM_PROPS}`, { headers: UA, signal: timeout() });
-    if (!res.ok) throw new Error(`Wikimedia returned ${res.status}`);
-    const json = (await res.json()) as { query?: { pages: Record<string, WMPage> }; continue?: unknown };
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(`filetype:bitmap ${q}`)}&gsrnamespace=6&gsrlimit=24&gsroffset=${offset}&${WM_PROPS}`;
+    type WMSearch = { query?: { pages: Record<string, WMPage> }; continue?: unknown; error?: { code?: string; info?: string } };
+    let json: WMSearch = {};
+    // their search is sometimes briefly overloaded ("too busy"): try once more before giving up
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const res = await fetch(url, { headers: UA, signal: timeout() });
+      if (!res.ok) throw new Error(`Wikimedia returned ${res.status}`);
+      json = (await res.json()) as WMSearch;
+      if (!json.error) break;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 800));
+    }
+    if (json.error) throw new Error("Wikimedia search is busy right now. Please try again in a minute");
     const pages = Object.values(json.query?.pages ?? {});
     return { results: pages.map(mapWM).filter(Boolean) as AssetResult[], hasMore: !!json.continue };
   },

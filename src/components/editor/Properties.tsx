@@ -14,7 +14,7 @@ import { useSetBackground } from "./background";
 import { useEditor } from "./store";
 import { useEditorCtx } from "./context";
 import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } from "./controls";
-import { alignBox } from "./ops";
+import { alignBox, iconLabel } from "./ops";
 import { lottiePoster } from "./lottie";
 import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
 import { useImage } from "./render-utils";
@@ -197,7 +197,7 @@ function SingleProps({ el }: { el: DesignElement }) {
       <div className="flex items-center justify-between px-4 pt-4">
         <input
           aria-label="Layer name"
-          defaultValue={el.name ?? el.type}
+          defaultValue={(el.type === "icon" && el.name === el.icon ? iconLabel(el.icon) : el.name) ?? el.type}
           key={el.id}
           onBlur={(e) => e.target.value !== el.name && u.set({ name: e.target.value.slice(0, 120) })}
           className="min-w-0 flex-1 rounded-md bg-transparent px-1 py-0.5 text-sm font-semibold capitalize outline-none hover:bg-ink/5 focus:bg-ink/5"
