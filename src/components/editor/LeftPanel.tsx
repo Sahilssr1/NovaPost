@@ -605,9 +605,36 @@ const PATTERNS: { kind: string; label: string; base: string; ink: string }[] = [
   { kind: "confetti", label: "Party", base: "#FFF4E0", ink: "#E63946" },
 ];
 
+/** The bottom-most picture that fills the whole page (a template's background art), if any. */
+function coverPicture(doc: DesignDoc, pageIndex: number): DesignElement | undefined {
+  const W = doc.width, H = doc.height, tol = Math.max(W, H) * 0.02;
+  return doc.pages[pageIndex]?.elements.find(
+    (el) => el.type === "image" && !el.hidden && Math.abs(el.rotation ?? 0) < 0.5 && el.x <= tol && el.y <= tol && el.x + el.width >= W - tol && el.y + el.height >= H - tol,
+  );
+}
+
 function BackgroundPanel() {
   const { brandColors } = useEditorCtx();
-  const st = useEditor.getState;
+  const toast = useToast();
+  const base = useEditor.getState;
+  /**
+   * Sets the page background. If a template's picture covers the whole page, it is taken away first
+   * (a new colour would stay hidden behind it); Undo puts it back in its place.
+   */
+  const setBackground = (bg: Parameters<ReturnType<typeof base>["setBackground"]>[0], all?: boolean) => {
+    const s = base();
+    const pi = s.pageIndex;
+    const cover = coverPicture(s.doc, pi);
+    if (cover) {
+      const at = s.doc.pages[pi].elements.findIndex((e) => e.id === cover.id);
+      const onPage = (fn: (els: DesignElement[]) => DesignElement[]) => base().commitDoc((d) => ({ ...d, pages: d.pages.map((p, i) => (i === pi ? { ...p, elements: fn(p.elements) } : p)) }));
+      s.select(s.selected.filter((id) => id !== cover.id));
+      onPage((els) => els.filter((e) => e.id !== cover.id));
+      toast.undo("Background picture removed", () => onPage((els) => (els.some((e) => e.id === cover.id) ? els : [...els.slice(0, at), cover, ...els.slice(at)])));
+    }
+    base().setBackground(bg, all);
+  };
+  const st = () => ({ setBackground });
   const solids = [...new Set([...brandColors, "#FFFFFF", "#FAF9F6", "#FFF4E0", "#FFE8E6", "#E8F7F0", "#EAE8FF", "#FFD447", "#FF6B4A", "#7955E9", "#B9EBD5", "#101828", "#101828", "#0B3D2E", "#7A1F3D", "#1F3A93", "#E76F51"])];
   const gradients = Object.values(PALETTES).slice(0, 18).map((p) => ({ type: "linear" as const, angle: 160, stops: [{ offset: 0, color: p.bg }, { offset: 1, color: p.bg2 ?? p.accent }] }));
   const [allPages, setAllPages] = useState(false);
