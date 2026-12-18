@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Blend, Check, Copy, Eye, EyeOff, FileUp, Layers3, MoreVertical, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
+import { Blend, Check, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, FileUp, Layers3, MoreVertical, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { thumbSrc } from "@/lib/thumbs";
 import { useToast } from "@/components/ui/Toast";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
+import { SearchSelect } from "@/components/ui/SearchSelect";
 import { StatusPill, dateIN } from "./ui";
 import { useAdminHref } from "./useAdminHref";
 import { TIERS, TIER_INFO, asTier, type Tier } from "@/lib/tiers";
@@ -202,9 +203,12 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
           <li key={t.id} className={cn("group relative flex min-w-0 flex-col rounded-2xl border bg-white shadow-card", picked.has(t.id) ? "border-brand ring-2 ring-brand" : "border-line", menu === t.id && "z-30")}>
             {/* no overflow-hidden on the card: it would cut off the ⋮ menu */}
             <div className="relative overflow-hidden rounded-t-2xl">
-            <Link href={ah(`/admin/templates/${t.id}/edit`)} className="relative grid aspect-square place-items-center bg-paper p-3" aria-label={`Edit design of ${t.title}`}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={thumbSrc(t)} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
+            <Link href={ah(`/admin/templates/${t.id}/edit`)} className="relative block aspect-square bg-paper" aria-label={`Edit design of ${t.title}`}>
+              {/* fixed square: tall or wide designs fit inside it, so every card in a row is the same height */}
+              <span className="absolute inset-3 top-9 flex items-center justify-center">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={thumbSrc(t)} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
+              </span>
               <span className="absolute left-2 top-2">
                 <StatusPill status={t.status} />
               </span>
@@ -270,17 +274,7 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
       </ul>
 
       {data && data.pages > 1 && (
-        <div className="mt-6 flex items-center justify-center gap-2 text-sm">
-          <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold disabled:opacity-40">
-            ← Prev
-          </button>
-          <span className="text-muted">
-            Page {data.page} of {data.pages}
-          </span>
-          <button disabled={page >= data.pages} onClick={() => setPage(page + 1)} className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold disabled:opacity-40">
-            Next →
-          </button>
-        </div>
+        <Pager page={data.page} pages={data.pages} total={data.total} shown={data.items.length} onPage={(p) => (setPage(p), window.scrollTo({ top: 0, behavior: "smooth" }))} />
       )}
 
       <NewTemplateModal open={creating} onClose={() => setCreating(false)} options={options} />
@@ -315,53 +309,76 @@ function MenuBtn({ icon: Icon, label, onClick, href, danger }: { icon: React.Com
   );
 }
 
-export function TaxonomySelects({ v, set, options }: { v: Record<string, string>; set: (k: string, val: string) => void; options: TemplateOptions }) {
+export function TaxonomySelects({ v, set, options, hints }: { v: Record<string, string>; set: (k: string, val: string) => void; options: TemplateOptions; hints?: boolean }) {
+  const opts = (list: Opt[]) => list.map((c) => ({ value: c.id, label: c.name }));
   return (
-    <div className="grid gap-3 sm:grid-cols-2">
-      <Field label="Category" htmlFor="tp-cat">
-        <Select id="tp-cat" value={v.categoryId} onChange={(e) => set("categoryId", e.target.value)}>
-          <option value="">None</option>
-          {options.categories.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+    <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2">
+      <Field label="Category" htmlFor="tp-cat" hint={hints ? "Where it shows on the site, e.g. Festival wishes" : undefined}>
+        <SearchSelect id="tp-cat" value={v.categoryId} onChange={(x) => set("categoryId", x)} options={opts(options.categories)} emptyLabel="None" searchPlaceholder="Search categories…" />
       </Field>
-      <Field label="Festival / event" htmlFor="tp-fest">
-        <Select id="tp-fest" value={v.festivalId} onChange={(e) => set("festivalId", e.target.value)}>
-          <option value="">None</option>
-          {options.festivals.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+      <Field label="Festival / event" htmlFor="tp-fest" hint={hints ? "Only for festival designs, e.g. Diwali" : undefined}>
+        <SearchSelect id="tp-fest" value={v.festivalId} onChange={(x) => set("festivalId", x)} options={opts(options.festivals)} emptyLabel="None" searchPlaceholder="Search festivals…" />
       </Field>
-      <Field label="Industry" htmlFor="tp-ind">
-        <Select id="tp-ind" value={v.industryId} onChange={(e) => set("industryId", e.target.value)}>
-          <option value="">None</option>
-          {options.industries.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.name}
-            </option>
-          ))}
-        </Select>
+      <Field label="Industry" htmlFor="tp-ind" hint={hints ? "Type of business, e.g. Restaurants" : undefined}>
+        <SearchSelect id="tp-ind" value={v.industryId} onChange={(x) => set("industryId", x)} options={opts(options.industries)} emptyLabel="None" searchPlaceholder="Search industries…" />
       </Field>
-      <Field label="Language" htmlFor="tp-lang">
-        <Select id="tp-lang" value={v.languageCode} onChange={(e) => set("languageCode", e.target.value)}>
-          {options.languages.map((l) => (
-            <option key={l.code} value={l.code}>
-              {l.name}
-            </option>
-          ))}
-        </Select>
+      <Field label="Language" htmlFor="tp-lang" hint={hints ? "Main language of the text" : undefined}>
+        <SearchSelect id="tp-lang" value={v.languageCode} onChange={(x) => set("languageCode", x)} options={options.languages.map((l) => ({ value: l.code, label: l.name }))} searchPlaceholder="Search languages…" />
       </Field>
     </div>
   );
 }
 
 const nullIfEmpty = (s: string) => (s ? s : null);
+
+/** 1 … 4 5 [6] 7 8 … 17 */
+function pageList(page: number, pages: number): (number | "…")[] {
+  const out: (number | "…")[] = [];
+  const add = (n: number) => out[out.length - 1] !== n && out.push(n);
+  const from = Math.max(2, page - 1), to = Math.min(pages - 1, page + 1);
+  add(1);
+  if (from > 2) out.push("…");
+  for (let n = from; n <= to; n++) add(n);
+  if (to < pages - 1) out.push("…");
+  if (pages > 1) add(pages);
+  return out;
+}
+
+function Pager({ page, pages, total, shown, onPage }: { page: number; pages: number; total: number; shown: number; onPage: (p: number) => void }) {
+  const per = Math.max(shown, Math.ceil(total / pages));
+  const first = (page - 1) * per + 1;
+  const btn = "inline-flex h-9 min-w-9 items-center justify-center whitespace-nowrap rounded-xl px-2.5 text-sm font-semibold transition disabled:pointer-events-none disabled:opacity-40";
+  return (
+    <nav aria-label="Pages" className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
+      <p className="text-sm text-muted">
+        Showing <b className="text-ink">{first}–{first + shown - 1}</b> of <b className="text-ink">{total}</b>
+      </p>
+      <div className="flex items-center gap-1 rounded-2xl border border-line bg-white p-1 shadow-card">
+        <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} className={cn(btn, "gap-1 hover:bg-paper")} aria-label="Previous page">
+          <ChevronLeft className="size-4" /><span className="hidden sm:inline">Prev</span>
+        </button>
+        {pageList(page, pages).map((n, i) =>
+          n === "…" ? (
+            <span key={`gap${i}`} className="grid h-9 w-6 place-items-center text-sm text-muted">…</span>
+          ) : (
+            <button
+              key={n}
+              type="button"
+              onClick={() => onPage(n)}
+              aria-current={n === page ? "page" : undefined}
+              className={cn(btn, n === page ? "bg-brand text-white shadow-sm" : "text-ink hover:bg-paper")}
+            >
+              {n}
+            </button>
+          ),
+        )}
+        <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)} className={cn(btn, "gap-1 hover:bg-paper")} aria-label="Next page">
+          <span className="hidden sm:inline">Next</span><ChevronRight className="size-4" />
+        </button>
+      </div>
+    </nav>
+  );
+}
 
 function NewTemplateModal({ open, onClose, options }: { open: boolean; onClose: () => void; options: TemplateOptions }) {
   const toast = useToast();

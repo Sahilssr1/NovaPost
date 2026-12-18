@@ -1,10 +1,11 @@
 "use client";
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, ArrowLeft, CheckCircle2, FileImage, FileUp, Image as ImageIcon, Layers3, Loader2, Pencil, Shapes, Square, Type, Upload } from "lucide-react";
+import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, FileImage, FileUp, Image as ImageIcon, Layers3, Lightbulb, Loader2, Pencil, Shapes, Square, Type, Upload } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
-import { Field, Input, Select } from "@/components/ui/Field";
+import { Field, Input } from "@/components/ui/Field";
+import { SearchSelect } from "@/components/ui/SearchSelect";
 import { TIERS, TIER_INFO, type Tier } from "@/lib/tiers";
 import { closestFormat, targetSize, uploadImportAsset, type ImportReport, type ReportItem } from "@/lib/design/import/common";
 import { TaxonomySelects, type TemplateOptions } from "./TemplatesManager";
@@ -270,125 +271,194 @@ export function ImportStudio({ options }: { options: TemplateOptions }) {
   }
 
   // ---------- form ----------
+  const chosen = !!file || !!bulk;
+  const allDone = !!bulk && bulk.every((r) => r.state === "done");
+  const sizeHint =
+    out && src
+      ? out.width === fmt?.width && out.height === fmt?.height
+        ? `Your file is ${src.w} × ${src.h}px. It will be scaled to ${out.width} × ${out.height}px.`
+        : `Your file's shape doesn't match this size, so it keeps its own shape: ${out.width} × ${out.height}px.`
+      : "We pick the closest size from your file automatically. Change it if needed.";
   return (
-    <form onSubmit={bulk ? runBulk : run} className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-      <div className="space-y-4">
-        <button
-          type="button"
-          onClick={() => input.current?.click()}
-          onDragOver={(e) => (e.preventDefault(), setDrag(true))}
-          onDragLeave={() => setDrag(false)}
-          onDrop={(e) => (e.preventDefault(), setDrag(false), pickMany(e.dataTransfer.files))}
-          className={cn("flex w-full flex-col items-center justify-center gap-3 rounded-3xl border-2 border-dashed px-6 py-12 text-center transition", drag ? "border-brand bg-brand-soft" : "border-line bg-white hover:border-brand/50 hover:bg-paper")}
-        >
-          {file || bulk ? <FileImage className="size-10 text-brand" /> : <Upload className="size-10 text-muted" />}
-          {bulk ? (
-            <span>
-              <span className="block font-bold">{bulk.length} files chosen</span>
-              <span className="text-sm text-muted">Same size, category and tier for all · click to change</span>
+    <form onSubmit={bulk ? runBulk : run} className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      {/* left: the file */}
+      <div className="space-y-5">
+        <Step n={1} title="Choose your design file" sub="Photoshop (.psd) or SVG from CorelDRAW / Illustrator. Pick several files to import them all at once.">
+          <button
+            type="button"
+            onClick={() => input.current?.click()}
+            onDragOver={(e) => (e.preventDefault(), setDrag(true))}
+            onDragLeave={() => setDrag(false)}
+            onDrop={(e) => (e.preventDefault(), setDrag(false), pickMany(e.dataTransfer.files))}
+            className={cn(
+              "flex w-full flex-col items-center justify-center gap-2.5 rounded-2xl border-2 border-dashed px-5 py-9 text-center transition",
+              drag ? "border-brand bg-brand-soft" : chosen ? "border-brand/40 bg-brand-soft/40 hover:bg-brand-soft" : "border-line bg-paper/60 hover:border-brand/50 hover:bg-paper",
+            )}
+          >
+            <span className={cn("grid size-12 place-items-center rounded-2xl", chosen ? "bg-brand text-white" : "bg-white text-muted shadow-sm")}>
+              {chosen ? <FileImage className="size-6" /> : <Upload className="size-6" />}
             </span>
-          ) : file ? (
-            <span>
-              <span className="block font-bold">{file.name}</span>
-              <span className="text-sm text-muted">{(file.size / 1024 / 1024).toFixed(1)} MB · {kind === "psd" ? "Photoshop" : "SVG"}{src ? ` · ${src.w} × ${src.h}px` : ""} · click to change</span>
-            </span>
-          ) : (
-            <span>
-              <span className="block font-bold">Drop .psd or .svg files here</span>
-              <span className="text-sm text-muted">or click to choose · pick several to import them together · read in your browser</span>
-            </span>
+            {bulk ? (
+              <span>
+                <span className="block text-base font-bold">{bulk.length} files chosen</span>
+                <span className="text-sm text-muted">The settings on the right apply to all of them · click to change files</span>
+              </span>
+            ) : file ? (
+              <span className="min-w-0 max-w-full">
+                <span className="block truncate text-base font-bold">{file.name}</span>
+                <span className="text-sm text-muted">{kind === "psd" ? "Photoshop" : "SVG"} · {(file.size / 1024 / 1024).toFixed(1)} MB{src ? ` · ${src.w} × ${src.h}px` : ""} · click to change</span>
+              </span>
+            ) : (
+              <span>
+                <span className="block text-base font-bold">Drag files here, or click to choose</span>
+                <span className="text-sm text-muted">.psd or .svg · the file stays on your computer while it's read</span>
+              </span>
+            )}
+          </button>
+          <input ref={input} type="file" accept=".psd,.svg,image/svg+xml,image/vnd.adobe.photoshop" multiple className="hidden" onChange={(e) => pickMany(e.target.files)} />
+
+          {bulk && (
+            <div className="mt-4 overflow-hidden rounded-xl border border-line">
+              <p className="flex items-center justify-between gap-2 border-b border-line bg-paper/60 px-3.5 py-2 text-sm font-bold">
+                Template names ({bulk.length})
+                <span className="text-xs font-normal text-muted">made from file names · edit if needed</span>
+              </p>
+              <ul className="max-h-[46vh] divide-y divide-line overflow-auto">
+                {bulk.map((r, i) => (
+                  <li key={r.file.name + i} className="flex items-center gap-2.5 px-3 py-2">
+                    <span className="grid size-6 shrink-0 place-items-center" aria-label={r.state}>
+                      {r.state === "working" ? <Loader2 className="size-4 animate-spin text-brand" /> : r.state === "done" ? <CheckCircle2 className="size-4 text-emerald-600" /> : r.state === "failed" ? <AlertTriangle className="size-4 text-red-600" /> : <span className="text-xs font-semibold text-muted">{i + 1}</span>}
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <Input
+                        aria-label={`Title for ${r.file.name}`}
+                        value={r.title}
+                        maxLength={120}
+                        disabled={busy || r.state === "done"}
+                        onChange={(e) => setBulk((rows) => rows && rows.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
+                        className="!h-9 text-sm"
+                      />
+                      <p className={cn("mt-0.5 truncate text-[11px]", r.error ? "text-red-600" : "text-muted")}>{r.file.name}{r.error ? ` · ${r.error}` : ""}</p>
+                    </div>
+                    {r.id && (
+                      <Link href={ah(`/admin/templates/${r.id}/edit`)} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-brand hover:bg-brand-soft">Open</Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
-        </button>
-        <input ref={input} type="file" accept=".psd,.svg,image/svg+xml,image/vnd.adobe.photoshop" multiple className="hidden" onChange={(e) => pickMany(e.target.files)} />
 
-        {bulk && (
-          <div className="overflow-hidden rounded-2xl border border-line bg-white">
-            <p className="border-b border-line px-4 py-2.5 text-sm font-bold">Titles ({bulk.length}) <span className="font-normal text-muted">· from the file names, edit if needed</span></p>
-            <ul className="max-h-[46vh] divide-y divide-line overflow-auto">
-              {bulk.map((r, i) => (
-                <li key={r.file.name + i} className="flex items-center gap-2 px-3 py-2">
-                  <span className="grid size-6 shrink-0 place-items-center" aria-label={r.state}>
-                    {r.state === "working" ? <Loader2 className="size-4 animate-spin text-brand" /> : r.state === "done" ? <CheckCircle2 className="size-4 text-emerald-600" /> : r.state === "failed" ? <AlertTriangle className="size-4 text-red-600" /> : <span className="text-xs text-muted">{i + 1}</span>}
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <Input
-                      aria-label={`Title for ${r.file.name}`}
-                      value={r.title}
-                      maxLength={120}
-                      disabled={busy || r.state === "done"}
-                      onChange={(e) => setBulk((rows) => rows && rows.map((x, j) => (j === i ? { ...x, title: e.target.value } : x)))}
-                      className="!py-1.5 text-sm"
-                    />
-                    <p className="mt-0.5 truncate text-[11px] text-muted">{r.file.name}{r.error ? ` · ${r.error}` : ""}</p>
-                  </div>
-                  {r.id && (
-                    <Link href={ah(`/admin/templates/${r.id}/edit`)} className="shrink-0 rounded-lg px-2 py-1 text-xs font-bold text-brand hover:bg-brand-soft">Open</Link>
-                  )}
-                </li>
-              ))}
+          <details className="group mt-4 rounded-xl bg-paper/70 text-sm">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3.5 py-2.5 font-semibold">
+              <Lightbulb className="size-4 text-amber-500" /> How to prepare your file for the best result
+              <ChevronDown className="ml-auto size-4 text-muted transition group-open:rotate-180" />
+            </summary>
+            <ul className="space-y-2 px-3.5 pb-3.5 text-muted">
+              <li><b className="text-ink">Photoshop:</b> keep text as text layers (not flattened). Use Google fonts like Poppins or Mukta. Name layers “Shop name”, “Phone”, “Logo”, “Photo” so they become editable.</li>
+              <li><b className="text-ink">CorelDRAW:</b> File → Export → SVG. Tick <b className="text-ink">“Export text as text”</b> (not curves) and embed images.</li>
+              <li><b className="text-ink">Illustrator:</b> File → Save As → SVG. Turn <b className="text-ink">off</b> “convert fonts to outlines”.</li>
             </ul>
-          </div>
-        )}
-
-        <div className="rounded-2xl bg-paper p-4 text-sm leading-relaxed">
-          <p className="mb-1.5 font-bold">For the best result</p>
-          <ul className="list-disc space-y-1 pl-5 text-muted">
-            <li><b className="text-ink">Photoshop:</b> keep text as text layers (not rasterized), use Google fonts like Poppins or Mukta, and name layers (“Shop name”, “Phone”, “Logo”, “Photo”).</li>
-            <li><b className="text-ink">CorelDRAW:</b> File → Export → SVG, with <b className="text-ink">“Export text as text”</b> (not curves) and images embedded.</li>
-            <li>Illustrator: File → Save As → SVG, fonts as SVG/convert to outlines <b className="text-ink">off</b>.</li>
-          </ul>
-        </div>
+          </details>
+        </Step>
       </div>
 
-      <div className="space-y-4">
-        {!bulk && (
-          <Field label="Title" htmlFor="im-title">
-            <Input id="im-title" required minLength={2} maxLength={120} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="Diwali Sale Poster" />
-          </Field>
-        )}
-        <Field
-          label="Size"
-          htmlFor="im-format"
-          hint={out && src ? (out.width === fmt?.width && out.height === fmt?.height ? `Scaled to ${out.width} × ${out.height}px` : `Shape doesn't match this size, so it keeps its own: ${out.width} × ${out.height}px`) : fmt ? `${fmt.width} × ${fmt.height}px` : undefined}
-        >
-          <Select id="im-format" value={v.format} onChange={(e) => set("format", e.target.value)}>
-            {formats.map((f) => <option key={f.key} value={f.key}>{f.name} ({f.width}×{f.height})</option>)}
-          </Select>
-        </Field>
-        <div className="rounded-2xl border border-line p-4">
-          <p className="mb-3 text-sm font-semibold">Category, festival, industry & language</p>
-          <TaxonomySelects v={v} set={set} options={options} />
-        </div>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="flex items-center gap-2 text-sm font-semibold">
-            Tier
-            <Select value={tier} onChange={(e) => setTier(e.target.value as Tier)} className="!w-auto">
-              {TIERS.map((x) => <option key={x} value={x}>{TIER_INFO[x].label}</option>)}
-            </Select>
-          </label>
-          {bulk && bulk.every((r) => r.state === "done") ? (
-            <div className="flex flex-wrap gap-2">
-              <Link href={ah("/admin/templates")} className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-deep">
-                <ArrowLeft className="size-4" /> Back to templates
+      {/* right: the settings */}
+      <div className="space-y-5">
+        <Step n={2} title="Name and size" sub="What the template is called and the size it's made for.">
+          <div className="space-y-4">
+            {!bulk && (
+              <Field label="Template name" htmlFor="im-title" hint="Customers see this name. Example: Diwali Sale Poster">
+                <Input id="im-title" required minLength={2} maxLength={120} value={v.title} onChange={(e) => set("title", e.target.value)} placeholder="Diwali Sale Poster" />
+              </Field>
+            )}
+            <Field label="Size" htmlFor="im-format" hint={sizeHint}>
+              <SearchSelect
+                id="im-format"
+                value={v.format}
+                onChange={(x) => set("format", x)}
+                options={formats.map((f) => ({ value: f.key, label: f.name, hint: `${f.width} × ${f.height}` }))}
+                searchPlaceholder="Search sizes, e.g. story, A4, banner…"
+              />
+            </Field>
+          </div>
+        </Step>
+
+        <Step n={3} title="Where it shows on the site" sub="Helps customers find it. Leave “None” if it doesn't fit. Type in a box to search.">
+          <TaxonomySelects v={v} set={set} options={options} hints />
+        </Step>
+
+        <Step n={4} title="Price tier" sub="How many credits a download costs. Prices are set in Admin → Settings.">
+          <div role="radiogroup" aria-label="Tier" className="grid grid-cols-2 gap-2">
+            {TIERS.map((x) => (
+              <button
+                key={x}
+                type="button"
+                role="radio"
+                aria-checked={tier === x}
+                onClick={() => setTier(x)}
+                className={cn("flex items-start gap-2.5 rounded-xl border p-3 text-left transition", tier === x ? "border-brand bg-brand-soft ring-2 ring-brand/30" : "border-line bg-white hover:border-brand/40")}
+              >
+                <span className={cn("mt-1 size-2.5 shrink-0 rounded-full", TIER_INFO[x].dot)} />
+                <span className="min-w-0">
+                  <span className="block text-sm font-bold">{TIER_INFO[x].label}</span>
+                  <span className="block text-xs leading-snug text-muted">{TIER_NOTE[x]}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+        </Step>
+
+        <div className="rounded-2xl border border-line bg-white p-4 shadow-card">
+          {allDone ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="mr-auto flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="size-4" /> All {bulk!.length} imported as drafts</p>
+              <Link href={ah("/admin/templates?status=DRAFT")} className="inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white hover:bg-brand-deep">
+                <ArrowLeft className="size-4" /> See the drafts
               </Link>
               <button type="button" onClick={reset} className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold hover:bg-paper">
                 <FileUp className="size-4" /> Import more
               </button>
             </div>
           ) : (
-            <button disabled={(!file && !bulk) || busy} className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-deep disabled:opacity-50">
-              {busy ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}{" "}
-              {busy ? "Importing…" : bulk ? (bulk.some((r) => r.state === "failed") ? "Retry the failed ones" : `Import ${bulk.length} as drafts`) : "Import as draft"}
-            </button>
+            <>
+              <button disabled={!chosen || busy} className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-[15px] font-bold text-white hover:bg-brand-deep disabled:opacity-50">
+                {busy ? <Loader2 className="size-4 animate-spin" /> : <FileUp className="size-4" />}
+                {busy ? "Importing…" : !chosen ? "Choose a file first" : bulk ? (bulk.some((r) => r.state === "failed") ? "Retry the failed ones" : `Import ${bulk.length} templates`) : "Import template"}
+              </button>
+              <p className="mt-2 text-center text-xs text-muted">Saved as a <b className="text-ink">draft</b>: customers can't see it until you publish it from Templates.</p>
+            </>
+          )}
+          {step && (
+            <div className="mt-3 space-y-1.5" aria-live="polite">
+              <div className="h-2 overflow-hidden rounded-full bg-paper"><div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${Math.round(step.frac * 100)}%` }} /></div>
+              <p className="truncate text-xs text-muted">{step.msg}</p>
+            </div>
           )}
         </div>
-        {step && (
-          <div className="space-y-1.5" aria-live="polite">
-            <div className="h-2 overflow-hidden rounded-full bg-paper"><div className="h-full rounded-full bg-brand transition-[width]" style={{ width: `${Math.round(step.frac * 100)}%` }} /></div>
-            <p className="truncate text-xs text-muted">{step.msg}</p>
-          </div>
-        )}
       </div>
     </form>
+  );
+}
+
+const TIER_NOTE: Record<Tier, string> = {
+  ESSENTIALS: "Everyday designs · lowest price",
+  PREMIUM: "Designer templates",
+  EXCLUSIVE: "Hand-made, limited",
+  CORPORATE: "Business / brand-grade",
+};
+
+function Step({ n, title, sub, children }: { n: number; title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <section className="rounded-2xl border border-line bg-white p-4 shadow-card sm:p-5">
+      <div className="mb-4 flex items-start gap-3">
+        <span className="grid size-7 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold text-white">{n}</span>
+        <div className="min-w-0">
+          <h2 className="text-base font-bold leading-7">{title}</h2>
+          {sub && <p className="text-sm text-muted">{sub}</p>}
+        </div>
+      </div>
+      {children}
+    </section>
   );
 }
