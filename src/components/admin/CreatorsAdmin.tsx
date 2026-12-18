@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ExternalLink } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from "@/components/ui/Confirm";
 import { Button } from "@/components/ui/Button";
 import { Input, Toggle } from "@/components/ui/Field";
 import { Panel, StatusPill, dateIN } from "@/components/admin/ui";
@@ -24,6 +25,7 @@ const TABS = [
 
 export function CreatorsAdmin() {
   const toast = useToast();
+  const ask = useConfirm();
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("PENDING");
   const [items, setItems] = useState<Creator[] | null>(null);
   const [config, setConfig] = useState<CreatorConfig | null>(null);
@@ -44,10 +46,17 @@ export function CreatorsAdmin() {
   const decide = async (c: Creator, status: string) => {
     let reviewNote: string | undefined;
     if (status === "REJECTED" || status === "SUSPENDED") {
-      const r = prompt(status === "REJECTED" ? `Why isn't ${c.displayName} approved? They will see this.` : `Why is ${c.displayName} being paused? They will see this.`);
+      const rejecting = status === "REJECTED";
+      const r = await ask.text({
+        title: rejecting ? `Reject ${c.displayName}?` : `Pause ${c.displayName}?`,
+        message: "They will see this reason.",
+        label: "Reason",
+        required: rejecting,
+        confirmLabel: rejecting ? "Reject" : "Pause",
+        danger: true,
+      });
       if (r === null) return;
-      reviewNote = r.trim();
-      if (status === "REJECTED" && !reviewNote) return toast.info("Please give a reason.");
+      reviewNote = r;
     }
     try {
       await api("/api/admin/creators", { method: "PATCH", json: { id: c.id, status, reviewNote } });

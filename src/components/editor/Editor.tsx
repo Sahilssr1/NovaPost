@@ -141,16 +141,27 @@ export function Editor(props: EditorProps) {
     return () => clearTimeout(t);
   }, [dirty, saveNow]);
 
+  // Leaving or hiding the page: save straight away instead of showing the browser's "Leave site?" box.
   useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => {
-      if (useEditor.getState().dirty !== savedDirty.current) {
-        e.preventDefault();
-        e.returnValue = "";
-      }
+    const flush = () => {
+      const { doc, dirty: d, pending } = useEditor.getState();
+      if (pending || d === savedDirty.current) return;
+      const url = props.mode === "design" ? `/api/designs/${props.id}` : `/api/admin/templates/${props.id}`;
+      const body = JSON.stringify(props.mode === "design" ? { data: doc } : { design: doc });
+      // keepalive lets the save finish after the tab closes (browsers allow up to 64 KB)
+      if (body.length < 60_000) {
+        savedDirty.current = d;
+        fetch(url, { method: "PATCH", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => undefined);
+      } else void saveNow();
     };
-    window.addEventListener("beforeunload", warn);
-    return () => window.removeEventListener("beforeunload", warn);
-  }, []);
+    const onHide = () => document.visibilityState === "hidden" && flush();
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("pagehide", flush);
+    return () => {
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("pagehide", flush);
+    };
+  }, [props.id, props.mode, saveNow]);
 
   const renameTitle = async (t: string) => {
     const clean = t.trim().slice(0, 120);
@@ -312,6 +323,7 @@ function EditFab({ onOpen }: { onOpen: () => void }) {
 /* ---------------- pages ---------------- */
 
 function PagesBar() {
+  const toast = useToast();
   const doc = useEditor((s) => s.doc);
   const pageIndex = useEditor((s) => s.pageIndex);
   const st = useEditor.getState;
@@ -330,7 +342,10 @@ function PagesBar() {
               {i > 0 && <button type="button" aria-label="Move page left" onClick={() => st().movePage(i, i - 1)} className="grid size-5 place-items-center rounded bg-white shadow"><ChevronLeft className="size-3" /></button>}
               {i < doc.pages.length - 1 && <button type="button" aria-label="Move page right" onClick={() => st().movePage(i, i + 1)} className="grid size-5 place-items-center rounded bg-white shadow"><ChevronRight className="size-3" /></button>}
               <button type="button" aria-label="Duplicate page" onClick={() => st().addPage(true)} className="grid size-5 place-items-center rounded bg-white shadow"><Copy className="size-3" /></button>
-              {doc.pages.length > 1 && <button type="button" aria-label="Delete page" onClick={() => confirm(`Delete page ${i + 1}?`) && st().removePage(i)} className="grid size-5 place-items-center rounded bg-white text-coral shadow"><Trash2 className="size-3" /></button>}
+              {doc.pages.length > 1 && <button type="button" aria-label="Delete page" onClick={() => {
+                    st().removePage(i);
+                    toast.undo(`Page ${i + 1} deleted`, () => st().undo());
+                  }} className="grid size-5 place-items-center rounded bg-white text-coral shadow"><Trash2 className="size-3" /></button>}
             </div>
           )}
         </div>

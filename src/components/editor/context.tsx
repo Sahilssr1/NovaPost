@@ -4,6 +4,9 @@ import type { BrandKit } from "./ops";
 
 export type LeftTab = "templates" | "text" | "elements" | "uploads" | "photos" | "background" | "brand" | "layers" | "ai";
 
+/** True when the server has an AI key (text AI or background removal). AI buttons are hidden until then. */
+export const aiOn = (ai: AiStatus | null) => !!ai && (ai.features.text || ai.features.captions || ai.features.poster || ai.features.backgroundRemoval);
+
 export type AiStatus = {
   features: { poster: boolean; captions: boolean; text: boolean; backgroundRemoval: boolean; resize: boolean; enhance: boolean };
   credits: { used: number; limit: number } | null;

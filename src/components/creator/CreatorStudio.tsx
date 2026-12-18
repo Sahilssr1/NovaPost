@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock, Hourglass, Plus, Send, Trash2, Wallet, XCircle } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from "@/components/ui/Confirm";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, Textarea } from "@/components/ui/Field";
@@ -120,11 +121,13 @@ function Stat({ label, value, note, strong, className }: { label: string; value:
 function TemplateRow({ t }: { t: Tpl }) {
   const router = useRouter();
   const toast = useToast();
+  const ask = useConfirm();
   const [busy, setBusy] = useState(false);
   const s = STATUS[t.status] ?? STATUS.ARCHIVED;
   const Icon = s.icon;
   const withdraw = async () => {
-    if (!confirm(t.status === "REJECTED" ? `Remove “${t.title}”?` : `Withdraw “${t.title}” from review?`)) return;
+    const removing = t.status === "REJECTED";
+    if (!(await ask.confirm({ title: removing ? "Remove this design?" : "Withdraw from review?", message: `“${t.title}”`, confirmLabel: removing ? "Remove" : "Withdraw", danger: true }))) return;
     setBusy(true);
     try {
       await api(`/api/creator/templates/${t.id}`, { method: "DELETE" });

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ImagePlus, Loader2, Trash2, Wallpaper, ExternalLink, KeyRound } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from "@/components/ui/Confirm";
 import { useEditor } from "./store";
 import { useEditorCtx } from "./context";
 import { imageEl } from "./ops";
@@ -66,6 +67,7 @@ export function UploadsPanel() {
   const [drag, setDrag] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const ask = useConfirm();
   const place = usePlaceImage();
 
   const load = useCallback(async () => {
@@ -101,7 +103,7 @@ export function UploadsPanel() {
   };
 
   const remove = async (u: Upload) => {
-    if (!confirm(`Delete “${u.name}”? Designs already using it will show a blank image.`)) return;
+    if (!(await ask.confirm({ title: "Delete this upload?", message: `“${u.name}” will be deleted. Designs already using it will show a blank space.`, confirmLabel: "Delete", danger: true }))) return;
     try {
       await api(`/api/uploads/${u.id}`, { method: "DELETE" });
       setItems((cur) => cur?.filter((x) => x.id !== u.id) ?? null);

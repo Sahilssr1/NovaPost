@@ -36,7 +36,7 @@ export function Properties({ open = false, onClose }: { open?: boolean; onClose?
 
   return (
     <aside
-      className={`${open ? "fixed inset-y-0 right-0 z-40 flex shadow-2xl" : "hidden"} w-[min(88vw,300px)] shrink-0 flex-col overflow-y-auto border-l border-line bg-white lg:static lg:z-auto lg:flex lg:w-72 lg:shadow-none`}
+      className={`${open ? "fixed inset-y-0 right-0 z-40 flex shadow-2xl" : "hidden"} w-[min(88vw,300px)] shrink-0 flex-col overflow-y-auto scrollbar-thin border-l border-line bg-white lg:static lg:z-auto lg:flex lg:w-72 lg:shadow-none`}
       aria-label="Properties"
     >
       {onClose && (
@@ -249,7 +249,7 @@ function SingleProps({ el }: { el: DesignElement }) {
 
 function TextProps({ el }: { el: TextElement }) {
   const u = useUpdate([el.id]);
-  const { brandColors, openTab } = useEditorCtx();
+  const { brandColors, openTab, ai } = useEditorCtx();
   useFontList(); // re-render once the full list (with each font's weights) has loaded
   const weights = fontWeights(el.fontFamily);
   return (
@@ -258,7 +258,7 @@ function TextProps({ el }: { el: TextElement }) {
         aria-label="Text content"
         key={el.id + el.text}
         defaultValue={el.text}
-        rows={3}
+        rows={2}
         onBlur={(e) => e.target.value !== el.text && u.set({ text: e.target.value })}
         className="w-full resize-y rounded-lg border border-line px-2.5 py-2 text-sm outline-none focus:border-brand"
       />
@@ -271,49 +271,55 @@ function TextProps({ el }: { el: TextElement }) {
         }}
       />
       <div className="flex gap-2">
-        <select aria-label="Font weight" value={el.fontWeight} onChange={(e) => u.set({ fontWeight: Number(e.target.value) })} className="flex-1 rounded-lg border border-line bg-white px-2 py-1.5 text-sm">
+        <select aria-label="Font weight" value={el.fontWeight} onChange={(e) => u.set({ fontWeight: Number(e.target.value) })} className="min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-1.5 text-sm">
           {weights.map((w) => <option key={w} value={w}>{({ 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" } as Record<number, string>)[w]}</option>)}
         </select>
         <NumberInput label="Font size" value={el.fontSize} min={4} max={2000} onChange={(v) => u.set({ fontSize: v })} className="w-20" suffix="px" />
       </div>
-      <div className="flex flex-wrap gap-0.5">
-        <IconBtn label="Bold" active={el.fontWeight >= 700} onClick={() => u.set({ fontWeight: el.fontWeight >= 700 ? 400 : Math.max(...weights.filter((w) => w >= 700), 700) })}><Bold className="size-4" /></IconBtn>
-        <IconBtn label="Italic" active={el.italic} onClick={() => u.set({ italic: !el.italic })}><Italic className="size-4" /></IconBtn>
-        <IconBtn label="Underline" active={el.underline} onClick={() => u.set({ underline: !el.underline })}><Underline className="size-4" /></IconBtn>
-        <IconBtn label="Uppercase" active={el.uppercase} onClick={() => u.set({ uppercase: !el.uppercase })}><CaseUpper className="size-4" /></IconBtn>
-        <span className="mx-1 w-px self-stretch bg-line" />
-        <IconBtn label="Align left" active={el.align === "left"} onClick={() => u.set({ align: "left" })}><AlignLeft className="size-4" /></IconBtn>
-        <IconBtn label="Align centre" active={el.align === "center"} onClick={() => u.set({ align: "center" })}><AlignCenter className="size-4" /></IconBtn>
-        <IconBtn label="Align right" active={el.align === "right"} onClick={() => u.set({ align: "right" })}><AlignRight className="size-4" /></IconBtn>
+      <div className="flex items-center justify-between gap-2">
+        <Seg>
+          <IconBtn className="size-7" label="Bold" active={el.fontWeight >= 700} onClick={() => u.set({ fontWeight: el.fontWeight >= 700 ? 400 : Math.max(...weights.filter((w) => w >= 700), 700) })}><Bold className="size-3.5" /></IconBtn>
+          <IconBtn className="size-7" label="Italic" active={el.italic} onClick={() => u.set({ italic: !el.italic })}><Italic className="size-3.5" /></IconBtn>
+          <IconBtn className="size-7" label="Underline" active={el.underline} onClick={() => u.set({ underline: !el.underline })}><Underline className="size-3.5" /></IconBtn>
+          <IconBtn className="size-7" label="Capital letters" active={el.uppercase} onClick={() => u.set({ uppercase: !el.uppercase })}><CaseUpper className="size-3.5" /></IconBtn>
+        </Seg>
+        <Seg>
+          <IconBtn className="size-7" label="Align left" active={el.align === "left"} onClick={() => u.set({ align: "left" })}><AlignLeft className="size-3.5" /></IconBtn>
+          <IconBtn className="size-7" label="Align centre" active={el.align === "center"} onClick={() => u.set({ align: "center" })}><AlignCenter className="size-3.5" /></IconBtn>
+          <IconBtn className="size-7" label="Align right" active={el.align === "right"} onClick={() => u.set({ align: "right" })}><AlignRight className="size-3.5" /></IconBtn>
+        </Seg>
       </div>
-      <Row label="Vertical">
-        <div className="flex gap-0.5">
-          <IconBtn label="Top" active={el.verticalAlign === "top"} onClick={() => u.set({ verticalAlign: "top" })}><ArrowUpToLine className="size-4" /></IconBtn>
-          <IconBtn label="Middle" active={el.verticalAlign === "middle"} onClick={() => u.set({ verticalAlign: "middle" })}><AlignCenterHorizontal className="size-4" /></IconBtn>
-          <IconBtn label="Bottom" active={el.verticalAlign === "bottom"} onClick={() => u.set({ verticalAlign: "bottom" })}><ArrowDownToLine className="size-4" /></IconBtn>
-        </div>
-      </Row>
-      <Row label="Line height"><NumberInput label="Line height" value={el.lineHeight} min={0.5} max={4} step={0.05} onChange={(v) => u.set({ lineHeight: v })} /></Row>
-      <Row label="Letter spacing"><NumberInput label="Letter spacing" value={el.letterSpacing} min={-20} max={200} step={0.5} onChange={(v) => u.set({ letterSpacing: v })} /></Row>
-      <label className="flex items-center justify-between text-sm">
-        <span className="text-ink/70">Auto-fit to box</span>
-        <input type="checkbox" checked={!!el.autoFit} onChange={(e) => u.set({ autoFit: e.target.checked })} className="size-4 accent-[#7955E9]" />
-      </label>
+      <div className="flex items-end gap-2">
+        <MiniField label="Line gap">
+          <NumberInput label="Line height" value={el.lineHeight} min={0.5} max={4} step={0.05} onChange={(v) => u.set({ lineHeight: v })} className="w-full" />
+        </MiniField>
+        <MiniField label="Letter gap">
+          <NumberInput label="Letter spacing" value={el.letterSpacing} min={-20} max={200} step={0.5} onChange={(v) => u.set({ letterSpacing: v })} className="w-full" />
+        </MiniField>
+      </div>
+      <div className="flex items-center justify-between gap-2 text-sm">
+        <span className="text-ink/75">Position in box</span>
+        <Seg>
+          <IconBtn className="size-7" label="Text at the top of the box" active={el.verticalAlign === "top"} onClick={() => u.set({ verticalAlign: "top" })}><ArrowUpToLine className="size-3.5" /></IconBtn>
+          <IconBtn className="size-7" label="Text in the middle of the box" active={el.verticalAlign === "middle"} onClick={() => u.set({ verticalAlign: "middle" })}><AlignCenterHorizontal className="size-3.5" /></IconBtn>
+          <IconBtn className="size-7" label="Text at the bottom of the box" active={el.verticalAlign === "bottom"} onClick={() => u.set({ verticalAlign: "bottom" })}><ArrowDownToLine className="size-3.5" /></IconBtn>
+        </Seg>
+      </div>
       <FillEditor fill={el.fill} brandColors={brandColors} onChange={(fill) => u.set({ fill })} />
-      <label className="flex items-center justify-between text-sm">
-        <span className="text-ink/70">Highlight background</span>
-        <input type="checkbox" checked={!!el.background} onChange={(e) => u.set({ background: e.target.checked ? { color: "#FFD447", padding: el.fontSize * 0.25, radius: el.fontSize * 0.2 } : undefined })} className="size-4 accent-[#7955E9]" />
-      </label>
+      <Toggle label="Shrink text to fit the box" checked={!!el.autoFit} onChange={(v) => u.set({ autoFit: v })} />
+      <Toggle label="Colour behind the text" checked={!!el.background} onChange={(v) => u.set({ background: v ? { color: "#FFD447", padding: el.fontSize * 0.25, radius: el.fontSize * 0.2 } : undefined })} />
       {el.background && (
         <>
-          <Row label="Highlight"><ColorInput value={el.background.color} extra={brandColors} onChange={(c) => u.set({ background: { ...el.background!, color: c } })} /></Row>
+          <Row label="Colour"><ColorInput value={el.background.color} extra={brandColors} onChange={(c) => u.set({ background: { ...el.background!, color: c } })} /></Row>
           <Row label="Padding"><NumberInput label="Highlight padding" value={el.background.padding} min={0} max={200} onChange={(v) => u.set({ background: { ...el.background!, padding: v } })} /></Row>
           <Row label="Roundness"><NumberInput label="Highlight radius" value={el.background.radius} min={0} max={500} onChange={(v) => u.set({ background: { ...el.background!, radius: v } })} /></Row>
         </>
       )}
-      <button type="button" onClick={() => openTab("ai")} className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand/5 py-2 text-xs font-semibold text-brand hover:bg-brand/10">
-        <Sparkles className="size-3.5" /> Rewrite with AI
-      </button>
+      {ai?.features.text && (
+        <button type="button" onClick={() => openTab("ai")} className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-brand/5 py-2 text-xs font-semibold text-brand hover:bg-brand/10">
+          <Sparkles className="size-3.5" /> Rewrite with AI
+        </button>
+      )}
     </Section>
   );
 }
@@ -390,19 +396,19 @@ function ImageProps({ el }: { el: ImageElement }) {
   return (
     <>
       <Section title="Image">
-        <div className="grid grid-cols-2 gap-2">
+        <div className={ai?.features.backgroundRemoval ? "grid grid-cols-2 gap-2" : "grid"}>
           <button type="button" onClick={() => { setReplaceTarget(el.id); openTab("uploads"); }} className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">
             <Replace className="size-3.5" /> Replace
           </button>
-          <button
+          {ai?.features.backgroundRemoval && <button
             type="button"
-            disabled={busy || !el.src.startsWith("/uploads/users/") || !ai?.features.backgroundRemoval}
+            disabled={busy || !el.src.startsWith("/uploads/users/")}
             title={!ai?.features.backgroundRemoval ? "Add REMOVE_BG_API_KEY to .env to enable" : !el.src.startsWith("/uploads/users/") ? "Works on images you uploaded" : "Remove background"}
             onClick={removeBg}
             className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand disabled:opacity-40"
           >
             <Eraser className="size-3.5" /> {busy ? "Working…" : "Remove BG"}
-          </button>
+          </button>}
         </div>
         {el.placeholder && <p className="rounded-lg bg-sun/30 px-2.5 py-2 text-xs">This is a placeholder — replace it with your own photo or logo.</p>}
         <Row label="Corner radius"><NumberInput label="Corner radius" value={el.cornerRadius ?? 0} min={0} max={2000} onChange={(v) => u.set({ cornerRadius: v })} /></Row>
@@ -520,7 +526,7 @@ function PageProps() {
   const doc = useEditor((s) => s.doc);
   const pageIndex = useEditor((s) => s.pageIndex);
   const bg = doc.pages[pageIndex].background;
-  const { brandColors, openTab } = useEditorCtx();
+  const { brandColors, openTab, ai } = useEditorCtx();
   const st = useEditor.getState;
   return (
     <>
@@ -560,5 +566,32 @@ function PageProps() {
         </ul>
       </Section>
     </>
+  );
+}
+
+/** A small group of icon buttons on one grey strip. */
+function Seg({ children }: { children: React.ReactNode }) {
+  return <div className="inline-flex shrink-0 gap-0.5 rounded-lg bg-ink/5 p-0.5 [&_[aria-pressed=true]]:bg-white [&_[aria-pressed=true]]:shadow-sm dark:[&_[aria-pressed=true]]:bg-white/10">{children}</div>;
+}
+
+/** Small label above a control. */
+function MiniField({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="min-w-0 flex-1">
+      <span className="mb-1 block text-[11px] text-muted">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** On/off switch with its label. */
+function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 text-left text-sm">
+      <span className="text-ink/75">{label}</span>
+      <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${checked ? "bg-brand" : "bg-ink/15"}`}>
+        <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${checked ? "left-[18px]" : "left-0.5"}`} />
+      </span>
+    </button>
   );
 }

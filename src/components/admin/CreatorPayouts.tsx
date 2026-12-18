@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Copy } from "lucide-react";
 import { api } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
+import { useConfirm } from "@/components/ui/Confirm";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
 import { Panel, StatusPill, dateTimeIN } from "@/components/admin/ui";
@@ -80,12 +81,13 @@ export function CreatorPayouts() {
 
 function PayRow({ d, onDone }: { d: Due; onDone: () => void }) {
   const toast = useToast();
+  const ask = useConfirm();
   const [ref, setRef] = useState("");
   const [busy, setBusy] = useState(false);
   const copy = (v: string, what: string) => navigator.clipboard?.writeText(v).then(() => toast.success(`${what} copied`), () => undefined);
   const record = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!confirm(`Record that you've sent ${rupees(d.availablePaise)} to ${d.upiId}?`)) return;
+    if (!(await ask.confirm({ title: "Record this payout?", message: `You have sent ${rupees(d.availablePaise)} to ${d.upiId}.`, confirmLabel: "Yes, record it" }))) return;
     setBusy(true);
     try {
       await api("/api/admin/creators/payouts", { method: "POST", json: { creatorId: d.id, reference: ref, expectedPaise: d.availablePaise } });

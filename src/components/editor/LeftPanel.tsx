@@ -12,7 +12,7 @@ import { api, cn } from "@/lib/client";
 import { thumbSrc } from "@/lib/thumbs";
 import { useToast } from "@/components/ui/Toast";
 import { useEditor } from "./store";
-import { useEditorCtx, type LeftTab } from "./context";
+import { aiOn, useEditorCtx, type LeftTab } from "./context";
 import { iconEl, lottieEl, motifEls, shapeEl, textEl, resizeDoc } from "./ops";
 import { createPlayer, type LottieSpec } from "./lottie";
 import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
@@ -35,11 +35,13 @@ const TABS: { id: LeftTab; label: string; icon: React.ComponentType<{ className?
 ];
 
 export function LeftPanel() {
-  const { tab, openTab } = useEditorCtx();
+  const { tab, openTab, ai } = useEditorCtx();
+  // the AI tab only shows once an AI key is set on the server
+  const tabs = aiOn(ai) ? TABS : TABS.filter((t) => t.id !== "ai");
   return (
     <div className="flex shrink-0">
       <nav className="fixed inset-x-0 bottom-0 z-40 flex gap-0.5 overflow-x-auto border-t border-line bg-white px-1 pb-[env(safe-area-inset-bottom)] md:static md:w-[72px] md:flex-col md:items-stretch md:overflow-y-auto md:border-r md:border-t-0 md:px-0 md:py-2" aria-label="Editor tools">
-        {TABS.map((t) => (
+        {tabs.map((t) => (
           <button
             key={t.id}
             type="button"
@@ -60,7 +62,7 @@ export function LeftPanel() {
               <X className="size-4" />
             </button>
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
+          <div className="min-h-0 flex-1 overflow-y-auto scrollbar-thin px-4 pb-6">
             {tab === "templates" && <TemplatesPanel />}
             {tab === "text" && <TextPanel />}
             {tab === "elements" && <ElementsPanel />}
@@ -181,7 +183,6 @@ function TemplatesPanel() {
   const apply = async (t: TplCard, asNewPage: boolean) => {
     const st = useEditor.getState();
     const hasContent = st.doc.pages[st.pageIndex].elements.length > 0;
-    if (!asNewPage && hasContent && !confirm("Replace this page with the template? You can undo with Ctrl+Z.")) return;
     setApplying(t.id);
     try {
       const r = await api<{ template: { design: DesignDoc } }>(`/api/templates/${t.id}`);
@@ -197,7 +198,9 @@ function TemplatesPanel() {
       });
       if (asNewPage) st.setPage(at + 1);
       st.select([]);
-      toast.success(asNewPage ? "Template added as a new page" : "Template applied — every element is editable");
+      if (asNewPage) toast.undo("Template added as a new page", () => useEditor.getState().undo());
+      else if (hasContent) toast.undo("Page replaced with the template", () => useEditor.getState().undo());
+      else toast.success("Template applied. Every part can be edited.");
     } catch (e) {
       toast.error(e);
     } finally {
