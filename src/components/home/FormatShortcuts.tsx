@@ -3,7 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus, Ruler } from "lucide-react";
 import { FORMATS, type FormatDef } from "@/lib/design/formats";
-import { DynamicIcon } from "@/components/ui/DynamicIcon";
+import { DynamicIcon, isBrandIcon } from "@/components/ui/DynamicIcon";
 
 /** Gradient per format; the tile is drawn in the format's real shape. */
 const ART: Record<string, [string, string]> = {
@@ -44,7 +44,7 @@ function FormatArt({ f }: { f: FormatDef }) {
           <span className="h-[3px] w-2/3 rounded-full bg-white/60" />
         </span>
       )}
-      <DynamicIcon name={f.video ? "Play" : f.icon} className={`relative drop-shadow-sm ${h < 30 ? "size-3.5" : "size-5"} ${f.video ? "fill-white" : ""}`} strokeWidth={2.4} />
+      <DynamicIcon name={f.video ? "Play" : f.icon} className={`relative drop-shadow-sm ${isBrandIcon(f.icon) && !f.video ? (h < 30 ? "size-5" : "size-7") : h < 30 ? "size-3.5" : "size-5"} ${f.video ? "fill-white" : ""}`} strokeWidth={2.4} />
       {f.key === "flyer" && <span className="absolute bottom-1 right-1.5 text-[9px] font-extrabold leading-none">A4</span>}
     </span>
   );

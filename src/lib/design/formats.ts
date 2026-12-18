@@ -13,11 +13,11 @@ export type FormatDef = {
 /** Canonical design formats. Quick-create cards and filters read from here. */
 export const FORMATS: FormatDef[] = [
   { key: "instagram-post", name: "Instagram Post", nameHi: "इंस्टाग्राम पोस्ट", width: 1080, height: 1080, group: "social", icon: "Instagram", tint: "#FFE1DE" },
-  { key: "instagram-portrait", name: "Instagram Portrait", nameHi: "इंस्टाग्राम पोर्ट्रेट", width: 1080, height: 1350, group: "social", icon: "RectangleVertical", tint: "#FFF3C4" },
-  { key: "instagram-story", name: "Instagram Story", nameHi: "इंस्टाग्राम स्टोरी", width: 1080, height: 1920, group: "social", icon: "Smartphone", tint: "#DCD8FF" },
+  { key: "instagram-portrait", name: "Instagram Portrait", nameHi: "इंस्टाग्राम पोर्ट्रेट", width: 1080, height: 1350, group: "social", icon: "Instagram", tint: "#FFF3C4" },
+  { key: "instagram-story", name: "Instagram Story", nameHi: "इंस्टाग्राम स्टोरी", width: 1080, height: 1920, group: "social", icon: "Instagram", tint: "#DCD8FF" },
   { key: "facebook-post", name: "Facebook Post", nameHi: "फेसबुक पोस्ट", width: 1200, height: 630, group: "social", icon: "Facebook", tint: "#D6EEFF" },
-  { key: "whatsapp-status", name: "WhatsApp Status", nameHi: "व्हाट्सऐप स्टेटस", width: 1080, height: 1920, group: "social", icon: "MessageCircle", tint: "#B9EBD5" },
-  { key: "youtube-thumbnail", name: "YouTube Thumbnail", nameHi: "यूट्यूब थंबनेल", width: 1280, height: 720, group: "social", icon: "Youtube", tint: "#FFD9D6" },
+  { key: "whatsapp-status", name: "WhatsApp Status", nameHi: "व्हाट्सऐप स्टेटस", width: 1080, height: 1920, group: "social", icon: "WhatsApp", tint: "#B9EBD5" },
+  { key: "youtube-thumbnail", name: "YouTube Thumbnail", nameHi: "यूट्यूब थंबनेल", width: 1280, height: 720, group: "social", icon: "YouTube", tint: "#FFD9D6" },
   { key: "business-poster", name: "Business Poster", nameHi: "बिज़नेस पोस्टर", width: 1080, height: 1350, group: "business", icon: "Store", tint: "#FFF3C4" },
   { key: "festival-greeting", name: "Festival Greeting", nameHi: "त्योहार शुभकामना", width: 1080, height: 1080, group: "social", icon: "Sparkles", tint: "#FFE1DE" },
   { key: "flyer", name: "Flyer (A4)", nameHi: "फ़्लायर (A4)", width: 2480, height: 3508, group: "print", icon: "FileText", tint: "#E4F6EE" },
