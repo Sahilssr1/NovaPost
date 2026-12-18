@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { SESSION_COOKIE, verifySession } from "@/lib/session";
+import { ADMIN_SESSION_COOKIE, SESSION_COOKIE, verifySession } from "@/lib/session";
 import { ADMIN_HOST, isAdminHost } from "@/lib/admin-host";
 
 const PROTECTED = ["/dashboard", "/editor", "/create", "/admin"];
@@ -10,10 +10,6 @@ const protoOf = (req: NextRequest) => req.headers.get("x-forwarded-proto")?.spli
 
 function publicUrl(req: NextRequest, path: string) {
   return new URL(path, `${protoOf(req)}://${hostOf(req)}`);
-}
-/** A page on the main site (used from the admin subdomain). */
-function siteUrl(req: NextRequest, path: string) {
-  return process.env.APP_URL ? new URL(path, process.env.APP_URL) : publicUrl(req, path);
 }
 const isAdminPath = (p: string) => p === "/admin" || p.startsWith("/admin/");
 const noindex = (res: NextResponse) => {
@@ -44,9 +40,9 @@ export async function middleware(req: NextRequest) {
     if (pathname === "/dashboard" || pathname.startsWith("/dashboard/")) return NextResponse.redirect(publicUrl(req, "/"));
     const passThrough = pathname.startsWith("/api/") || pathname.startsWith("/_next/") || pathname.startsWith("/uploads/") || pathname === "/login" || /\.[a-z0-9]+$/i.test(pathname);
     if (passThrough) return noindex(NextResponse.next());
-    const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
-    if (!session) return NextResponse.redirect(publicUrl(req, `/login?next=${encodeURIComponent(pathname + search)}`));
-    if (session.role !== "ADMIN" && session.role !== "EDITOR") return NextResponse.redirect(siteUrl(req, "/dashboard"));
+    // the admin site has its own login cookie
+    const session = await verifySession(req.cookies.get(ADMIN_SESSION_COOKIE)?.value);
+    if (!session || (session.role !== "ADMIN" && session.role !== "EDITOR")) return NextResponse.redirect(publicUrl(req, `/login?next=${encodeURIComponent(pathname + search)}`));
     const url = req.nextUrl.clone();
     url.pathname = pathname === "/" ? "/admin" : `/admin${pathname}`;
     return noindex(NextResponse.rewrite(url));

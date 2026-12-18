@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { startSession, verifyPassword } from "@/lib/auth";
+import { onAdminHost, startSession, verifyPassword } from "@/lib/auth";
 import { HttpError, handler, ok, parseBody } from "@/lib/http";
 import { loginSchema } from "@/lib/validation";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -17,6 +17,8 @@ export const POST = handler(async (req: Request) => {
   const valid = await verifyPassword(body.password, user?.passwordHash ?? DUMMY_HASH);
   if (!user || !valid) throw new HttpError(401, "Incorrect email or password.");
   if (user.status !== "ACTIVE") throw new HttpError(403, "This account has been suspended. Contact support.");
+  // the admin site's login is for staff only; customers log in on the main site
+  if ((await onAdminHost()) && user.role !== "ADMIN" && user.role !== "EDITOR") throw new HttpError(403, "This login is only for Kalavix staff. Please log in on kalavix.in instead.");
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await startSession(user);
   await logActivity(user.id, "user.login", "user", user.id);

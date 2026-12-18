@@ -1,23 +1,33 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import bcrypt from "bcryptjs";
 import { prisma } from "./db";
-import { SESSION_COOKIE, SESSION_TTL_SECONDS, signSession, verifySession } from "./session";
+import { SESSION_TTL_SECONDS, sessionCookieName, signSession, verifySession } from "./session";
+import { isAdminHost } from "./admin-host";
 
 export type CurrentUser = { id: string; email: string; name: string; role: "USER" | "EDITOR" | "ADMIN"; locale: string };
 
-/** e.g. ".kalavix.in" so one login works on kalavix.in and admin.kalavix.in. Unset = this host only. */
+/**
+ * e.g. ".kalavix.in": the customer login cookie covers the main site and its subdomains.
+ * The admin subdomain ignores it and uses its own login (see ADMIN_SESSION_COOKIE).
+ */
 const COOKIE_DOMAIN = process.env.COOKIE_DOMAIN?.trim() || undefined;
+
+/** True when this request came in on the admin subdomain (admin.kalavix.in). */
+export async function onAdminHost(): Promise<boolean> {
+  const h = await headers();
+  return isAdminHost(h.get("x-forwarded-host") ?? h.get("host"));
+}
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, 12);
 export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
 
 /** Name, value and options of a fresh session cookie (for responses built by hand, e.g. redirects). */
-export async function sessionCookie(user: { id: string; role: string; name: string }) {
+export async function sessionCookie(user: { id: string; role: string; name: string }, admin = false) {
   const token = await signSession({ sub: user.id, role: user.role as CurrentUser["role"], name: user.name });
   return {
-    name: SESSION_COOKIE,
+    name: sessionCookieName(admin),
     value: token,
     options: {
       httpOnly: true,
@@ -25,13 +35,14 @@ export async function sessionCookie(user: { id: string; role: string; name: stri
       secure: process.env.NODE_ENV === "production",
       path: "/",
       maxAge: SESSION_TTL_SECONDS,
-      ...(COOKIE_DOMAIN ? { domain: COOKIE_DOMAIN } : {}),
+      // the admin login stays on the admin subdomain only
+      ...(COOKIE_DOMAIN && !admin ? { domain: COOKIE_DOMAIN } : {}),
     },
   };
 }
 
 export async function startSession(user: { id: string; role: string; name: string }) {
-  const c = await sessionCookie(user);
+  const c = await sessionCookie(user, await onAdminHost());
   (await cookies()).set(c.name, c.value, c.options);
 }
 
@@ -40,15 +51,15 @@ export async function startSession(user: { id: string; role: string; name: strin
  * COOKIE_DOMAIN is used: one for the shared cookie and one for any older
  * cookie set for this host only (the cookie store can only hold one per name).
  */
-export function clearSessionHeaders(): string[] {
+export function clearSessionHeaders(admin = false): string[] {
   const secure = process.env.NODE_ENV === "production" ? "; Secure" : "";
-  const base = `${SESSION_COOKIE}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${secure}`;
-  return COOKIE_DOMAIN ? [base, `${base}; Domain=${COOKIE_DOMAIN}`] : [base];
+  const base = `${sessionCookieName(admin)}=; Path=/; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax${secure}`;
+  return COOKIE_DOMAIN && !admin ? [base, `${base}; Domain=${COOKIE_DOMAIN}`] : [base];
 }
 
 /** Reads the session cookie and re-checks the user in the DB (role/suspension changes apply immediately). */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const session = await verifySession((await cookies()).get(SESSION_COOKIE)?.value);
+  const session = await verifySession((await cookies()).get(sessionCookieName(await onAdminHost()))?.value);
   if (!session) return null;
   const user = await prisma.user.findUnique({ where: { id: session.sub }, select: { id: true, email: true, name: true, role: true, status: true, locale: true, sessionsValidAfter: true } });
   if (!user || user.status !== "ACTIVE") return null;
