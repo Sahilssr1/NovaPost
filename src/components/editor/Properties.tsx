@@ -8,7 +8,8 @@ import {
 } from "lucide-react";
 import type { DesignElement, ImageElement, ShapeElement, TextElement, IconElement, Animation } from "@/lib/design/types";
 import { BRAND_ROLES } from "@/lib/design/types";
-import { FONTS } from "@/lib/design/fonts";
+import { fontWeights } from "@/lib/design/google-fonts";
+import { FontPicker, useFontList } from "./FontPicker";
 import { useEditor } from "./store";
 import { useEditorCtx } from "./context";
 import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } from "./controls";
@@ -249,8 +250,8 @@ function SingleProps({ el }: { el: DesignElement }) {
 function TextProps({ el }: { el: TextElement }) {
   const u = useUpdate([el.id]);
   const { brandColors, openTab } = useEditorCtx();
-  const font = FONTS.find((f) => f.family === el.fontFamily);
-  const weights = font?.weights ?? [400, 700];
+  useFontList(); // re-render once the full list (with each font's weights) has loaded
+  const weights = fontWeights(el.fontFamily);
   return (
     <Section title="Text">
       <textarea
@@ -261,26 +262,14 @@ function TextProps({ el }: { el: TextElement }) {
         onBlur={(e) => e.target.value !== el.text && u.set({ text: e.target.value })}
         className="w-full resize-y rounded-lg border border-line px-2.5 py-2 text-sm outline-none focus:border-brand"
       />
-      <select
-        aria-label="Font"
+      <FontPicker
         value={el.fontFamily}
-        onChange={(e) => {
-          const f = FONTS.find((x) => x.family === e.target.value);
-          const w = f && !f.weights.includes(el.fontWeight) ? f.weights.reduce((a, b) => (Math.abs(b - el.fontWeight) < Math.abs(a - el.fontWeight) ? b : a)) : el.fontWeight;
-          u.set({ fontFamily: e.target.value, fontWeight: w });
+        onChange={(family, item) => {
+          const ws = item?.w ?? fontWeights(family);
+          const w = ws.includes(el.fontWeight) ? el.fontWeight : ws.reduce((a, b) => (Math.abs(b - el.fontWeight) < Math.abs(a - el.fontWeight) ? b : a));
+          u.set({ fontFamily: family, fontWeight: w });
         }}
-        className="w-full rounded-lg border border-line bg-white px-2.5 py-2 text-sm"
-        style={{ fontFamily: `"${el.fontFamily}"` }}
-      >
-        {(["sans", "display", "serif", "script", "devanagari"] as const).map((cat) => (
-          <optgroup key={cat} label={cat === "devanagari" ? "Hindi / Devanagari" : cat[0].toUpperCase() + cat.slice(1)}>
-            {FONTS.filter((f) => f.category === cat).map((f) => (
-              <option key={f.family} value={f.family} style={{ fontFamily: `"${f.family}"` }}>{f.family}</option>
-            ))}
-          </optgroup>
-        ))}
-        {!font && <option value={el.fontFamily}>{el.fontFamily}</option>}
-      </select>
+      />
       <div className="flex gap-2">
         <select aria-label="Font weight" value={el.fontWeight} onChange={(e) => u.set({ fontWeight: Number(e.target.value) })} className="flex-1 rounded-lg border border-line bg-white px-2 py-1.5 text-sm">
           {weights.map((w) => <option key={w} value={w}>{({ 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" } as Record<number, string>)[w]}</option>)}

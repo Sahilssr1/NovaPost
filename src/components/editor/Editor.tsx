@@ -7,6 +7,7 @@ import {
 } from "lucide-react";
 import type { DesignDoc } from "@/lib/design/types";
 import { googleFontsHref } from "@/lib/design/fonts";
+import { loadFont } from "@/lib/design/google-fonts";
 import { designToSvg } from "@/lib/design/svg";
 import { FORMATS } from "@/lib/design/formats";
 import { api, ApiError, cn } from "@/lib/client";
@@ -181,6 +182,12 @@ export function Editor(props: EditorProps) {
   };
 
   useShortcuts(saveNow);
+
+  // fonts from the full Google library are loaded only when the design uses them
+  const usedFonts = useEditor((s) => [...new Set(s.doc.pages.flatMap((p) => p.elements.flatMap((e) => (e.type === "text" ? [e.fontFamily] : []))))].sort().join("|"));
+  useEffect(() => {
+    for (const f of usedFonts.split("|")) if (f) void loadFont(f);
+  }, [usedFonts]);
 
   return (
     <EditorCtx.Provider value={ctx}>

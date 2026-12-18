@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LayoutTemplate, Type, Shapes, Upload, Image as ImageIcon, PaintBucket, BadgeCheck, Layers, Sparkles, X, Search, Loader2, Eye, EyeOff, Lock, Unlock,
-  Square, Circle, Triangle, Star, Hexagon, Minus, ArrowRight, CircleDot, RectangleHorizontal, ChevronUp, ChevronDown, Crown,
+  Square, Circle, Triangle, Star, Hexagon, Minus, ArrowRight, CircleDot, RectangleHorizontal, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Check, Crown,
 } from "lucide-react";
 import type { DesignDoc, DesignElement, ShapeElement } from "@/lib/design/types";
 import { MOTIFS, MOTIF_KEYS } from "@/lib/design/motifs";
@@ -207,35 +207,42 @@ function TemplatesPanel() {
 
   return (
     <div className="space-y-3">
-      <SearchBox value={q} onChange={setQ} placeholder="Search templates, festivals, offers…" />
+      <SearchBox value={q} onChange={setQ} placeholder="Search templates" />
       {categories.length > 0 && (
-        <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" aria-label="Template categories">
+        <ChipScroller label="Template categories">
           {[{ value: "", label: "All" }, ...categories].map((c) => (
             <button
               key={c.value || "all"}
               type="button"
               onClick={() => setCategory(c.value)}
               aria-pressed={category === c.value}
-              className={cn("shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ring-1 transition", category === c.value ? "bg-brand text-white ring-brand" : "bg-paper text-ink/70 ring-line hover:ring-brand hover:text-brand")}
+              className={cn("shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition", category === c.value ? "bg-brand text-white" : "bg-ink/5 text-ink/70 hover:bg-ink/10 hover:text-ink")}
             >
               {c.label}
             </button>
           ))}
-        </div>
+        </ChipScroller>
       )}
-      <div className="flex items-center justify-between gap-2">
-        <label className="flex items-center gap-2 text-xs text-muted">
-          <input type="checkbox" checked={sameSize} onChange={(e) => setSameSize(e.target.checked)} className="accent-[#7955E9]" /> Only this size ({doc.width}×{doc.height})
-        </label>
-        <select aria-label="Sort templates" value={sort} onChange={(e) => setSort(e.target.value as TplSort)} className="rounded-lg border border-line bg-white px-2 py-1 text-xs font-medium">
+      <div className="flex items-center gap-2 text-xs">
+        <button
+          type="button"
+          onClick={() => setSameSize(!sameSize)}
+          aria-pressed={sameSize}
+          title={sameSize ? "Showing only this size. Click to see all sizes." : "Showing all sizes. Click to see only this size."}
+          className={cn("inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-medium transition", sameSize ? "bg-brand-soft text-brand" : "bg-ink/5 text-ink/60 hover:text-ink")}
+        >
+          {sameSize && <Check className="size-3" />}
+          {doc.width}×{doc.height}
+        </button>
+        <span className="ml-auto tabular-nums text-muted" aria-live="polite">
+          {loading && items.length === 0 ? "Loading…" : total ? `${items.length} of ${total}` : `${items.length}`}
+        </span>
+        <select aria-label="Sort templates" value={sort} onChange={(e) => setSort(e.target.value as TplSort)} className="cursor-pointer rounded-md bg-transparent py-0.5 pl-1 pr-0 font-medium text-ink/80 outline-none hover:text-ink">
           <option value="popular">Popular</option>
           <option value="trending">Trending</option>
           <option value="newest">Newest</option>
         </select>
       </div>
-      <p className="text-[11px] text-muted" aria-live="polite">
-        {loading && items.length === 0 ? "Loading templates…" : `${items.length} shown${total ? ` of ${total}` : ""} · click to use, + adds a new page`}
-      </p>
       {loading && items.length === 0 && <Loader2 className="mx-auto size-5 animate-spin text-muted" />}
       <div className="columns-2 gap-2">
         {items.map((t) => (
@@ -262,7 +269,7 @@ function TemplatesPanel() {
           </div>
         ))}
       </div>
-      {!loading && items.length === 0 && <p className="text-center text-sm text-muted">No templates found{sameSize ? " for this size. Untick “Only this size” to see more." : "."}</p>}
+      {!loading && items.length === 0 && <p className="text-center text-sm text-muted">No templates found{sameSize ? ` in ${doc.width}×${doc.height}. Tap the size above to see all sizes.` : "."}</p>}
       {page < pages && (
         <button type="button" disabled={loading} onClick={() => load(page + 1, true)} className="w-full rounded-xl bg-paper py-2.5 text-sm font-semibold ring-1 ring-line transition hover:ring-brand disabled:opacity-50">
           {loading ? "Loading…" : "Load more templates"}
@@ -685,4 +692,53 @@ function LayerThumb({ el }: { el: DesignElement }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (el.type === "icon") return <span className={cls}><img src={iconUrl(el.icon, el.color)} alt="" className="size-5" /></span>;
   return <span className={cls}><span className="size-4 rounded-sm" style={{ background: fillToCss(el.fill) }} /></span>;
+}
+
+/** One row of chips that scrolls sideways: no scrollbar, soft edges and small arrows when there is more. */
+function ChipScroller({ label, children }: { label: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: true });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setEdge({ start: el.scrollLeft < 4, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 4 });
+    // a normal mouse wheel scrolls the row sideways
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
+        el.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    el.addEventListener("wheel", wheel, { passive: false });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      el.removeEventListener("wheel", wheel);
+      ro.disconnect();
+    };
+  }, []);
+  const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * 140, behavior: "smooth" });
+  const arrow = "absolute top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white text-ink/70 shadow ring-1 ring-line hover:text-ink";
+  return (
+    <div className="relative">
+      <div ref={ref} aria-label={label} className="flex gap-1.5 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {children}
+      </div>
+      {!edge.start && (
+        <>
+          <span className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-white to-transparent dark:from-[var(--surface)]" />
+          <button type="button" onClick={() => go(-1)} aria-label="Scroll left" className={cn(arrow, "left-0")}><ChevronLeft className="size-3.5" /></button>
+        </>
+      )}
+      {!edge.end && (
+        <>
+          <span className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent dark:from-[var(--surface)]" />
+          <button type="button" onClick={() => go(1)} aria-label="Scroll right" className={cn(arrow, "right-0")}><ChevronRight className="size-3.5" /></button>
+        </>
+      )}
+    </div>
+  );
 }
