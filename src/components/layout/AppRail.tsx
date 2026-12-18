@@ -161,54 +161,53 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
 
 /** Account menu on the avatar: who you are, where things live, theme, log out. */
 function AccountMenu({ user, initial, labels, locale }: { user: RailUser; initial: string; labels: Labels; locale: "en" | "hi" }) {
-  const row = "flex items-center gap-3 rounded-xl px-3 py-2.5 text-[15px] font-medium transition hover:bg-paper";
+  const row = "flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition hover:bg-paper";
   const Item = ({ href, icon: Icon, children }: { href: string; icon: React.ComponentType<{ className?: string }>; children: React.ReactNode }) => (
     <Link href={href} className={row}>
-      <Icon className="size-[18px] shrink-0 text-ink/70" />
+      <Icon className="size-4 shrink-0 text-ink/70" />
       <span className="min-w-0 flex-1 truncate">{children}</span>
     </Link>
   );
   return (
-    <div className="max-h-[calc(100dvh-2rem)] overflow-y-auto">
-      <div className="px-4 pb-3 pt-4">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted">Account</p>
-        <Link href="/dashboard/settings" className="-mx-2 mt-2 flex items-center gap-3 rounded-2xl p-2 transition hover:bg-paper">
-          <Avatar initial={initial} className="size-12 text-lg" />
+    <div className="max-h-[calc(100dvh-6rem)] overflow-y-auto overscroll-contain scrollbar-thin md:max-h-[calc(100dvh-2.5rem)]">
+      <div className="px-3 pb-2.5 pt-3">
+        <Link href="/dashboard/settings" className="flex items-center gap-3 rounded-2xl p-1.5 transition hover:bg-paper">
+          <Avatar initial={initial} className="size-10 text-base" />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-display text-base font-bold">{user.name}</span>
+            <span className="block truncate text-[15px] font-bold">{user.name}</span>
             <span className="block truncate text-xs text-muted">{user.email}</span>
           </span>
           <ChevronRight className="size-4 shrink-0 text-muted" />
         </Link>
         <div className="mt-2 grid grid-cols-2 gap-2">
-          <Link href="/dashboard/credits" className="rounded-xl bg-sun-soft px-3 py-2 text-[#5C3D00] transition hover:brightness-[0.97]">
+          <Link href="/dashboard/credits" className="rounded-xl bg-sun-soft px-3 py-1.5 text-[#5C3D00] transition hover:brightness-[0.97]">
             <span className="flex items-center gap-1.5 text-xs font-semibold"><Coins className="size-3.5" /> Credits</span>
-            <strong className="text-lg tabular-nums">{user.credits}</strong>
+            <strong className="text-base tabular-nums">{user.credits}</strong>
           </Link>
-          <Link href="/dashboard/subscription" className="rounded-xl bg-brand/10 px-3 py-2 text-brand transition hover:bg-brand/15">
+          <Link href="/dashboard/subscription" className="rounded-xl bg-brand/10 px-3 py-1.5 text-brand transition hover:bg-brand/15">
             <span className="flex items-center gap-1.5 text-xs font-semibold"><Crown className="size-3.5" /> Plan</span>
-            <strong className="block truncate text-lg">{user.plan}</strong>
+            <strong className="block truncate text-base">{user.plan}</strong>
           </Link>
         </div>
       </div>
-      <div className="grid gap-0.5 border-t border-line p-2">
+      <div className="grid border-t border-line p-1.5">
         <Item href="/dashboard/settings#profile" icon={UserRound}>Your account</Item>
         <Item href="/dashboard/settings" icon={Settings}>{labels.settings}</Item>
         <div className={`${row} hover:bg-transparent`}>
-          <Contrast className="size-[18px] shrink-0 text-ink/70" />
+          <Contrast className="size-4 shrink-0 text-ink/70" />
           <span className="flex-1">Theme</span>
           <ThemeSwitch />
         </div>
         <LocaleSwitch locale={locale} big />
       </div>
-      <div className="grid gap-0.5 border-t border-line p-2">
+      <div className="grid border-t border-line p-1.5">
         <Item href="/pricing" icon={Crown}>Plans and pricing</Item>
         <Item href="/dashboard/credits" icon={Receipt}>Purchase history</Item>
         <Item href="/dashboard/creator" icon={Palette}>Sell your designs</Item>
         <Item href="/contact" icon={LifeBuoy}>Help and support</Item>
         {user.staff && <Item href="/admin" icon={Shield}>{labels.admin}</Item>}
       </div>
-      <div className="border-t border-line p-2">
+      <div className="border-t border-line p-1.5">
         <LogoutButton label={labels.logout} big />
       </div>
     </div>
@@ -301,9 +300,9 @@ function LocaleSwitch({ locale, big }: { locale: "en" | "hi"; big?: boolean }) {
         await fetch("/api/locale", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ locale: next }) });
         router.refresh();
       }}
-      className={big ? "flex items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[15px] font-medium hover:bg-paper" : "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium hover:bg-paper"}
+      className={big ? "flex items-center gap-3 rounded-xl px-3 py-2 text-left text-sm font-medium hover:bg-paper" : "flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-sm font-medium hover:bg-paper"}
     >
-      <Languages className={big ? "size-[18px] text-ink/70" : "size-4 text-muted"} /> {next === "hi" ? "हिन्दी में देखें" : "View in English"}
+      <Languages className={big ? "size-4 text-ink/70" : "size-4 text-muted"} /> {next === "hi" ? "हिन्दी में देखें" : "View in English"}
     </button>
   );
 }
@@ -318,9 +317,9 @@ function LogoutButton({ label, big }: { label: string; big?: boolean }) {
         router.push("/");
         router.refresh();
       }}
-      className={cn("flex w-full items-center rounded-xl text-left font-medium text-coral hover:bg-coral/5", big ? "gap-3 px-3 py-2.5 text-[15px]" : "gap-2.5 px-2.5 py-2 text-sm")}
+      className={cn("flex w-full items-center rounded-xl text-left font-medium text-coral hover:bg-coral/5", big ? "gap-3 px-3 py-2 text-sm" : "gap-2.5 px-2.5 py-2 text-sm")}
     >
-      <LogOut className={big ? "size-[18px]" : "size-4"} /> {label}
+      <LogOut className="size-4" /> {label}
     </button>
   );
 }
