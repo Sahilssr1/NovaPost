@@ -10,6 +10,7 @@ import type { DesignElement, ImageElement, ShapeElement, TextElement, IconElemen
 import { BRAND_ROLES } from "@/lib/design/types";
 import { fontWeights } from "@/lib/design/google-fonts";
 import { FontPicker, useFontList } from "./FontPicker";
+import { useSetBackground } from "./background";
 import { useEditor } from "./store";
 import { useEditorCtx } from "./context";
 import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } from "./controls";
@@ -528,6 +529,7 @@ function PageProps() {
   const bg = doc.pages[pageIndex].background;
   const { brandColors, openTab, ai } = useEditorCtx();
   const st = useEditor.getState;
+  const setBackground = useSetBackground();
   return (
     <>
       <div className="px-4 pt-4 text-sm font-semibold">Page {pageIndex + 1}</div>
@@ -540,11 +542,11 @@ function PageProps() {
             <button type="button" className="text-xs font-semibold text-coral" onClick={() => st().setBackground({ type: "solid", color: "#ffffff" })}>Remove image</button>
           </div>
         ) : (
-          <FillEditor fill={bg} brandColors={brandColors} onChange={(f) => st().setBackground(f)} />
+          <FillEditor fill={bg} brandColors={brandColors} onChange={(f) => setBackground(f)} />
         )}
         <div className="flex gap-2">
           <button type="button" onClick={() => openTab("background")} className="flex-1 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">More backgrounds</button>
-          <button type="button" onClick={() => st().setBackground(bg, true)} className="flex-1 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">Apply to all pages</button>
+          <button type="button" onClick={() => setBackground(bg, true)} className="flex-1 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">Apply to all pages</button>
         </div>
       </Section>
       <Section title="Size">

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Wand2, Plus, Settings2 } from "lucide-react";
 import type { BrandRole } from "@/lib/design/types";
 import { useToast } from "@/components/ui/Toast";
+import { useSetBackground } from "./background";
 import { useEditor } from "./store";
 import { useEditorCtx } from "./context";
 import { applyBrand, brandTextEl, brandValue, imageEl } from "./ops";
@@ -24,6 +25,7 @@ export function BrandPanel() {
   const toast = useToast();
   const [fonts, setFonts] = useState(false);
   const selected = useEditor((s) => s.selected);
+  const setBackground = useSetBackground();
 
   if (!kits.length || !activeKit) {
     return (
@@ -63,7 +65,7 @@ export function BrandPanel() {
 
   const colorSelected = (c: string) => {
     const st = useEditor.getState();
-    if (!selected.length) return st.setBackground({ type: "solid", color: c });
+    if (!selected.length) return setBackground({ type: "solid", color: c });
     st.updateElements(selected, (el) => (el.type === "text" || el.type === "shape" ? { fill: { type: "solid", color: c } } : el.type === "icon" ? { color: c } : {}));
   };
 
