@@ -41,7 +41,7 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
   const toast = useToast();
   const ah = useAdminHref();
   const params = useSearchParams();
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(() => { const v = params.get("status") ?? ""; return TABS.some((t) => t.key === v) ? v : ""; });
   const [q, setQ] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(1);

@@ -34,7 +34,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   return (
     <div className="min-h-dvh bg-paper">
       <AdminNav items={items} siteUrl={siteUrl} user={{ name: user.name, email: user.email, role: user.role }} />
-      <main className="lg:pl-[248px]">
+      <main className="transition-[padding] duration-200 lg:pl-[244px] lg:peer-data-[closed=true]:pl-[84px]">
         <div className="mx-auto max-w-[1280px] px-4 pb-16 pt-6 sm:px-6 lg:px-8 lg:pt-8">{children}</div>
       </main>
     </div>

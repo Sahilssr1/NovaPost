@@ -1,8 +1,8 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, LogOut } from "lucide-react";
+import { ArrowLeft, LogOut, Menu } from "lucide-react";
 import { LogoMark } from "@/components/layout/Logo";
 import { AdminIcon as DynamicIcon } from "@/components/admin/AdminIcon";
 import { cn } from "@/lib/client";
@@ -24,6 +24,15 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
     await fetch("/api/auth/logout", { method: "POST" }).catch(() => undefined);
     window.location.href = siteUrl;
   }
+  // desktop sidebar can shrink to icons only (remembered on this device)
+  const [closed, setClosed] = useState(false);
+  useEffect(() => setClosed(localStorage.getItem("kx-admin-nav") === "closed"), []);
+  function toggle() {
+    setClosed((c) => {
+      localStorage.setItem("kx-admin-nav", c ? "open" : "closed");
+      return !c;
+    });
+  }
   const bar = useRef<HTMLElement>(null);
   const side = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -44,18 +53,35 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
   return (
     <>
       {/* desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-40 hidden w-[248px] flex-col bg-night text-white lg:flex">
-        <Link href={home} className="flex items-center gap-2.5 px-6 pb-6 pt-6">
-          <LogoMark className="h-8 w-auto" tone="light" />
-          <span className="font-logo text-lg font-semibold tracking-tight">
-            kalavi<span className="text-coral">x</span>
-          </span>
-          <span className="ml-auto rounded-md bg-white/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/70">Admin</span>
-        </Link>
-        <nav ref={side} aria-label="Admin sections" className="relative flex-1 space-y-5 overflow-y-auto px-3">
+      <aside
+        data-closed={closed ? "true" : undefined}
+        className={cn("peer fixed inset-y-3 left-3 z-40 hidden flex-col overflow-hidden rounded-3xl bg-night text-white shadow-xl transition-[width] duration-200 lg:flex", closed ? "w-[72px]" : "w-[232px]")}
+      >
+        <div className={cn("flex items-center gap-2 pb-5 pt-5", closed ? "flex-col px-2" : "px-4")}>
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={closed ? "Open the menu" : "Close the menu"}
+            aria-expanded={!closed}
+            title={closed ? "Open the menu" : "Close the menu"}
+            className="grid size-9 shrink-0 place-items-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white"
+          >
+            <Menu className="size-[18px]" />
+          </button>
+          <Link href={home} className="flex min-w-0 items-center gap-2" title="Overview">
+            <LogoMark className="h-7 w-auto shrink-0" tone="light" />
+            {!closed && (
+              <span className="font-logo text-base font-semibold tracking-tight">
+                kalavi<span className="text-coral">x</span>
+              </span>
+            )}
+          </Link>
+          {!closed && <span className="ml-auto rounded-full bg-white/10 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white/60">Admin</span>}
+        </div>
+        <nav ref={side} aria-label="Admin sections" className="relative flex-1 space-y-4 overflow-y-auto px-3 pb-3 scrollbar-none">
           {Object.entries(groups).map(([group, list]) => (
             <div key={group || "main"}>
-              {group && <p className="px-3 pb-1.5 text-[11px] font-bold uppercase tracking-wider text-white/40">{group}</p>}
+              {group && (closed ? <div className="mx-3 mb-2 border-t border-white/10" /> : <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-white/35">{group}</p>)}
               <ul className="space-y-0.5">
                 {list.map((it) => {
                   const on = it.href === active;
@@ -64,10 +90,13 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
                       <Link
                         href={it.href}
                         aria-current={on ? "page" : undefined}
-                        className={cn("flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold transition", on ? "bg-[#fff] text-night dark:bg-white/15 dark:text-white" : "text-white/70 hover:bg-white/10 hover:text-white")}
+                        title={closed ? it.label : undefined}
+                        className={cn("group relative flex items-center gap-2.5 rounded-xl py-2 text-[13px]", closed ? "justify-center px-0" : "px-3", " font-medium transition", on ? "bg-brand text-white shadow-[0_6px_16px_-6px_rgba(121,85,233,0.7)]" : "text-white/65 hover:bg-white/[0.07] hover:text-white")}
                       >
-                        <DynamicIcon name={it.icon} className="size-[18px]" />
-                        {it.label}
+                        <span className={cn("grid size-6 shrink-0 place-items-center rounded-lg transition", on ? "bg-white/20" : "bg-white/[0.06] group-hover:bg-white/10")}>
+                          <DynamicIcon name={it.icon} className="size-3.5" />
+                        </span>
+                        {closed ? <span className="sr-only">{it.label}</span> : <span className="truncate">{it.label}</span>}
                       </Link>
                     </li>
                   );
@@ -76,16 +105,16 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
             </div>
           ))}
         </nav>
-        <div className="space-y-2 border-t border-white/10 p-3">
-          <ThemeSwitch onDark withLabels />
-          <a href={siteUrl} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-white/70 hover:bg-white/10 hover:text-white">
-            <ArrowLeft className="size-[18px]" /> Back to site
+        <div className="space-y-1.5 border-t border-white/10 p-3">
+          <ThemeSwitch onDark withLabels={!closed} className={closed ? "flex-col" : undefined} />
+          <a href={siteUrl} title={closed ? "Back to site" : undefined} className={cn("flex items-center gap-2.5 rounded-xl py-2 text-[13px] font-medium text-white/65 hover:bg-white/[0.07] hover:text-white", closed ? "justify-center" : "px-3")}>
+            <ArrowLeft className="size-3.5" /> {closed ? <span className="sr-only">Back to site</span> : "Back to site"}
           </a>
-          <div className="flex items-center gap-3 rounded-xl bg-white/5 px-3 py-2.5">
-            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-brand text-sm font-bold">{user.name.slice(0, 1).toUpperCase()}</span>
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold">{user.name}</p>
-              <p className="truncate text-xs text-white/50">{user.role === "ADMIN" ? "Administrator" : "Editor"}</p>
+          <div className={cn("flex items-center gap-2.5 rounded-2xl bg-white/[0.06] py-2", closed ? "flex-col px-1" : "px-2.5")} title={closed ? user.name : undefined}>
+            <span className="grid size-8 shrink-0 place-items-center rounded-full bg-gradient-to-br from-brand to-[#B455E9] text-xs font-bold">{user.name.slice(0, 1).toUpperCase()}</span>
+            <div className={cn("min-w-0 flex-1", closed && "sr-only")}>
+              <p className="truncate text-[13px] font-semibold">{user.name}</p>
+              <p className="truncate text-[11px] text-white/45">{user.role === "ADMIN" ? "Administrator" : "Editor"}</p>
             </div>
             <button onClick={logout} className="rounded-lg p-1.5 text-white/60 hover:bg-white/10 hover:text-white" aria-label="Log out" title="Log out">
               <LogOut className="size-4" />
@@ -122,9 +151,9 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
                   <Link
                     href={it.href}
                     aria-current={on ? "page" : undefined}
-                    className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-sm font-semibold transition", on ? "bg-night text-white dark:bg-white/15" : "text-ink/70 hover:bg-paper")}
+                    className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition", on ? "bg-brand text-white" : "text-ink/70 hover:bg-paper")}
                   >
-                    <DynamicIcon name={it.icon} className="size-4" /> {it.label}
+                    <DynamicIcon name={it.icon} className="size-3.5" /> {it.label}
                   </Link>
                 </li>
               );
