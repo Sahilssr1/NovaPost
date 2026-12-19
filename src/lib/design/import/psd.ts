@@ -63,6 +63,22 @@ function maskedCanvas(l: Layer): HTMLCanvasElement | null {
   return out;
 }
 
+/**
+ * Shrinks a layer's pixels to at most 2× its size in the design (enough for sharp 2× downloads).
+ * A big Photoshop file would otherwise upload 5000 px layers that make the editor slow on phones.
+ */
+function fitCanvas(c: HTMLCanvasElement, w: number, h: number): HTMLCanvasElement {
+  const k = Math.min(1, (Math.max(1, w) * 2) / c.width, (Math.max(1, h) * 2) / c.height);
+  if (k > 0.95) return c;
+  const out = document.createElement("canvas");
+  out.width = Math.max(1, Math.round(c.width * k));
+  out.height = Math.max(1, Math.round(c.height * k));
+  const g = out.getContext("2d")!;
+  g.imageSmoothingQuality = "high";
+  g.drawImage(c, 0, 0, out.width, out.height);
+  return out;
+}
+
 const BLEND: Record<string, GlobalCompositeOperation> = {
   multiply: "multiply", screen: "screen", overlay: "overlay", darken: "darken", lighten: "lighten",
   "color dodge": "color-dodge", "color burn": "color-burn", "hard light": "hard-light", "soft light": "soft-light",
@@ -251,7 +267,7 @@ export async function importPsd(file: File, formatKey: string, upload: UploadFn,
     }
     if (l.effects && Object.keys(l.effects).some((k) => k !== "disabled" && k !== "scale")) warnings.add(`Layer effects on “${name}” (shadow, glow, bevel…) are not carried over for picture layers.`);
     const isBg = !elements.length && box.x <= 1 && box.y <= 1 && box.w >= size.width - 2 && box.h >= size.height - 2 && opacity >= 0.99;
-    const url = await upload(await canvasToBlob(canvas), `${name.slice(0, 40) || "layer"}.png`);
+    const url = await upload(await canvasToBlob(fitCanvas(canvas, box.w, box.h)), `${name.slice(0, 40) || "layer"}.png`);
     if (isBg) {
       background = { type: "image", src: url };
       items.push({ name: path + name, kind: "background", note: "Picture background" });

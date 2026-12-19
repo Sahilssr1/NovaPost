@@ -54,13 +54,59 @@ export function loadImage(src: string): Promise<HTMLImageElement> {
   return p;
 }
 
-export function useImage(src: string | undefined | null): HTMLImageElement | null {
-  const [img, setImg] = useState<HTMLImageElement | null>(null);
+/** A picture the canvas can draw: the image itself, or a smaller copy of a very large one. */
+export type DrawableImage = HTMLImageElement | HTMLCanvasElement;
+
+/** Width/height in pixels of a drawable picture. */
+export const imageSize = (img: DrawableImage) => ({
+  w: (img as HTMLImageElement).naturalWidth || img.width,
+  h: (img as HTMLImageElement).naturalHeight || img.height,
+});
+
+/**
+ * Longest side a picture is kept at while editing. Very large photos (phone camera uploads, Openverse /
+ * Wikimedia originals, big Photoshop layers) are shrunk to this once, so phones don't freeze drawing a
+ * 6000 px photo on every move. 1.5× the design's longest side (2048–3072 px) keeps downloads sharp.
+ */
+let capPx = 3072;
+export function setImageCap(docLongSide: number) {
+  capPx = Math.min(3072, Math.max(2048, Math.round(docLongSide * 1.5)));
+}
+
+const shrunk = new Map<string, Promise<DrawableImage>>();
+function loadDrawable(src: string): Promise<DrawableImage> {
+  const key = `${capPx}|${src}`;
+  let p = shrunk.get(key);
+  if (!p) {
+    const cap = capPx;
+    p = loadImage(src).then((img) => {
+      const { w, h } = imageSize(img);
+      const long = Math.max(w, h);
+      if (!long || long <= cap) return img;
+      const k = cap / long;
+      const c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(w * k));
+      c.height = Math.max(1, Math.round(h * k));
+      const g = c.getContext("2d");
+      if (!g) return img;
+      g.imageSmoothingQuality = "high";
+      g.drawImage(img, 0, 0, c.width, c.height);
+      cache.delete(src); // let the browser free the full-size original
+      return c;
+    });
+    p.catch(() => shrunk.delete(key));
+    shrunk.set(key, p);
+  }
+  return p;
+}
+
+export function useImage(src: string | undefined | null): DrawableImage | null {
+  const [img, setImg] = useState<DrawableImage | null>(null);
   useEffect(() => {
     let alive = true;
     setImg(null);
     if (!src) return;
-    loadImage(src).then((i) => alive && setImg(i)).catch(() => alive && setImg(null));
+    loadDrawable(src).then((i) => alive && setImg(i)).catch(() => alive && setImg(null));
     return () => {
       alive = false;
     };
@@ -71,9 +117,8 @@ export function useImage(src: string | undefined | null): HTMLImageElement | nul
 export const iconUrl = (name: string, color: string) => `/api/icons/svg?name=${encodeURIComponent(name)}&color=${encodeURIComponent(color)}`;
 
 /** Source crop (px) so an image covers a w×h box, honouring an optional fractional crop. */
-export function cropFor(img: HTMLImageElement, w: number, h: number, crop?: { x: number; y: number; width: number; height: number }) {
-  const iw = img.naturalWidth || img.width;
-  const ih = img.naturalHeight || img.height;
+export function cropFor(img: DrawableImage, w: number, h: number, crop?: { x: number; y: number; width: number; height: number }) {
+  const { w: iw, h: ih } = imageSize(img);
   if (crop) return { x: crop.x * iw, y: crop.y * ih, width: crop.width * iw, height: crop.height * ih };
   const boxR = w / h;
   const imgR = iw / ih;

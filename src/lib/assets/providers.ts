@@ -85,6 +85,9 @@ function mapWikimediaLicense(short?: string): string | null {
 }
 type WMPage = { pageid: number; title: string; imageinfo?: { url: string; thumburl?: string; width: number; height: number; descriptionurl: string; extmetadata?: Record<string, { value: string }> }[] };
 const stripHtml = (s?: string) => (s ?? "").replace(/<[^>]+>/g, "").trim();
+/** Originals are often 20+ megapixels; a 1920 px copy (a standard Wikimedia size) is plenty for a design. */
+const wmFull = (ii: { url: string; thumburl?: string; width: number }) =>
+  ii.width > 1920 && ii.thumburl && /\/\d+px-/.test(ii.thumburl) ? ii.thumburl.replace(/\/\d+px-/, "/1920px-") : ii.url;
 const mapWM = (p: WMPage): AssetResult | null => {
   const ii = p.imageinfo?.[0];
   if (!ii || !/\.(jpe?g|png|webp)$/i.test(ii.url)) return null;
@@ -93,7 +96,7 @@ const mapWM = (p: WMPage): AssetResult | null => {
   if (!code) return null;
   const creator = stripHtml(meta.Artist?.value);
   return {
-    provider: "wikimedia", externalId: String(p.pageid), title: p.title.replace(/^File:/, "").replace(/\.[a-z]+$/i, ""), thumbUrl: ii.thumburl || ii.url, fullUrl: ii.url,
+    provider: "wikimedia", externalId: String(p.pageid), title: p.title.replace(/^File:/, "").replace(/\.[a-z]+$/i, ""), thumbUrl: ii.thumburl || ii.url, fullUrl: wmFull(ii),
     width: ii.width, height: ii.height, licenseCode: code, licenseUrl: meta.LicenseUrl?.value, creator, sourceUrl: ii.descriptionurl,
     attribution: `${creator || "Unknown author"}, ${meta.LicenseShortName?.value ?? ""}, via Wikimedia Commons`,
   };

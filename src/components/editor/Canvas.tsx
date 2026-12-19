@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Stage, Text, Transformer } from "react-konva";
 import type { DesignElement, DesignPage, IconElement, ImageElement, ShapeElement, TextElement } from "@/lib/design/types";
 import { useEditor, type Guide } from "./store";
-import { animState, cropFor, fillProps, fitText, fontStack, fontStyle, iconUrl, textBlockHeight, useImage } from "./render-utils";
+import { animState, cropFor, fillProps, fitText, fontStack, fontStyle, iconUrl, setImageCap, textBlockHeight, useImage } from "./render-utils";
 import { createPlayer, type LottiePlayer } from "./lottie";
 
 Konva.pixelRatio = typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
@@ -26,6 +26,7 @@ export function Canvas() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [box, setBox] = useState({ w: 800, h: 600 });
   const doc = useEditor((s) => s.doc);
+  setImageCap(Math.max(doc.width, doc.height));
   const pageIndex = useEditor((s) => s.pageIndex);
   const zoom = useEditor((s) => s.zoom);
   const setFitZoom = useEditor((s) => s.setFitZoom);
@@ -506,7 +507,8 @@ function LottieBody({ el, shadow }: { el: ImageElement; shadow: Extra }) {
     let raf = 0;
     let last = 0;
     const loop = (now: number) => {
-      if (now - last > 33) {
+      // paused while something is being dragged, so moving things stays smooth on phones
+      if (now - last > 33 && !Konva.isDragging()) {
         last = now;
         player.draw(now);
         ref.current?.getLayer()?.batchDraw();

@@ -281,9 +281,9 @@ function TopBar({ backHref, title, onRename, save, onSave, onExport, onResize, o
           defaultValue={title}
           onBlur={(e) => onRename(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
-          className="w-[min(30vw,320px)] truncate rounded-lg bg-transparent px-2 py-1 text-center text-sm font-semibold outline-none hover:bg-ink/5 focus:bg-ink/5"
+          className="w-[min(30vw,320px)] min-w-0 shrink truncate rounded-lg bg-transparent px-2 py-1 text-center text-sm font-semibold outline-none hover:bg-ink/5 focus:bg-ink/5"
         />
-        <button type="button" onClick={onSave} title={save === "error" ? "Save failed — click to retry" : "Save (Ctrl+S)"} className="flex items-center gap-1 text-xs text-muted" aria-live="polite">
+        <button type="button" onClick={onSave} title={save === "error" ? "Save failed — click to retry" : "Save (Ctrl+S)"} className="flex shrink-0 items-center gap-1 text-xs text-muted" aria-live="polite">
           {save === "saving" ? <Loader2 className="size-3.5 animate-spin" /> : save === "saved" ? <Check className="size-3.5 text-emerald-600" /> : save === "error" ? <CloudOff className="size-3.5 text-coral" /> : <Cloud className="size-3.5" />}
           <span className="hidden sm:inline">{save === "saving" ? "Saving…" : save === "saved" ? "Saved" : save === "error" ? "Retry" : "Unsaved"}</span>
         </button>

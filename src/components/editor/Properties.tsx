@@ -17,7 +17,7 @@ import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } fr
 import { alignBox, iconLabel } from "./ops";
 import { lottiePoster } from "./lottie";
 import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
-import { useImage } from "./render-utils";
+import { imageSize, useImage } from "./render-utils";
 import { QrProps } from "./QrPanel";
 import type { QrSpec } from "@/lib/design/qr";
 import { api } from "@/lib/client";
@@ -365,8 +365,8 @@ function ImageProps({ el }: { el: ImageElement }) {
 
   /** crop expressed as zoom + focal point; keeps the box aspect */
   const setCrop = (z: number, fx: number, fy: number, live = true) => {
-    const iw = img?.naturalWidth || el.width;
-    const ih = img?.naturalHeight || el.height;
+    const iw = img ? imageSize(img).w : el.width;
+    const ih = img ? imageSize(img).h : el.height;
     const boxR = el.width / el.height;
     const imgR = iw / ih;
     // base (cover) crop in fractions
