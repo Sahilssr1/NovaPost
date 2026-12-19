@@ -1,3 +1,4 @@
+import { FEATURES } from "@/lib/features";
 import type { Metadata } from "next";
 import { Check, X } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -27,7 +28,8 @@ export default async function SubscriptionPage() {
     { label: "Designs", used: designs, max: L.maxDesigns },
     { label: "Brand kits", used: kits, max: L.maxBrandKits },
     { label: "Uploads (MB)", used: Math.round(((uploads._sum.size ?? 0) / 1024 / 1024) * 10) / 10, max: L.uploadsMb },
-    { label: "AI credits this month", used: ai, max: L.aiCreditsMonthly },
+    // AI credits are shown once AI is switched on
+    ...(FEATURES.aiDesign ? [{ label: "AI credits this month", used: ai, max: L.aiCreditsMonthly }] : []),
   ];
   const perks = [
     { label: "Premium templates", on: L.premiumTemplates },

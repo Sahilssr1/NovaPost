@@ -1,10 +1,14 @@
 "use client";
+import { FEATURES } from "@/lib/features";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Coins, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { useToast } from "@/components/ui/Toast";
 import { api, cn, formatINR } from "@/lib/client";
+
+/** Plan perks about AI (e.g. "20 AI credits / month") stay hidden until AI is switched on. */
+const showFeature = (f: string) => FEATURES.aiDesign || !/\bAI\b/.test(f);
 
 export type PlanView = { id: string; code: string; name: string; tagline: string | null; priceMonthlyPaise: number; priceYearlyPaise: number; features: string[]; highlight: boolean; monthlyCredits: number };
 
@@ -113,7 +117,7 @@ export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: 
                 <Coins className="size-4" /> {p.monthlyCredits > 0 ? `${p.monthlyCredits.toLocaleString("en-IN")} credits / month` : "20 welcome credits"}
               </p>
               <ul className="mt-6 flex-1 space-y-3">
-                {p.features.map((f) => (
+                {p.features.filter(showFeature).map((f) => (
                   <li key={f} className="flex gap-2.5 text-[15px]">
                     <Check className={cn("mt-0.5 size-5 shrink-0", p.highlight ? "text-sun" : "text-[#0F7B5C]")} /> {f}
                   </li>
