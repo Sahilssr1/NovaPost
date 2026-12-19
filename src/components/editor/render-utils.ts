@@ -100,6 +100,64 @@ function loadDrawable(src: string): Promise<DrawableImage> {
   return p;
 }
 
+/** A copy of `img` with every visible pixel painted `color` (transparency kept). Cached per picture and colour. */
+const tints = new WeakMap<DrawableImage, Map<string, HTMLCanvasElement>>();
+export function tintImage(img: DrawableImage, color: string): DrawableImage {
+  let m = tints.get(img);
+  if (!m) tints.set(img, (m = new Map()));
+  const hit = m.get(color);
+  if (hit) return hit;
+  const { w, h } = imageSize(img);
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, w);
+  c.height = Math.max(1, h);
+  const g = c.getContext("2d");
+  if (!g) return img;
+  g.drawImage(img, 0, 0, c.width, c.height);
+  g.globalCompositeOperation = "source-in";
+  g.fillStyle = color;
+  g.fillRect(0, 0, c.width, c.height);
+  if (m.size > 8) m.clear(); // dragging through the colour picker makes many; keep only recent ones
+  m.set(color, c);
+  return c;
+}
+
+/**
+ * The single colour of a flat picture (a plain box, badge or silhouette), or null for a photo / anything
+ * with several colours. Looks at a small copy, so it is quick.
+ */
+export function flatColor(img: DrawableImage): string | null {
+  const { w, h } = imageSize(img);
+  if (!w || !h) return null;
+  const k = Math.min(1, 64 / Math.max(w, h));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * k));
+  c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext("2d", { willReadFrequently: true });
+  if (!g) return null;
+  try {
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const d = g.getImageData(0, 0, c.width, c.height).data;
+    let n = 0, r = 0, gg = 0, b = 0;
+    const px: number[] = [];
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 200) continue; // edges / see-through pixels
+      n++;
+      r += d[i]; gg += d[i + 1]; b += d[i + 2];
+      px.push(i);
+    }
+    if (n < 4) return null;
+    r /= n; gg /= n; b /= n;
+    let off = 0;
+    for (const i of px) if (Math.abs(d[i] - r) + Math.abs(d[i + 1] - gg) + Math.abs(d[i + 2] - b) > 36) off++;
+    if (off / n > 0.03) return null; // more than 3% of pixels are another colour
+    const hex = (v: number) => Math.round(v).toString(16).padStart(2, "0");
+    return `#${hex(r)}${hex(gg)}${hex(b)}`;
+  } catch {
+    return null; // a picture from another site can't be read
+  }
+}
+
 export function useImage(src: string | undefined | null): DrawableImage | null {
   const [img, setImg] = useState<DrawableImage | null>(null);
   useEffect(() => {

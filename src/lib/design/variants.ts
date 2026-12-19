@@ -13,7 +13,7 @@ import { FONTS } from "./fonts";
  */
 
 /** Bump when the recolour/resize rules change, so cached previews are refreshed. */
-export const VARIANT_ENGINE_VERSION = 4;
+export const VARIANT_ENGINE_VERSION = 5;
 
 // ── Colourways ─────────────────────────────────────────────────────────────
 export const COLOURWAYS = [
@@ -138,6 +138,7 @@ export function mapColors(doc: DesignDoc, fn: (c: string) => string): DesignDoc 
           if (el.background) next.background = { ...el.background, color: fn(el.background.color) };
         } else if (el.type === "shape") next.fill = mapFill(el.fill, fn);
         else if (el.type === "icon") next.color = fn(el.color);
+        else if (el.type === "image" && el.tint) next.tint = fn(el.tint);
         return next as DesignElement;
       }),
     })),
@@ -167,6 +168,7 @@ export function dominantHue(doc: DesignDoc): number | null {
     if (el.type === "shape") for (const c of fillColors(el.fill)) add(c, a);
     else if (el.type === "text") for (const c of fillColors(el.fill)) add(c, a * 0.25);
     else if (el.type === "icon") add(el.color, a * 0.5);
+    else if (el.type === "image" && el.tint) add(el.tint, a);
   }
   if (!samples.length) return null;
   // the heaviest family, then its weighted mean hue

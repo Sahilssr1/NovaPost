@@ -140,7 +140,13 @@ function elementSvg(el: DesignElement, defs: Defs, icons: Record<string, string>
   } else if (el.type === "image") {
     const id = `c${gid++}`;
     defs.push(`<clipPath id="${id}"><rect width="${w}" height="${h}" rx="${Math.min(el.cornerRadius, w / 2, h / 2)}"/></clipPath>`);
-    body = `<g clip-path="url(#${id})"><image href="${esc(el.src)}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"/></g>`;
+    let tint = "";
+    if (el.tint) {
+      const fid = `t${gid++}`;
+      defs.push(`<filter id="${fid}" color-interpolation-filters="sRGB"><feFlood flood-color="${esc(el.tint)}"/><feComposite in2="SourceAlpha" operator="in"/></filter>`);
+      tint = ` filter="url(#${fid})"`;
+    }
+    body = `<g clip-path="url(#${id})"><image href="${esc(el.src)}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"${tint}/></g>`;
     if (stroke) body += `<rect width="${w}" height="${h}" rx="${el.cornerRadius}" fill="none"${stroke}/>`;
   } else if (el.type === "icon") {
     const raw = icons[el.icon];

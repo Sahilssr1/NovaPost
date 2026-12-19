@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { isMulticolorIcon } from "@/lib/icon-sets";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bold, BringToFront, Copy, FlipHorizontal2, FlipVertical2, Group as GroupIcon, Italic, Lock, SendToBack,
@@ -17,7 +17,7 @@ import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } fr
 import { alignBox, iconLabel } from "./ops";
 import { lottiePoster } from "./lottie";
 import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
-import { imageSize, useImage } from "./render-utils";
+import { flatColor, imageSize, useImage } from "./render-utils";
 import { QrProps } from "./QrPanel";
 import type { QrSpec } from "@/lib/design/qr";
 import { api } from "@/lib/client";
@@ -206,7 +206,7 @@ function SingleProps({ el }: { el: DesignElement }) {
       </div>
       <ArrangeBar ids={ids} locked={!!el.locked} />
       {el.type === "text" && <TextProps el={el} />}
-      {el.type === "image" && (el.lottie ? <LottieProps el={el} brandColors={brandColors} /> : el.qr ? <QrProps el={el as ImageElement & { qr: QrSpec }} /> : <ImageProps el={el} />)}
+      {el.type === "image" && (el.lottie ? <LottieProps el={el} brandColors={brandColors} /> : el.qr ? <QrProps el={el as ImageElement & { qr: QrSpec }} /> : <ImageProps el={el} brandColors={brandColors} />)}
       {el.type === "shape" && <ShapeProps el={el} brandColors={brandColors} />}
       {el.type === "icon" && <IconProps el={el} brandColors={brandColors} />}
       <Section title="Position & size">
@@ -353,7 +353,7 @@ function LottieProps({ el, brandColors }: { el: ImageElement; brandColors: strin
   );
 }
 
-function ImageProps({ el }: { el: ImageElement }) {
+function ImageProps({ el, brandColors }: { el: ImageElement; brandColors: string[] }) {
   const u = useUpdate([el.id]);
   const { openTab, setReplaceTarget, ai } = useEditorCtx();
   const toast = useToast();
@@ -362,6 +362,8 @@ function ImageProps({ el }: { el: ImageElement }) {
   const crop = el.crop ?? null;
   const zoom = crop ? 1 / crop.width : 1;
   const f = el.filters ?? {};
+  // flat one-colour pictures (an imported box, badge or shape) can be recoloured
+  const flat = useMemo(() => (img && !el.lottie && !el.qr ? flatColor(img) : null), [img, el.lottie, el.qr]);
 
   /** crop expressed as zoom + focal point; keeps the box aspect */
   const setCrop = (z: number, fx: number, fy: number, live = true) => {
@@ -396,6 +398,11 @@ function ImageProps({ el }: { el: ImageElement }) {
 
   return (
     <>
+      {(flat || el.tint) && (
+        <Section title="Colour" right={el.tint && <button type="button" className="text-xs font-semibold text-brand" onClick={() => u.set({ tint: undefined })}>Original</button>}>
+          <Row label="Colour"><ColorInput value={el.tint ?? flat ?? "#000000"} extra={brandColors} onChange={(c) => u.set({ tint: c })} /></Row>
+        </Section>
+      )}
       <Section title="Image">
         <div className={ai?.features.backgroundRemoval ? "grid grid-cols-2 gap-2" : "grid"}>
           <button type="button" onClick={() => { setReplaceTarget(el.id); openTab("uploads"); }} className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">

@@ -79,6 +79,26 @@ function fitCanvas(c: HTMLCanvasElement, w: number, h: number): HTMLCanvasElemen
   return out;
 }
 
+/** The colour of a layer that is one fully opaque colour edge to edge (a plain box), else null. */
+function solidBoxColor(c: HTMLCanvasElement): string | null {
+  if (c.width < 2 || c.height < 2) return null;
+  const k = Math.min(1, 128 / Math.max(c.width, c.height));
+  const t = document.createElement("canvas");
+  t.width = Math.max(2, Math.round(c.width * k));
+  t.height = Math.max(2, Math.round(c.height * k));
+  const g = t.getContext("2d", { willReadFrequently: true });
+  if (!g) return null;
+  g.drawImage(c, 0, 0, t.width, t.height);
+  const d = g.getImageData(0, 0, t.width, t.height).data;
+  const r = d[0], gr = d[1], b = d[2];
+  for (let i = 0; i < d.length; i += 4) {
+    if (d[i + 3] < 250) return null; // see-through somewhere: not a plain box
+    if (Math.abs(d[i] - r) + Math.abs(d[i + 1] - gr) + Math.abs(d[i + 2] - b) > 12) return null;
+  }
+  const hex = (v: number) => v.toString(16).padStart(2, "0");
+  return `#${hex(r)}${hex(gr)}${hex(b)}`;
+}
+
 const BLEND: Record<string, GlobalCompositeOperation> = {
   multiply: "multiply", screen: "screen", overlay: "overlay", darken: "darken", lighten: "lighten",
   "color dodge": "color-dodge", "color burn": "color-burn", "hard light": "hard-light", "soft light": "soft-light",
@@ -267,6 +287,18 @@ export async function importPsd(file: File, formatKey: string, upload: UploadFn,
     }
     if (l.effects && Object.keys(l.effects).some((k) => k !== "disabled" && k !== "scale")) warnings.add(`Layer effects on “${name}” (shadow, glow, bevel…) are not carried over for picture layers.`);
     const isBg = !elements.length && box.x <= 1 && box.y <= 1 && box.w >= size.width - 2 && box.h >= size.height - 2 && opacity >= 0.99;
+    // a plain one-colour box drawn as pixels: make it a shape so its colour can be changed
+    const solid = solidBoxColor(canvas);
+    if (solid) {
+      if (isBg) {
+        background = { type: "solid", color: solid };
+        items.push({ name: path + name, kind: "background", note: "Solid colour" });
+      } else {
+        elements.push(tidy({ id: newId("s"), name, type: "shape", shape: "rect", x: box.x, y: box.y, width: box.w, height: box.h, rotation: 0, opacity: clamp(opacity, 0, 1), groupId, fill: { type: "solid", color: solid }, cornerRadius: 0 }));
+        items.push({ name: path + name, kind: "shape", note: "Rectangle (from a plain colour layer)" });
+      }
+      continue;
+    }
     const url = await upload(await canvasToBlob(fitCanvas(canvas, box.w, box.h)), `${name.slice(0, 40) || "layer"}.png`);
     if (isBg) {
       background = { type: "image", src: url };

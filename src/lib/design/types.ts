@@ -104,6 +104,8 @@ export const imageElementSchema = z.object({
   placeholder: z.boolean().optional(),
   assetId: z.string().optional(),
   filters: z.object({ brightness: z.number().min(-1).max(1).optional(), grayscale: z.boolean().optional(), blur: z.number().min(0).max(40).optional() }).optional(),
+  /** paints every visible pixel in this colour (keeps the shape): recolours flat pictures such as an imported box */
+  tint: z.string().max(40).optional(),
   /** set when this image is an animated (Lottie) sticker; `src` then holds a still poster frame */
   lottie: z
     .object({

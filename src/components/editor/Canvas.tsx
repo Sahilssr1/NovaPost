@@ -4,7 +4,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Stage, Text, Transformer } from "react-konva";
 import type { DesignElement, DesignPage, IconElement, ImageElement, ShapeElement, TextElement } from "@/lib/design/types";
 import { useEditor, type Guide } from "./store";
-import { animState, cropFor, fillProps, fitText, fontStack, fontStyle, iconUrl, setImageCap, textBlockHeight, useImage } from "./render-utils";
+import { animState, cropFor, fillProps, fitText, fontStack, fontStyle, iconUrl, setImageCap, textBlockHeight, tintImage, useImage } from "./render-utils";
 import { createPlayer, type LottiePlayer } from "./lottie";
 
 Konva.pixelRatio = typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
@@ -523,7 +523,8 @@ function LottieBody({ el, shadow }: { el: ImageElement; shadow: Extra }) {
 }
 
 function ImageBody({ el, shadow, stroke }: { el: ImageElement; shadow: Extra; stroke: Extra }) {
-  const img = useImage(el.src);
+  const raw = useImage(el.src);
+  const img = useMemo(() => (raw && el.tint ? tintImage(raw, el.tint) : raw), [raw, el.tint]);
   const ref = useRef<Konva.Image>(null);
   const { width: w, height: h } = el;
   const f = el.filters;
