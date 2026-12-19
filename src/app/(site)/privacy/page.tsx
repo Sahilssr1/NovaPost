@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Contact, LegalPage } from "@/components/legal/LegalPage";
+import { CookieSettingsLink } from "@/components/CookieConsent";
 
 export const metadata: Metadata = { title: "Privacy Policy", description: "How Kalavix collects, uses and protects your information." };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="14 December 2026">
+    <LegalPage title="Privacy Policy" updated="19 December 2026">
       <p>This policy explains what information Kalavix (kalavix.in) collects when you use the website, why, and the choices you have. By using Kalavix you agree to this policy.</p>
 
       <section>
@@ -47,10 +48,11 @@ export default function PrivacyPage() {
         </ul>
       </section>
 
-      <section>
+      <section id="cookies">
         <h2>Cookies</h2>
         <p>Kalavix uses a small number of essential cookies: one to keep you logged in, one to remember your language, and a short-lived one during Google sign-in.</p>
-        <p className="mt-3">We also use <b>Google Analytics</b> to understand how many people visit and which pages are useful. It sets cookies that count visits and pages viewed; IP addresses are anonymised, and we do not use it for advertising. You can opt out with your browser’s cookie settings or Google’s opt-out add-on (tools.google.com/dlpage/gaoptout). We do not use advertising cookies.</p>
+        <p className="mt-3">We also use <b>Google Analytics</b> to understand how many people visit and which pages are useful. It sets cookies that count visits and pages viewed; IP addresses are anonymised, and we do not use it for advertising. Google Analytics runs only if you press “Accept” in the cookie bar. If you press “Reject”, the site works the same and no analytics cookies are set. We do not use advertising cookies.</p>
+        <p className="mt-3">You can change your choice at any time: <CookieSettingsLink className="font-semibold text-brand underline underline-offset-2">open cookie settings</CookieSettingsLink> (also at the bottom of every page).</p>
       </section>
 
       <section>

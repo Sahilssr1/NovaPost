@@ -1,6 +1,8 @@
 import { FEATURES } from "@/lib/features";
 import Link from "next/link";
 import { Logo } from "./Logo";
+import { analyticsId } from "@/components/Analytics";
+import { CookieSettingsLink } from "@/components/CookieConsent";
 
 const cols = [
   { title: "Create", links: [["Instagram posts", "/templates?format=instagram-post"], ["Stories & status", "/templates?format=instagram-story"], ["Business posters", "/templates?format=business-poster"], ["Invitations", "/templates?category=invitation"], ["Visiting cards", "/templates?category=visiting-card"], ["Video & reels", "/templates?kind=VIDEO"]] },
@@ -45,6 +47,7 @@ export function Footer() {
             <Link href="/terms" className="inline-flex min-h-10 items-center hover:text-white">Terms of Service</Link>
             <Link href="/refund-policy" className="inline-flex min-h-10 items-center hover:text-white">Refunds & Cancellation</Link>
             <Link href="/contact" className="inline-flex min-h-10 items-center hover:text-white">Contact us</Link>
+            {analyticsId() && <CookieSettingsLink className="inline-flex min-h-10 items-center hover:text-white" />}
             <span className="py-2">Photos via Openverse & Wikimedia Commons are credited with their licences.</span>
           </p>
         </div>
