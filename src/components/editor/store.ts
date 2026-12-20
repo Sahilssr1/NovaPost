@@ -23,6 +23,8 @@ type State = {
   zoom: number;
   fitZoom: number;
   editingTextId: string | null;
+  /** image whose photo is being moved / zoomed inside its box (double-click) */
+  adjustingImageId: string | null;
   guides: Guide[];
   clipboard: DesignElement[];
   dirty: number; // increments on each change; autosave compares
@@ -37,6 +39,7 @@ type Actions = {
   setZoom: (z: number) => void;
   setFitZoom: (z: number) => void;
   setEditingText: (id: string | null) => void;
+  setAdjustingImage: (id: string | null) => void;
   setGuides: (g: Guide[]) => void;
   setPlayTime: (t: number | null) => void;
   setExporting: (v: boolean) => void;
@@ -87,7 +90,7 @@ export const useEditor = create<State & Actions>((set, get) => {
     pending: null,
     zoom: 0.5,
     fitZoom: 0.5,
-    editingTextId: null,
+    editingTextId: null, adjustingImageId: null,
     guides: [],
     clipboard: [],
     dirty: 0,
@@ -95,7 +98,7 @@ export const useEditor = create<State & Actions>((set, get) => {
     exporting: false,
 
     load: (doc) => set({ doc, past: [], future: [], pending: null, selected: [], pageIndex: 0, dirty: 0 }),
-    setPage: (i) => set({ pageIndex: Math.max(0, Math.min(i, get().doc.pages.length - 1)), selected: [], editingTextId: null }),
+    setPage: (i) => set({ pageIndex: Math.max(0, Math.min(i, get().doc.pages.length - 1)), selected: [], editingTextId: null, adjustingImageId: null }),
     select: (ids, additive) => {
       const next = expand(ids);
       if (additive) {
@@ -108,6 +111,7 @@ export const useEditor = create<State & Actions>((set, get) => {
     setZoom: (z) => set({ zoom: Math.max(0.05, Math.min(4, z)) }),
     setFitZoom: (z) => set({ fitZoom: z }),
     setEditingText: (id) => set({ editingTextId: id }),
+    setAdjustingImage: (id) => set({ adjustingImageId: id }),
     setGuides: (g) => set({ guides: g }),
     setPlayTime: (t) => set({ playTime: t }),
     setExporting: (v) => set({ exporting: v }),
@@ -222,13 +226,13 @@ export const useEditor = create<State & Actions>((set, get) => {
       const { past, doc, future } = get();
       if (!past.length) return;
       const prev = past[past.length - 1];
-      set({ doc: prev, past: past.slice(0, -1), future: [doc, ...future], pending: null, dirty: get().dirty + 1, pageIndex: Math.min(get().pageIndex, prev.pages.length - 1), editingTextId: null });
+      set({ doc: prev, past: past.slice(0, -1), future: [doc, ...future], pending: null, dirty: get().dirty + 1, pageIndex: Math.min(get().pageIndex, prev.pages.length - 1), editingTextId: null, adjustingImageId: null });
     },
     redo: () => {
       const { past, doc, future } = get();
       if (!future.length) return;
       const next = future[0];
-      set({ doc: next, past: [...past, doc], future: future.slice(1), pending: null, dirty: get().dirty + 1, pageIndex: Math.min(get().pageIndex, next.pages.length - 1), editingTextId: null });
+      set({ doc: next, past: [...past, doc], future: future.slice(1), pending: null, dirty: get().dirty + 1, pageIndex: Math.min(get().pageIndex, next.pages.length - 1), editingTextId: null, adjustingImageId: null });
     },
   };
 });

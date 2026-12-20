@@ -100,6 +100,8 @@ export const imageElementSchema = z.object({
   /** crop rectangle in source-image fractions (0..1) */
   crop: z.object({ x: z.number(), y: z.number(), width: z.number(), height: z.number() }).optional(),
   cornerRadius: z.number().min(0).default(0),
+  /** photo frame: the picture is cut to this shape (key from lib/design/frames.ts) */
+  frame: z.string().max(40).optional(),
   /** template slot the user is expected to replace */
   placeholder: z.boolean().optional(),
   assetId: z.string().optional(),

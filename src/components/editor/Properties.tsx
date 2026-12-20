@@ -1,5 +1,6 @@
 "use client";
 import { useMemo, useRef, useState } from "react";
+import { FRAMES } from "@/lib/design/frames";
 import { HindiSuggestions, HindiToggle, useHindiTyping } from "./hindi";
 import { isMulticolorIcon } from "@/lib/icon-sets";
 import {
@@ -21,7 +22,7 @@ import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
 import { flatColor, imageSize, useImage } from "./render-utils";
 import { QrProps } from "./QrPanel";
 import type { QrSpec } from "@/lib/design/qr";
-import { api } from "@/lib/client";
+import { api, cn } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 
 const ROLE_LABEL: Record<string, string> = {
@@ -424,9 +425,30 @@ function ImageProps({ el, brandColors }: { el: ImageElement; brandColors: string
             <Eraser className="size-3.5" /> {busy ? "Working…" : "Remove BG"}
           </button>}
         </div>
-        {el.placeholder && <p className="rounded-lg bg-sun/30 px-2.5 py-2 text-xs">This is a placeholder — replace it with your own photo or logo.</p>}
-        <Row label="Corner radius"><NumberInput label="Corner radius" value={el.cornerRadius ?? 0} min={0} max={2000} onChange={(v) => u.set({ cornerRadius: v })} /></Row>
+        {el.placeholder && <p className="rounded-lg bg-sun/30 px-2.5 py-2 text-xs">{el.frame ? "Empty frame — tap Replace and pick a photo, or select the frame and click any photo." : "This is a placeholder — replace it with your own photo or logo."}</p>}
+        {!el.frame && <Row label="Corner radius"><NumberInput label="Corner radius" value={el.cornerRadius ?? 0} min={0} max={2000} onChange={(v) => u.set({ cornerRadius: v })} /></Row>}
       </Section>
+      {!el.qr && !el.lottie && (
+        <Section title="Frame" right={el.frame && <button type="button" className="text-xs font-semibold text-brand" onClick={() => u.set({ frame: undefined })}>None</button>}>
+          <div className="grid grid-cols-6 gap-1.5">
+            {FRAMES.map((fr) => (
+              <button
+                key={fr.key}
+                type="button"
+                title={fr.label}
+                aria-label={`${fr.label} frame`}
+                aria-pressed={el.frame === fr.key}
+                // frames look best square; a square-ish photo keeps its size, others become square
+                onClick={() => u.set(el.frame || Math.abs(el.width / el.height - 1) < 0.02 ? { frame: fr.key } : { frame: fr.key, width: Math.min(el.width, el.height), height: Math.min(el.width, el.height), x: el.x + (el.width - Math.min(el.width, el.height)) / 2, y: el.y + (el.height - Math.min(el.width, el.height)) / 2, crop: undefined })}
+                className={cn("grid aspect-square place-items-center rounded-lg p-1 ring-1 transition", el.frame === fr.key ? "bg-brand/10 ring-2 ring-brand" : "ring-line hover:ring-ink/30")}
+              >
+                <svg viewBox="-3 -3 106 106" className="size-full" aria-hidden="true"><path d={fr.d} fill="currentColor" className="text-ink/40" /></svg>
+              </button>
+            ))}
+          </div>
+          <p className="text-[11px] text-muted">Move or zoom the photo inside the frame with Crop below, or double-click it on the canvas.</p>
+        </Section>
+      )}
       <Section title="Crop" right={crop && <button type="button" className="text-xs font-semibold text-brand" onClick={() => u.set({ crop: undefined })}>Reset</button>}>
         <Row label="Zoom"><span className="text-xs tabular-nums text-muted">{zoom.toFixed(2)}×</span></Row>
         <Slider label="Crop zoom" value={zoom} min={1} max={4} step={0.01} onLive={(z) => setCrop(z, fx, fy)} onDone={u.done} />

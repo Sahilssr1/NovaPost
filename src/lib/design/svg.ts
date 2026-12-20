@@ -1,3 +1,4 @@
+import { framePath } from "./frames";
 import type { DesignDoc, DesignElement, Fill, Background, TextElement } from "./types";
 
 /**
@@ -139,7 +140,8 @@ function elementSvg(el: DesignElement, defs: Defs, icons: Record<string, string>
     }
   } else if (el.type === "image") {
     const id = `c${gid++}`;
-    defs.push(`<clipPath id="${id}"><rect width="${w}" height="${h}" rx="${Math.min(el.cornerRadius, w / 2, h / 2)}"/></clipPath>`);
+    const framed = framePath(el.frame, w, h);
+    defs.push(framed ? `<clipPath id="${id}"><path d="${framed}"/></clipPath>` : `<clipPath id="${id}"><rect width="${w}" height="${h}" rx="${Math.min(el.cornerRadius, w / 2, h / 2)}"/></clipPath>`);
     let tint = "";
     if (el.tint) {
       const fid = `t${gid++}`;
@@ -147,7 +149,7 @@ function elementSvg(el: DesignElement, defs: Defs, icons: Record<string, string>
       tint = ` filter="url(#${fid})"`;
     }
     body = `<g clip-path="url(#${id})"><image href="${esc(el.src)}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"${tint}/></g>`;
-    if (stroke) body += `<rect width="${w}" height="${h}" rx="${el.cornerRadius}" fill="none"${stroke}/>`;
+    if (stroke) body += framed ? `<path d="${framed}" fill="none" stroke-linejoin="round"${stroke}/>` : `<rect width="${w}" height="${h}" rx="${el.cornerRadius}" fill="none"${stroke}/>`;
   } else if (el.type === "icon") {
     const raw = icons[el.icon];
     if (raw) {

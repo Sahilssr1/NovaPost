@@ -33,12 +33,21 @@ export const POST = handler(async (req: Request) => {
   const mime = sniffImage(buf);
   if (!mime || mime === "image/svg+xml") throw new HttpError(415, "Unsupported image type from provider.");
   const { url } = await storage.put(newKey(`assets/${provider}`, ALLOWED_IMAGE_TYPES[mime]), buf, mime);
-  const asset = await prisma.asset.create({
-    data: {
-      provider, externalId, kind: "IMAGE", title: item.title.slice(0, 200), url, thumbUrl: item.thumbUrl, sourceUrl: item.sourceUrl, creator: item.creator?.slice(0, 200),
-      attribution: item.attribution?.slice(0, 500), width: item.width, height: item.height, licenseId: license.id,
-    },
-    include: { license: true },
-  });
-  return ok({ asset }, { status: 201 });
+  try {
+    const asset = await prisma.asset.create({
+      data: {
+        provider, externalId, kind: "IMAGE", title: item.title.slice(0, 200), url, thumbUrl: item.thumbUrl, sourceUrl: item.sourceUrl, creator: item.creator?.slice(0, 200),
+        attribution: item.attribution?.slice(0, 500), width: item.width, height: item.height, licenseId: license.id,
+      },
+      include: { license: true },
+    });
+    return ok({ asset }, { status: 201 });
+  } catch (e) {
+    // the same photo tapped twice quickly: the other request saved it first, so use that one
+    if ((e as { code?: string }).code !== "P2002") throw e;
+    await storage.remove(url.replace("/uploads/", "")).catch(() => undefined);
+    const asset = await prisma.asset.findFirst({ where: { provider, externalId }, include: { license: true } });
+    if (!asset) throw e;
+    return ok({ asset });
+  }
 });

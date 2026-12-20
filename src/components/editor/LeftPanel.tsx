@@ -13,7 +13,8 @@ import { thumbSrc } from "@/lib/thumbs";
 import { useToast } from "@/components/ui/Toast";
 import { useEditor } from "./store";
 import { aiOn, useEditorCtx, type LeftTab } from "./context";
-import { iconEl, iconLabel, lottieEl, motifEls, shapeEl, textEl, resizeDoc } from "./ops";
+import { iconEl, iconLabel, imageEl, lottieEl, motifEls, shapeEl, textEl, resizeDoc } from "./ops";
+import { FRAMES, FRAME_PLACEHOLDER } from "@/lib/design/frames";
 import { createPlayer, type LottieSpec } from "./lottie";
 import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
 import { fillToCss, iconUrl } from "./render-utils";
@@ -479,10 +480,34 @@ function LottieTile({ spec }: { spec: LottieSpec }) {
 
 function ShapesView() {
   const doc = useEditor((s) => s.doc);
-  const { brandColors } = useEditorCtx();
+  const { brandColors, openTab, setReplaceTarget } = useEditorCtx();
   const color = brandColors[0] ?? "#7955E9";
+  const addFrame = (frame: string) => {
+    const size = Math.round(Math.min(doc.width, doc.height) * 0.5);
+    const st = useEditor.getState();
+    const el = imageEl(doc, FRAME_PLACEHOLDER, { width: size, height: size }, { name: "Photo frame", frame, placeholder: true } as never);
+    st.addElements([{ ...el, width: size, height: size, x: (doc.width - size) / 2, y: (doc.height - size) / 2 } as DesignElement]);
+    // the next photo picked (Uploads or Photos) goes into this frame
+    setReplaceTarget(el.id);
+    openTab("uploads");
+  };
   return (
     <>
+      <div>
+        <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Photo frames</h3>
+        <p className="mb-2 text-[11px] text-muted">Add a frame, then pick a photo to fill it.</p>
+        <div className="grid grid-cols-4 gap-2">
+          {FRAMES.map((f) => (
+            <button key={f.key} type="button" title={f.label} aria-label={`${f.label} photo frame`} onClick={() => addFrame(f.key)} className="grid aspect-square place-items-center rounded-xl bg-paper p-2 ring-1 ring-line hover:ring-brand">
+              <svg viewBox="-2 -2 104 104" className="size-full" aria-hidden="true">
+                <path d={f.d} fill="#D9D0FA" stroke="#7955E9" strokeWidth="3" strokeLinejoin="round" />
+                <path d="M30 66l14-14 10 10 8-7 12 11" fill="none" stroke="#7955E9" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity=".7" />
+                <circle cx="40" cy="40" r="5" fill="#7955E9" opacity=".7" />
+              </svg>
+            </button>
+          ))}
+        </div>
+      </div>
       <div>
         <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Shapes</h3>
         <div className="grid grid-cols-3 gap-2">

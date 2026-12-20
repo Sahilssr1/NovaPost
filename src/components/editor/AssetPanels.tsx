@@ -17,9 +17,13 @@ function usePlaceImage() {
   return useCallback(
     (src: string, natural: { width?: number | null; height?: number | null }, extra: Record<string, unknown> = {}) => {
       const st = useEditor.getState();
-      if (replaceTarget && st.doc.pages[st.pageIndex].elements.some((e) => e.id === replaceTarget)) {
-        st.updateElements([replaceTarget], { src, crop: undefined, placeholder: false, ...extra } as never);
-        st.select([replaceTarget]);
+      const els = st.doc.pages[st.pageIndex].elements;
+      // an empty photo frame / photo slot that is selected gets filled, like replacing it
+      const sel = st.selected.length === 1 ? els.find((e) => e.id === st.selected[0]) : undefined;
+      const target = replaceTarget && els.some((e) => e.id === replaceTarget) ? replaceTarget : sel?.type === "image" && sel.placeholder && !sel.qr && !sel.lottie ? sel.id : null;
+      if (target) {
+        st.updateElements([target], { src, crop: undefined, placeholder: false, ...extra } as never);
+        st.select([target]);
         setReplaceTarget(null);
         return;
       }

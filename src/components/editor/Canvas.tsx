@@ -5,8 +5,9 @@ import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Stage, Text, 
 import type { DesignElement, DesignPage, IconElement, ImageElement, ShapeElement, TextElement } from "@/lib/design/types";
 import { useEditor, type Guide } from "./store";
 import { HindiSuggestions, HindiToggle, useHindiTyping } from "./hindi";
-import { animState, cropFor, fillProps, fitText, fontStack, fontStyle, iconUrl, setImageCap, textBlockHeight, tintImage, useImage } from "./render-utils";
+import { animState, cropFor, fillProps, fitText, fontStack, fontStyle, iconUrl, imageSize, setImageCap, textBlockHeight, tintImage, useImage } from "./render-utils";
 import { createPlayer, type LottiePlayer } from "./lottie";
+import { framePath } from "@/lib/design/frames";
 
 Konva.pixelRatio = typeof window !== "undefined" ? Math.min(2, window.devicePixelRatio || 1) : 1;
 
@@ -91,6 +92,7 @@ function StageView({ page, width, height, ox, oy, zoom, docW, docH }: { page: De
   const selected = useEditor((s) => s.selected);
   const guides = useEditor((s) => s.guides);
   const editingTextId = useEditor((s) => s.editingTextId);
+  const adjustingImageId = useEditor((s) => s.adjustingImageId);
   const exporting = useEditor((s) => s.exporting);
   const [marquee, setMarquee] = useState<{ x0: number; y0: number; x1: number; y1: number } | null>(null);
   const [fontsTick, setFontsTick] = useState(0);
@@ -320,11 +322,23 @@ function StageView({ page, width, height, ox, oy, zoom, docW, docH }: { page: De
         </Layer>
       </Stage>
       {editingTextId && <InlineTextEditor id={editingTextId} ox={ox} oy={oy} zoom={zoom} />}
+      {adjustingImageId && <ImageAdjuster id={adjustingImageId} ox={ox} oy={oy} zoom={zoom} />}
     </>
   );
 }
 
 /* ---------------- element nodes ---------------- */
+
+/** double-click: edit text, or move / zoom a photo inside its box or frame */
+function onDouble(el: DesignElement) {
+  if (el.locked) return;
+  const st = useEditor.getState();
+  if (el.type === "text") st.setEditingText(el.id);
+  else if (el.type === "image" && !el.lottie && !el.qr && !el.placeholder) {
+    st.select([el.id]);
+    st.setAdjustingImage(el.id);
+  }
+}
 
 type NodeProps = {
   el: DesignElement;
@@ -371,8 +385,8 @@ const ElementNode = memo(function ElementNode({ el, hiddenForEdit, onSelect, onD
         e.cancelBubble = true;
         onSelect(el.id, false);
       }}
-      onDblClick={() => el.type === "text" && !el.locked && useEditor.getState().setEditingText(el.id)}
-      onDblTap={() => el.type === "text" && !el.locked && useEditor.getState().setEditingText(el.id)}
+      onDblClick={() => onDouble(el)}
+      onDblTap={() => onDouble(el)}
       onDragStart={(e) => {
         const s = useEditor.getState();
         if (!s.selected.includes(el.id)) s.select([el.id], e.evt.shiftKey);
@@ -545,13 +559,16 @@ function ImageBody({ el, shadow, stroke }: { el: ImageElement; shadow: Extra; st
     n.getLayer()?.batchDraw();
   }, [img, hasFilters, f?.brightness, f?.grayscale, f?.blur, w, h, el.crop]);
   const r = Math.min(el.cornerRadius ?? 0, w / 2, h / 2);
+  // photo frame: cut to the frame's shape (circle, heart, arch…) instead of the rounded box
+  const framed = useMemo(() => framePath(el.frame, w, h), [el.frame, w, h]);
+  const clip = useMemo(() => (framed ? new Path2D(framed) : null), [framed]);
   return (
     <>
-      {shadow.shadowColor ? <Rect width={w} height={h} cornerRadius={r} fill="#000" {...shadow} /> : null}
-      <Group clipFunc={r > 0 ? (ctx) => { ctx.beginPath(); ctx.roundRect(0, 0, w, h, r); ctx.closePath(); } : undefined}>
+      {shadow.shadowColor ? (framed ? <Path data={framed} fill="#000" {...shadow} /> : <Rect width={w} height={h} cornerRadius={r} fill="#000" {...shadow} />) : null}
+      <Group clipFunc={clip ? () => [clip] : r > 0 ? (ctx) => { ctx.beginPath(); ctx.roundRect(0, 0, w, h, r); ctx.closePath(); } : undefined}>
         {img ? <KImage ref={ref} image={img} width={w} height={h} crop={cropFor(img, w, h, el.crop)} /> : <Rect width={w} height={h} fill="#e4e2ee" />}
       </Group>
-      {stroke.stroke ? <Rect width={w} height={h} cornerRadius={r} {...stroke} /> : null}
+      {stroke.stroke ? (framed ? <Path data={framed} {...stroke} lineJoin="round" /> : <Rect width={w} height={h} cornerRadius={r} {...stroke} />) : null}
     </>
   );
 }
@@ -563,6 +580,86 @@ function IconBody({ el, shadow }: { el: IconElement; shadow: Extra }) {
 }
 
 /* ---------------- inline text editing ---------------- */
+
+/**
+ * Move / zoom a photo inside its box (its frame shape stays put): drag to move, scroll or the slider to zoom.
+ * Works on the element's crop, so downloads and previews match exactly.
+ */
+function ImageAdjuster({ id, ox, oy, zoom }: { id: string; ox: number; oy: number; zoom: number }) {
+  const el = useEditor((s) => s.doc.pages[s.pageIndex]?.elements.find((e) => e.id === id)) as ImageElement | undefined;
+  const img = useImage(el?.src);
+  const drag = useRef<{ x: number; y: number; cx: number; cy: number } | null>(null);
+  const commitTimer = useRef<number | null>(null);
+  const finish = useCallback(() => {
+    const s = useEditor.getState();
+    s.commit();
+    s.setAdjustingImage(null);
+  }, []);
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => (e.key === "Escape" || e.key === "Enter") && finish();
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [finish]);
+  if (!el || el.type !== "image" || !img) return null;
+  const { w: iw, h: ih } = imageSize(img);
+  const boxR = el.width / el.height, imgR = iw / ih;
+  // the "cover" crop at zoom 1, in fractions of the picture
+  const bw = imgR > boxR ? boxR / imgR : 1;
+  const bh = imgR > boxR ? 1 : imgR / boxR;
+  const c = el.crop ?? { x: (1 - bw) / 2, y: (1 - bh) / 2, width: bw, height: bh };
+  const z = bw / c.width;
+  const fx = c.x + c.width / 2, fy = c.y + c.height / 2;
+  const setCrop = (nz: number, nfx: number, nfy: number) => {
+    const zz = Math.max(1, Math.min(5, nz));
+    const w = bw / zz, h = bh / zz;
+    const crop = { x: Math.max(0, Math.min(1 - w, nfx - w / 2)), y: Math.max(0, Math.min(1 - h, nfy - h / 2)), width: w, height: h };
+    useEditor.getState().updateElements([el.id], { crop }, true);
+  };
+  const soonCommit = () => {
+    if (commitTimer.current) clearTimeout(commitTimer.current);
+    commitTimer.current = window.setTimeout(() => useEditor.getState().commit(), 400);
+  };
+  const W = el.width * zoom, H = el.height * zoom;
+  return (
+    <>
+      {/* click anywhere else to finish */}
+      <div style={{ position: "absolute", inset: 0, zIndex: 5 }} onPointerDown={finish} />
+      <div
+        role="application"
+        aria-label="Move the photo inside its frame"
+        style={{ position: "absolute", left: ox + el.x * zoom, top: oy + el.y * zoom, width: W, height: H, transform: `rotate(${el.rotation}deg)`, transformOrigin: "0 0", zIndex: 6, cursor: "move", touchAction: "none" }}
+        className="rounded-sm outline-2 outline-dashed outline-brand"
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = { x: e.clientX, y: e.clientY, cx: fx, cy: fy };
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current;
+          if (!d) return;
+          // dragging right shows more of the left side of the photo
+          setCrop(z, d.cx - ((e.clientX - d.x) / W) * c.width, d.cy - ((e.clientY - d.y) / H) * c.height);
+        }}
+        onPointerUp={() => {
+          drag.current = null;
+          useEditor.getState().commit();
+        }}
+        onWheel={(e) => {
+          e.stopPropagation();
+          setCrop(z * (e.deltaY > 0 ? 0.94 : 1.06), fx, fy);
+          soonCommit();
+        }}
+      />
+      <div
+        style={{ position: "absolute", left: Math.max(4, ox + el.x * zoom), top: oy + (el.y + el.height) * zoom + 10, zIndex: 7, maxWidth: "calc(100% - 8px)" }}
+        className="flex items-center gap-2 rounded-xl border border-line bg-white/95 px-2.5 py-1.5 text-xs shadow-lg"
+      >
+        <span className="font-semibold text-muted">Zoom</span>
+        <input type="range" aria-label="Zoom the photo" min={1} max={5} step={0.01} value={z} onChange={(e) => setCrop(Number(e.target.value), fx, fy)} onPointerUp={() => useEditor.getState().commit()} className="w-28 accent-[#7955E9]" />
+        <button type="button" onClick={finish} className="rounded-lg bg-brand px-2.5 py-1 font-semibold text-white">Done</button>
+      </div>
+    </>
+  );
+}
 
 function InlineTextEditor({ id, ox, oy, zoom }: { id: string; ox: number; oy: number; zoom: number }) {
   const el = useEditor((s) => s.doc.pages[s.pageIndex]?.elements.find((e) => e.id === id)) as TextElement | undefined;
