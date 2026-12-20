@@ -1,5 +1,6 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
+import { HindiSuggestions, HindiToggle, useHindiTyping } from "./hindi";
 import { isMulticolorIcon } from "@/lib/icon-sets";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bold, BringToFront, Copy, FlipHorizontal2, FlipVertical2, Group as GroupIcon, Italic, Lock, SendToBack,
@@ -253,16 +254,21 @@ function TextProps({ el }: { el: TextElement }) {
   const { brandColors, openTab, ai } = useEditorCtx();
   useFontList(); // re-render once the full list (with each font's weights) has loaded
   const weights = fontWeights(el.fontFamily);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const hindi = useHindiTyping(box);
   return (
-    <Section title="Text">
+    <Section title="Text" right={<HindiToggle />}>
       <textarea
+        ref={box}
         aria-label="Text content"
         key={el.id + el.text}
         defaultValue={el.text}
         rows={2}
+        onInput={hindi.onInput}
         onBlur={(e) => e.target.value !== el.text && u.set({ text: e.target.value })}
         className="w-full resize-y rounded-lg border border-line px-2.5 py-2 text-sm outline-none focus:border-brand"
       />
+      <HindiSuggestions current={hindi.current} pick={hindi.pick} />
       <FontPicker
         value={el.fontFamily}
         onChange={(family, item) => {

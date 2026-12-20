@@ -4,6 +4,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Stage, Text, Transformer } from "react-konva";
 import type { DesignElement, DesignPage, IconElement, ImageElement, ShapeElement, TextElement } from "@/lib/design/types";
 import { useEditor, type Guide } from "./store";
+import { HindiSuggestions, HindiToggle, useHindiTyping } from "./hindi";
 import { animState, cropFor, fillProps, fitText, fontStack, fontStyle, iconUrl, setImageCap, textBlockHeight, tintImage, useImage } from "./render-utils";
 import { createPlayer, type LottiePlayer } from "./lottie";
 
@@ -567,6 +568,7 @@ function InlineTextEditor({ id, ox, oy, zoom }: { id: string; ox: number; oy: nu
   const el = useEditor((s) => s.doc.pages[s.pageIndex]?.elements.find((e) => e.id === id)) as TextElement | undefined;
   const ref = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState(el?.text ?? "");
+  const hindi = useHindiTyping(ref, setValue);
   useEffect(() => {
     ref.current?.focus();
     ref.current?.select();
@@ -580,11 +582,21 @@ function InlineTextEditor({ id, ox, oy, zoom }: { id: string; ox: number; oy: nu
   };
   const color = el.fill.type === "solid" ? el.fill.color : el.fill.stops[0].color;
   return (
+    <>
+    {/* Hindi typing switch + suggestions, just above the text being edited */}
+    <div
+      style={{ position: "absolute", left: Math.max(4, ox + el.x * zoom), top: Math.max(4, oy + el.y * zoom - 44), zIndex: 6, maxWidth: "calc(100% - 8px)" }}
+      className="flex flex-wrap items-center gap-1.5 rounded-xl border border-line bg-white/95 p-1 shadow-lg"
+    >
+      <HindiToggle />
+      <HindiSuggestions current={hindi.current} pick={hindi.pick} />
+    </div>
     <textarea
       ref={ref}
       value={value}
       aria-label="Edit text"
       onChange={(e) => setValue(e.target.value)}
+      onInput={hindi.onInput}
       onBlur={finish}
       onKeyDown={(e) => {
         e.stopPropagation();
@@ -617,5 +629,6 @@ function InlineTextEditor({ id, ox, oy, zoom }: { id: string; ox: number; oy: nu
         zIndex: 5,
       }}
     />
+    </>
   );
 }

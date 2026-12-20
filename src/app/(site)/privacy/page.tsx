@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy Policy", description: "How K
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="19 December 2026">
+    <LegalPage title="Privacy Policy" updated="20 December 2026">
       <p>This policy explains what information Kalavix (kalavix.in) collects when you use the website, why, and the choices you have. By using Kalavix you agree to this policy.</p>
 
       <section>
@@ -43,6 +43,7 @@ export default function PrivacyPage() {
           <li>Our hosting provider, which stores the website and its database.</li>
           <li>Razorpay, to process payments.</li>
           <li>Google, for “Continue with Google” sign-in and for Google Analytics visit statistics.</li>
+          <li>Google Input Tools, only when you switch on Hindi typing in the editor: the English-letter words you type are sent to get their Hindi spelling.</li>
           <li>Optional features such as AI writing or background removal, which send the text or image you choose to the provider that performs the task.</li>
           <li>Authorities, if required by law.</li>
         </ul>
