@@ -55,7 +55,8 @@ function download(href: string, name: string) {
 
 const safeName = (t: string) => t.replace(/[^\p{L}\p{N}\-_ ]+/gu, "").trim().replace(/\s+/g, "-").slice(0, 60) || "design";
 
-export async function exportDesign(opts: { title: string; format: ExportFormat; scale: number; pages: "current" | "all"; transparent?: boolean; onProgress?: (p: number) => void }) {
+/** Downloads the design and returns the files it saved (so they can be shared straight after). */
+export async function exportDesign(opts: { title: string; format: ExportFormat; scale: number; pages: "current" | "all"; transparent?: boolean; onProgress?: (p: number) => void }): Promise<File[]> {
   const st = useEditor.getState();
   const startPage = st.pageIndex;
   const selected = st.selected;
@@ -79,15 +80,19 @@ export async function exportDesign(opts: { title: string; format: ExportFormat; 
         opts.onProgress?.((k + 1) / indices.length);
       }
       pdf.save(`${name}.pdf`);
-      return;
+      return [];
     }
     const mime = opts.format === "PNG" ? "image/png" : "image/jpeg";
+    const files: File[] = [];
     for (let k = 0; k < indices.length; k++) {
       const url = await capturePage(indices[k], opts.scale, mime, opts.format === "PNG" && !!opts.transparent);
-      download(url, `${name}${indices.length > 1 ? `-${k + 1}` : ""}.${opts.format === "PNG" ? "png" : "jpg"}`);
+      const file = `${name}${indices.length > 1 ? `-${k + 1}` : ""}.${opts.format === "PNG" ? "png" : "jpg"}`;
+      download(url, file);
+      files.push(new File([await (await fetch(url)).blob()], file, { type: mime }));
       opts.onProgress?.((k + 1) / indices.length);
       if (indices.length > 1) await new Promise((r) => setTimeout(r, 350)); // browsers throttle rapid downloads
     }
+    return files;
   } finally {
     const s = useEditor.getState();
     s.setExporting(false);
@@ -120,7 +125,7 @@ export function videoSupported() {
 }
 
 /** Plays the first page's animations in real time and records it with MediaRecorder (WebM). */
-async function recordVideo(name: string, onProgress?: (p: number) => void) {
+async function recordVideo(name: string, onProgress?: (p: number) => void): Promise<File[]> {
   if (!videoSupported()) throw new Error("Your browser can't record video. Try Chrome, Edge or Firefox.");
   const s = useEditor.getState();
   s.setPage(0);
@@ -181,6 +186,7 @@ async function recordVideo(name: string, onProgress?: (p: number) => void) {
   const url = URL.createObjectURL(blob);
   download(url, `${name}.webm`);
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return [new File([blob], `${name}.webm`, { type: "video/webm" })];
 }
 
 /* ───────────── MP4 (H.264) ─────────────
@@ -207,7 +213,7 @@ export function mp4Supported(): Promise<boolean> {
   return mp4Check;
 }
 
-async function encodeMp4(name: string, onProgress?: (p: number) => void) {
+async function encodeMp4(name: string, onProgress?: (p: number) => void): Promise<File[]> {
   if (!(await mp4Supported())) throw new Error("This browser can't make MP4 videos. Please use Chrome, Edge or Safari.");
   const { Output, Mp4OutputFormat, BufferTarget, CanvasSource, QUALITY_HIGH } = await import("mediabunny");
   const s = useEditor.getState();
@@ -254,6 +260,7 @@ async function encodeMp4(name: string, onProgress?: (p: number) => void) {
     download(url, `${name}.mp4`);
     setTimeout(() => URL.revokeObjectURL(url), 10_000);
     onProgress?.(1);
+    return [new File([buf], `${name}.mp4`, { type: "video/mp4" })];
   } finally {
     useEditor.getState().setPlayTime(null);
     useEditor.getState().setZoom(prevZoom);

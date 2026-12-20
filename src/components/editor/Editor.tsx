@@ -3,8 +3,9 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, Undo2, Redo2, ZoomIn, ZoomOut, Download, Cloud, CloudOff, Loader2, Check, Play, Square, Plus, Copy, Trash2, ChevronLeft, ChevronRight, Maximize2, Crown, SlidersHorizontal,
+  ArrowLeft, Undo2, Redo2, ZoomIn, ZoomOut, Download, Cloud, CloudOff, Loader2, Check, Play, Square, Plus, Copy, Trash2, ChevronLeft, ChevronRight, Maximize2, Crown, SlidersHorizontal, Share2,
 } from "lucide-react";
+import { ShareModal } from "./ShareModal";
 import type { DesignDoc } from "@/lib/design/types";
 import { googleFontsHref } from "@/lib/design/fonts";
 import { loadFont } from "@/lib/design/google-fonts";
@@ -53,6 +54,7 @@ export function Editor(props: EditorProps) {
   const [ai, setAi] = useState<AiStatus | null>(null);
   const [save, setSave] = useState<SaveState>("saved");
   const [exportOpen, setExportOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [resizeOpen, setResizeOpen] = useState(false);
   const loaded = useRef(false);
 
@@ -120,7 +122,7 @@ export function Editor(props: EditorProps) {
       setSave(useEditor.getState().dirty === d ? "saved" : "dirty");
       if (Date.now() - lastThumb.current > 20_000) {
         lastThumb.current = Date.now();
-        const dataUrl = await captureThumbnail(props.mode === "template" ? 720 : 480);
+        const dataUrl = await captureThumbnail(720);
         if (dataUrl) {
           const url = props.mode === "design" ? `/api/designs/${props.id}/thumbnail` : `/api/admin/templates/${props.id}/thumbnail`;
           api(url, { method: "POST", json: { dataUrl } }).catch(() => {});
@@ -205,7 +207,7 @@ export function Editor(props: EditorProps) {
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href={googleFontsHref()} />
       <div className="flex h-dvh select-none flex-col overflow-hidden bg-paper text-ink [&_input]:select-text [&_textarea]:select-text">
-        <TopBar backHref={props.backHref} title={title} onRename={renameTitle} save={save} onSave={saveNow} onExport={() => setExportOpen(true)} onResize={() => setResizeOpen(true)} onDuplicate={props.mode === "design" ? duplicateDesign : undefined} duplicating={duplicating} mode={props.mode} isPremium={props.isPremium} />
+        <TopBar backHref={props.backHref} title={title} onRename={renameTitle} save={save} onSave={saveNow} onExport={() => setExportOpen(true)} onShare={props.mode === "design" ? () => setShareOpen(true) : undefined} onResize={() => setResizeOpen(true)} onDuplicate={props.mode === "design" ? duplicateDesign : undefined} duplicating={duplicating} mode={props.mode} isPremium={props.isPremium} />
         <div className="flex min-h-0 flex-1">
           <LeftPanel />
           <main className="relative flex min-w-0 flex-1 flex-col pb-[60px] md:pb-0">
@@ -219,6 +221,7 @@ export function Editor(props: EditorProps) {
         </div>
       </div>
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} designId={props.id} mode={props.mode} title={title} beforeExport={saveNow} />
+      {props.mode === "design" && <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} designId={props.id} title={title} beforeShare={saveNow} onDownload={() => { setShareOpen(false); setExportOpen(true); }} />}
       <ResizeModal open={resizeOpen} onClose={() => setResizeOpen(false)} mode={props.mode} title={title} format={props.format} />
     </EditorCtx.Provider>
   );
@@ -226,7 +229,7 @@ export function Editor(props: EditorProps) {
 
 /* ---------------- top bar ---------------- */
 
-function TopBar({ backHref, title, onRename, save, onSave, onExport, onResize, onDuplicate, duplicating, mode, isPremium }: { backHref: string; title: string; onRename: (t: string) => void; save: SaveState; onSave: () => void; onExport: () => void; onResize: () => void; onDuplicate?: () => void; duplicating?: boolean; mode: "design" | "template"; isPremium: boolean }) {
+function TopBar({ backHref, title, onRename, save, onSave, onExport, onShare, onResize, onDuplicate, duplicating, mode, isPremium }: { backHref: string; title: string; onRename: (t: string) => void; save: SaveState; onSave: () => void; onExport: () => void; onShare?: () => void; onResize: () => void; onDuplicate?: () => void; duplicating?: boolean; mode: "design" | "template"; isPremium: boolean }) {
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
   const zoom = useEditor((s) => s.zoom);
@@ -296,6 +299,11 @@ function TopBar({ backHref, title, onRename, save, onSave, onExport, onResize, o
         {animated && (
           <button type="button" onClick={togglePlay} className="ml-1 flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium hover:bg-ink/5">
             {playTime != null ? <Square className="size-4" /> : <Play className="size-4" />} <span className="hidden md:inline">{playTime != null ? "Stop" : "Play"}</span>
+          </button>
+        )}
+        {onShare && (
+          <button type="button" onClick={onShare} aria-label="Share" className="ml-1 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold ring-1 ring-line transition hover:bg-ink/5">
+            <Share2 className="size-4" /> <span className="hidden md:inline">Share</span>
           </button>
         )}
         <Button size="sm" onClick={onExport} className="ml-1">
@@ -372,6 +380,8 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
   const [progress, setProgress] = useState<number | null>(null);
   const [quote, setQuote] = useState<Quote | null>(null);
   const [short, setShort] = useState<{ need: number; have: number } | null>(null);
+  /** files just downloaded, offered for sharing on phones (WhatsApp, Status, Instagram…) */
+  const [saved, setSaved] = useState<File[] | null>(null);
   const charged = mode === "design"; // admins editing a template download for free
   // MP4 where the browser can encode H.264, otherwise the older WebM recorder
   const [mp4, setMp4] = useState<boolean | null>(null);
@@ -395,7 +405,10 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
     };
   }, [open, charged, designId, format, scale, transparent, progress, isVideo]);
   useEffect(() => {
-    if (!open) setShort(null);
+    if (!open) {
+      setShort(null);
+      setSaved(null);
+    }
   }, [open]);
 
   const formats: { id: ExportFormat; label: string; note: string }[] = [
@@ -413,9 +426,11 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
     try {
       await beforeExport();
       if (charged) await api("/api/downloads", { method: "POST", json: { designId, format, scale: isVideo ? 1 : scale, transparent: format === "PNG" && transparent } });
-      await exportDesign({ title, format, scale, pages, transparent: format === "PNG" && transparent, onProgress: setProgress });
+      const files = await exportDesign({ title, format, scale, pages, transparent: format === "PNG" && transparent, onProgress: setProgress });
       toast.success(charged && quote && quote.cost > 0 ? `Download ready · ${quote.cost} credit${quote.cost === 1 ? "" : "s"} used` : "Download ready");
-      onClose();
+      const canShare = files.length > 0 && typeof navigator.canShare === "function" && navigator.canShare({ files });
+      if (canShare) setSaved(files);
+      else onClose();
     } catch (e) {
       if (e instanceof ApiError && e.code === "NO_CREDITS") setShort({ need: quote?.cost ?? 1, have: quote?.wallet.total ?? 0 });
       else toast.error(e);
@@ -425,8 +440,21 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
   };
 
   return (
-    <Modal open={open} onClose={() => progress == null && onClose()} title={short ? "Out of credits" : "Download"}>
-      {short ? (
+    <Modal open={open} onClose={() => progress == null && onClose()} title={saved ? "Downloaded" : short ? "Out of credits" : "Download"}>
+      {saved ? (
+        <div className="space-y-3 text-center">
+          <span className="mx-auto grid size-12 place-items-center rounded-full bg-[#E3F7EC] text-[#0F7B5C]"><Check className="size-6" /></span>
+          <p className="text-sm text-muted">Saved to your phone. Send it now:</p>
+          <button
+            type="button"
+            onClick={() => navigator.share({ files: saved, title }).catch(() => undefined)}
+            className="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#25D366] px-5 py-3 font-semibold text-white transition hover:brightness-105"
+          >
+            <Share2 className="size-4" /> Share to WhatsApp & more
+          </button>
+          <button type="button" onClick={onClose} className="w-full py-1 text-sm font-semibold text-muted hover:text-ink">Done</button>
+        </div>
+      ) : short ? (
         <div className="space-y-3">
           <OutOfCredits need={short.need} have={short.have} />
           <button type="button" onClick={() => setShort(null)} className="w-full text-center text-sm font-semibold text-muted hover:text-ink">Back to download options</button>
