@@ -8,7 +8,8 @@ import { useToast } from "@/components/ui/Toast";
 import { api, cn, formatINR } from "@/lib/client";
 
 /** Plan perks about AI (e.g. "20 AI credits / month") stay hidden until AI is switched on. */
-const showFeature = (f: string) => FEATURES.aiDesign || !/\bAI\b/.test(f);
+/** hides plan lines for features that are switched off (AI, team seats) */
+const showFeature = (f: string) => (FEATURES.aiDesign || !/\bAI\b/.test(f)) && (FEATURES.teamSeats || !/\bseats?\b/i.test(f));
 
 export type PlanView = { id: string; code: string; name: string; tagline: string | null; priceMonthlyPaise: number; priceYearlyPaise: number; features: string[]; highlight: boolean; monthlyCredits: number };
 

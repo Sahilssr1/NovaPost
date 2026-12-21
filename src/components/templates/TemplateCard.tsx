@@ -82,12 +82,13 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
   return (
     <div className="group mb-4 break-inside-avoid">
       <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-white shadow-card ring-1 ring-ink/5 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lift">
-        <div className="relative w-full" style={{ aspectRatio: `${t.width} / ${t.height}` }}>
+        {/* the whole picture opens the template: one tap on phones (the button below only shows on hover) */}
+        <Link href={`/create?template=${t.id}`} prefetch={false} tabIndex={-1} aria-label={`${L.use}: ${t.title}`} className="relative block w-full" style={{ aspectRatio: `${t.width} / ${t.height}` }}>
           {!loaded && <div className="skeleton absolute inset-0" />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={thumbSrc(t)} alt={t.title} loading="lazy" decoding="async" onLoad={() => setLoaded(true)} className="absolute inset-0 size-full object-cover" />
-        </div>
-        <div className="absolute left-2.5 top-2.5 flex gap-1.5">
+        </Link>
+        <div className="pointer-events-none absolute left-2.5 top-2.5 flex gap-1.5">
           {paid && TierIcon && (
             <span className={cn("inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold shadow", TIER_INFO[tier].badge)}>
               <TierIcon className="size-3" /> {tierLabel}
@@ -107,8 +108,8 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
         >
           <Heart className={cn("size-4.5", fav ? "fill-coral text-coral" : "text-ink")} />
         </button>
-        <div className="absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-night/80 to-transparent p-3 pt-10 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
-          <Link href={`/create?template=${t.id}`} prefetch={false} className="block rounded-full bg-white py-2 text-center text-sm font-bold text-ink hover:bg-sun">
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-night/80 to-transparent p-3 pt-10 opacity-0 transition duration-300 group-hover:translate-y-0 group-hover:opacity-100 group-focus-within:translate-y-0 group-focus-within:opacity-100">
+          <Link href={`/create?template=${t.id}`} prefetch={false} className="pointer-events-auto block rounded-full bg-white py-2 text-center text-sm font-bold text-ink hover:bg-sun">
             {L.use}
           </Link>
         </div>
