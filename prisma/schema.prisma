@@ -388,10 +388,13 @@ model Subscription {
   interval           String // MONTHLY | YEARLY
   currentPeriodStart DateTime
   currentPeriodEnd   DateTime
+  // "your plan ends soon" email sent for this period (src/lib/reminders.ts)
+  reminderSentAt     DateTime?
   createdAt          DateTime @default(now())
   updatedAt          DateTime @updatedAt
 
   @@index([userId, status])
+  @@index([status, currentPeriodEnd])
 }
 
 model Payment {
@@ -457,6 +460,21 @@ model PasswordReset {
   createdAt DateTime  @default(now())
 
   @@index([userId, createdAt])
+}
+
+/// A sign-up waiting for its email code. The account is only created once the 6-digit code is entered.
+model SignupCode {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  codeHash     String
+  attempts     Int      @default(0)
+  sends        Int      @default(1)
+  expiresAt    DateTime
+  ip           String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 /// A user who applied to publish templates and earn from downloads (src/lib/creators.ts).

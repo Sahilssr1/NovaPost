@@ -75,6 +75,13 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   (`src/components/editor/lottie.ts`) by `LottieBody` in `Canvas.tsx`, driven by `playTime`, so Play and MP4 include it.
   Don't call `anim.resize()` on the player (it turns shapes black).
 - **QR codes** are image elements with an SVG `src` plus a `qr` field (kind, fields, colours).
+- **Sign-up email code** (`src/lib/signup-code.ts`, `/api/auth/signup` → `/api/auth/signup/verify`): the account is created
+  only after the 6-digit OTP (15 min, 5 tries, `SignupCode` table). Without SMTP, sign-up skips the code. The email uses
+  PNG pictures from `/email-assets/logo` and `/email-assets/banner` (real photos from `public/landing`).
+- **Delete my account** (Settings, `src/lib/account-delete.ts`): removes designs/uploads/kits/profile, keeps payment
+  records anonymised (user row → "Deleted user", status DELETED). Staff and creators with unpaid earnings are blocked.
+- **Plan-ending reminders** (`src/lib/reminders.ts`): hourly timer from `src/instrumentation-node.ts` (production only),
+  one email 3 days before `currentPeriodEnd` (`Subscription.reminderSentAt`); bell notice from 5 days (AppShell).
 
 ## Local development
 - Dev server: start the preview named **`novapost`** (port 3000) from `.claude/launch.json` in the parent folder.
@@ -115,6 +122,6 @@ Env-only change: just `docker compose up -d app`.
 ## Roadmap (agreed next steps)
 Done recently: credit packs + memberships, refund/contact pages, credits redesign, template tiers, dark mode,
 settings redesign, forgot password + SMTP, MP4 export, QR codes, speed pass, creator marketplace, template variant engine, PSD/SVG importer.
-Next: emails for receipts and plan-ending reminders · invoice/GST PDF · renewal reminders + renew button ·
-delete-my-account (DPDP) · WhatsApp share · template/festival landing pages (SEO) · onboarding ·
+Also done: share links, photo frames, Hindi typing, sign-up OTP, delete account, plan reminders, About/Help, 404, OG image.
+Next: receipts · invoice/GST PDF (on hold until the owner asks) · team seats (later) · template/festival landing pages (SEO) · onboarding ·
 dark-mode pass on editor + admin.

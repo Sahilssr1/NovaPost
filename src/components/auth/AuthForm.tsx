@@ -1,11 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
-import { api, ApiError } from "@/lib/client";
+import { api, ApiError, cn } from "@/lib/client";
 
 const GOOGLE_ERRORS: Record<string, string> = {
   google_cancelled: "Google sign-in was cancelled. Try again, or use your email below.",
@@ -41,6 +41,8 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
   const [leaving, setLeaving] = useState(false);
   const [loading, setLoading] = useState(false);
   const [show, setShow] = useState(false);
+  // sign-up step 2: the email we sent a code to
+  const [pending, setPending] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -48,7 +50,12 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
     setError(null);
     setErrors({});
     try {
-      await api(`/api/auth/${mode}`, { method: "POST", json: mode === "login" ? { email: form.email, password: form.password } : form });
+      const r = await api<{ verify?: boolean; email?: string }>(`/api/auth/${mode}`, { method: "POST", json: mode === "login" ? { email: form.email, password: form.password } : form });
+      if (r?.verify) {
+        setPending(r.email ?? form.email);
+        setLoading(false);
+        return;
+      }
       router.push(safeNext);
       router.refresh();
     } catch (err) {
@@ -59,6 +66,16 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
       setLoading(false);
     }
   };
+
+  if (pending)
+    return (
+      <CodeStep
+        email={pending}
+        resend={() => api(`/api/auth/signup`, { method: "POST", json: form })}
+        back={() => setPending(null)}
+        done={() => window.location.assign(safeNext)}
+      />
+    );
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
@@ -121,6 +138,83 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
           <>Already have an account? <Link href={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-bold text-brand">Log in</Link></>
         )}
       </p>
+    </form>
+  );
+}
+
+/** Sign-up step 2: the 6-digit code we emailed. */
+function CodeStep({ email, resend, back, done }: { email: string; resend: () => Promise<unknown>; back: () => void; done: () => void }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [wait, setWait] = useState(30);
+  const [sent, setSent] = useState(false);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
+
+  const verify = async (value = code) => {
+    if (value.length !== 6) return setError("Enter the 6-digit code from the email.");
+    setLoading(true);
+    setError(null);
+    try {
+      await api("/api/auth/signup/verify", { method: "POST", json: { email, code: value } });
+      done();
+    } catch (e) {
+      setError((e as ApiError).message);
+      setLoading(false);
+    }
+  };
+  const again = async () => {
+    setError(null);
+    setSent(false);
+    try {
+      await resend();
+      setCode("");
+      setWait(30);
+      setSent(true);
+    } catch (e) {
+      setError((e as ApiError).message);
+    }
+  };
+
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); verify(); }} className="space-y-4" noValidate>
+      <div className="rounded-2xl bg-brand-soft p-4 text-center">
+        <span className="mx-auto grid size-11 place-items-center rounded-full bg-white text-brand shadow-sm"><MailCheck className="size-5" /></span>
+        <p className="mt-3 font-display text-lg font-bold">Check your email</p>
+        <p className="mt-1 text-sm text-muted">We sent a 6-digit code to</p>
+        <p className="mt-0.5 truncate text-sm font-semibold" title={email}>{email}</p>
+        <p className="mt-2 text-xs text-muted">Can&apos;t see it? Check your spam or promotions folder.</p>
+      </div>
+      <Field label="Code from the email" htmlFor="code">
+        <Input
+          id="code"
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          autoFocus
+          maxLength={6}
+          placeholder="Enter code"
+          value={code}
+          onChange={(e) => {
+            const v = e.target.value.replace(/\D/g, "").slice(0, 6);
+            setCode(v);
+            if (v.length === 6) verify(v);
+          }}
+          className={cn("h-14 text-center font-display", code ? "text-2xl font-bold tracking-[0.4em]" : "text-base")}
+        />
+      </Field>
+      {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{error}</p>}
+      {sent && !error && <p className="rounded-xl bg-[#E3F7EC] px-4 py-3 text-sm font-medium text-[#0F7B5C]" role="status">A new code is on its way.</p>}
+      <Button type="submit" size="lg" className="w-full" loading={loading}>Verify and create account</Button>
+      <div className="flex flex-col items-center gap-2 text-sm">
+        <button type="button" onClick={again} disabled={wait > 0} className="whitespace-nowrap font-semibold text-brand disabled:cursor-default disabled:text-muted">
+          {wait > 0 ? `Send a new code in ${wait}s` : "Send a new code"}
+        </button>
+        <button type="button" onClick={back} className="whitespace-nowrap text-muted hover:text-ink">Use a different email</button>
+      </div>
     </form>
   );
 }

@@ -170,7 +170,7 @@ export const FAQS = [
   { q: "Can I add my logo, phone number and address automatically?", a: "Save your details once in Brand Kit. In the editor, click “Add your business details” and Kalavix fills the name, logo, phone, WhatsApp, website and address into the template — shrinking text so it always fits." },
   { q: "Are the templates safe to use for my business?", a: "Every template is an original Kalavix design with editable layers. Photos you add from Openverse or Wikimedia Commons are filtered to licences that allow commercial use, and their attribution is saved with the asset." },
   { q: "Do you have Hindi templates?", a: "Yes — there are Hindi versions of festival greetings, offers and invitations, with Devanagari fonts like Mukta, Baloo 2, Rozha One and Tiro Devanagari built in. The whole site can also be switched to हिन्दी." },
-  { q: "Which download formats are supported?", a: "PNG, JPG, PDF, transparent PNG and animated video (WebM), on every plan, up to 4× print resolution. Plus and higher memberships include premium templates and HD without the extra credits." },
+  { q: "Which download formats are supported?", a: "PNG, JPG, PDF, transparent PNG and animated video (MP4, plays on WhatsApp and Instagram), on every plan, up to 4× print resolution. Plus and higher memberships include premium templates and HD without the extra credits." },
   { q: "How do festival dates work?", a: "The calendar lists upcoming Indian festivals and important days. Festivals that follow the lunar calendar are marked “tentative”, since the date can vary by a day by region or moon sighting." },
 ];
 

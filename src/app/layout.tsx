@@ -19,6 +19,10 @@ export const metadata: Metadata = {
   title: { default: "Kalavix — Design posts, festival wishes & business creatives", template: "%s · Kalavix" },
   description: "Indian-first design platform: ready-to-edit festival posts, business promotions, invitations, stories and reels. Add your logo and contact details in one click.",
   metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
+  applicationName: "Kalavix",
+  // link previews (WhatsApp, Facebook, X): the picture comes from app/opengraph-image.tsx
+  openGraph: { type: "website", siteName: "Kalavix", locale: "en_IN", title: "Kalavix — Design posts, festival wishes & business creatives", description: "Festival posts, shop offers and invites in minutes. Add your logo and number in one click. Hindi & English." },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

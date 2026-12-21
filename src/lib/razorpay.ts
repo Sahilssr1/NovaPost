@@ -79,7 +79,7 @@ export async function markPaymentPaid(orderId: string, paymentId: string) {
     const now = new Date();
     const current = await tx.subscription.findFirst({ where: { userId: payment.userId, status: "ACTIVE", currentPeriodEnd: { gt: now } }, orderBy: { currentPeriodEnd: "desc" } });
     if (current && current.planId === payment.planId) {
-      await tx.subscription.update({ where: { id: current.id }, data: { currentPeriodEnd: addInterval(current.currentPeriodEnd, payment.interval), interval: payment.interval } });
+      await tx.subscription.update({ where: { id: current.id }, data: { currentPeriodEnd: addInterval(current.currentPeriodEnd, payment.interval), interval: payment.interval, reminderSentAt: null } });
     } else {
       if (current) await tx.subscription.updateMany({ where: { userId: payment.userId, status: "ACTIVE" }, data: { status: "CANCELLED" } });
       await tx.subscription.create({ data: { userId: payment.userId, planId: payment.planId, status: "ACTIVE", interval: payment.interval, currentPeriodStart: now, currentPeriodEnd: addInterval(now, payment.interval) } });

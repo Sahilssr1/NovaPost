@@ -1,0 +1,69 @@
+import "server-only";
+import { randomBytes } from "node:crypto";
+import { rm } from "node:fs/promises";
+import path from "node:path";
+import { prisma } from "./db";
+import { HttpError } from "./http";
+import { hashPassword } from "./auth";
+import { storage } from "./storage";
+import { logActivity } from "./activity";
+
+const fileKey = (url?: string | null) => (url?.startsWith("/uploads/") ? url.slice("/uploads/".length) : null);
+
+/**
+ * "Delete my account" (DPDP right to erasure).
+ * Removes everything the user made or uploaded (designs, uploads, brand kits, favourites, profile).
+ * Payment, credit and download records are kept for tax law, but no longer carry the person's name or
+ * email: the account row stays as "Deleted user" with a made-up address, so the email is free to sign
+ * up again and nobody can log in to it.
+ */
+export async function deleteAccount(userId: string) {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { profile: true, creatorProfile: { include: { _count: { select: { payouts: true, earnings: { where: { status: "EARNED" } } } } } } },
+  });
+  if (!user) throw new HttpError(404, "Account not found");
+  if (user.role !== "USER") throw new HttpError(403, "Staff accounts can't be deleted here. Ask the site owner to remove your staff access first.");
+  if (user.creatorProfile && user.creatorProfile._count.earnings > 0)
+    throw new HttpError(409, "You have creator earnings that haven't been paid yet. Contact us first so we can pay you, then delete your account.");
+
+  const [uploads, designs] = await Promise.all([
+    prisma.upload.findMany({ where: { userId }, select: { storageKey: true, url: true } }),
+    prisma.design.findMany({ where: { userId }, select: { thumbnailUrl: true } }),
+  ]);
+  const keys = [...uploads.map((u) => u.storageKey || fileKey(u.url)), ...designs.map((d) => fileKey(d.thumbnailUrl)), fileKey(user.profile?.avatarUrl)].filter(Boolean) as string[];
+
+  await prisma.$transaction([
+    prisma.design.deleteMany({ where: { userId } }),
+    prisma.upload.deleteMany({ where: { userId } }),
+    prisma.brandKit.deleteMany({ where: { userId } }),
+    prisma.favorite.deleteMany({ where: { userId } }),
+    prisma.passwordReset.deleteMany({ where: { userId } }),
+    prisma.userProfile.deleteMany({ where: { userId } }),
+    prisma.subscription.updateMany({ where: { userId, status: "ACTIVE" }, data: { status: "CANCELLED" } }),
+    // a creator who was paid keeps a record for tax (TDS); otherwise the creator profile goes
+    ...(user.creatorProfile
+      ? user.creatorProfile._count.payouts > 0
+        ? [prisma.creatorProfile.update({ where: { id: user.creatorProfile.id }, data: { status: "SUSPENDED", displayName: "Deleted creator", bio: null, portfolioUrl: null } })]
+        : [prisma.creatorProfile.delete({ where: { id: user.creatorProfile.id } })]
+      : []),
+    prisma.user.update({
+      where: { id: userId },
+      data: {
+        email: `deleted+${userId}@deleted.kalavix.invalid`,
+        name: "Deleted user",
+        passwordHash: await hashPassword(randomBytes(32).toString("base64url")),
+        status: "DELETED",
+        credits: 0,
+        planCredits: 0,
+        sessionsValidAfter: new Date(),
+      },
+    }),
+  ]);
+
+  // files last (the database is the source of truth; a missing file is harmless)
+  await Promise.all(keys.map((k) => storage.remove(k).catch(() => undefined)));
+  const folder = path.join(process.cwd(), "public", "uploads", "users", userId);
+  await rm(folder, { recursive: true, force: true }).catch(() => undefined);
+  await logActivity(userId, "user.deleted", "user", userId);
+}

@@ -23,6 +23,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(FEATURES.aiDesign ? [page("/ai", 0.6, "monthly")] : []),
     page("/pricing", 0.6, "monthly"),
     page("/creators", 0.5, "monthly"),
+    page("/about", 0.4, "monthly"),
+    page("/help", 0.5, "monthly"),
     ...festivals.map((f) => page(`/templates?festival=${f.slug}`, 0.7, "weekly")),
     ...categories.map((c) => page(`/templates?category=${c.slug}`, 0.7, "weekly")),
     ...industries.map((i) => page(`/templates?industry=${i.slug}`, 0.7, "weekly")),

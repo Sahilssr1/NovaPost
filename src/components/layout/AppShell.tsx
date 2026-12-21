@@ -6,6 +6,7 @@ import { getWallet } from "@/lib/credits";
 import { AppRail, type RailNotice } from "./AppRail";
 
 const DAY = 24 * 60 * 60 * 1000;
+const PLAN_NOTICE_DAYS = 5;
 
 /** Signed-in chrome: icon rail (desktop) / bottom bar (phone) around the page. */
 export async function AppShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
@@ -28,6 +29,18 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
       date: f.date.toISOString(),
     };
   });
+  // plan ending soon (plans don't renew on their own): first in the bell
+  if (ent.periodEnd && ent.planCode !== "FREE") {
+    const left = Math.ceil((new Date(ent.periodEnd).getTime() - Date.now()) / DAY);
+    if (left <= PLAN_NOTICE_DAYS)
+      notices.unshift({
+        id: "plan-ending",
+        title: left <= 1 ? `Your ${ent.planName} plan ends today` : `Your ${ent.planName} plan ends in ${left} days`,
+        body: "Renew to keep your monthly credits and templates",
+        href: "/dashboard/subscription",
+        date: new Date(ent.periodEnd).toISOString(),
+      });
+  }
   const labels = {
     create: t("rail.create"), home: t("rail.home"), projects: t("rail.projects"), templates: t("nav.templates"), brand: t("rail.brand"), more: t("rail.more"),
     festivals: t("nav.festivals"), business: t("nav.business"), video: t("nav.video"), ai: t("nav.ai"), pricing: t("nav.pricing"),

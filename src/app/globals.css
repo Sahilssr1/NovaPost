@@ -191,6 +191,10 @@ html.lenis, html.lenis body { height: auto; }
 /* error boxes */
 .dark .bg-red-50 { background-color: #3a1519; }
 .dark .text-red-700, .dark .text-red-600 { color: #ff9b9b; }
+.dark .text-red-800 { color: #ffc2c2; }
+.dark .border-red-200 { border-color: #5a2228; }
+.dark .border-red-300 { border-color: #7a2f36; }
+.dark .hover\:bg-red-50:hover { background-color: #3a1519; }
 
 /* misc */
 .dark .skeleton { background: linear-gradient(90deg, #1b1926 0px, #24212f 120px, #1b1926 240px); background-size: 800px 100%; }

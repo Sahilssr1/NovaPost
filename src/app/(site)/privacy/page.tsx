@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy Policy", description: "How K
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="20 December 2026">
+    <LegalPage title="Privacy Policy" updated="21 December 2026">
       <p>This policy explains what information Kalavix (kalavix.in) collects when you use the website, why, and the choices you have. By using Kalavix you agree to this policy.</p>
 
       <section>
@@ -58,7 +58,7 @@ export default function PrivacyPage() {
 
       <section>
         <h2>Keeping and deleting your data</h2>
-        <p>We keep your information while your account is active. You can edit your profile and delete your designs and uploads at any time. To delete your account and its data, contact us at <Contact /> and we will do so within 30 days, except where we must keep records (such as payment records) by law.</p>
+        <p>We keep your information while your account is active. You can edit your profile and delete your designs and uploads at any time. You can delete your account yourself in <a href="/dashboard/settings">Settings → Delete my account</a>: your designs, uploads, brand kits and profile are removed straight away. Payment, credit and download records are kept, without your name or email, where tax law requires it. You can also ask us at <Contact /> and we will do it within 30 days.</p>
       </section>
 
       <section>

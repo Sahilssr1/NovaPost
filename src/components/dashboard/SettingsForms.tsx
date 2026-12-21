@@ -169,7 +169,7 @@ export function SettingsForms({ user, meta }: { user: U; meta: Meta }) {
       <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-stretch">
         {/* Profile details */}
         <form id="profile" onSubmit={saveProfile} className="contents">
-          <Card icon={User} title="Profile details" sub="Shown on your account and invoices." className="flex flex-col">
+          <Card icon={User} title="Profile details" sub="Shown on your account." className="flex flex-col">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Row label="Full name" icon={User}>

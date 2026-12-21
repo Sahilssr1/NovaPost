@@ -204,7 +204,7 @@ function AccountMenu({ user, initial, labels, locale }: { user: RailUser; initia
         <Item href="/pricing" icon={Crown}>Plans and pricing</Item>
         <Item href="/dashboard/credits" icon={Receipt}>Purchase history</Item>
         <Item href="/dashboard/creator" icon={Palette}>Sell your designs</Item>
-        <Item href="/contact" icon={LifeBuoy}>Help and support</Item>
+        <Item href="/help" icon={LifeBuoy}>Help and support</Item>
         {user.staff && <Item href="/admin" icon={Shield}>{labels.admin}</Item>}
       </div>
       <div className="border-t border-line p-1.5">
