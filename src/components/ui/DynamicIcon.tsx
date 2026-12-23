@@ -7,18 +7,17 @@ import {
 import type { LucideIcon, LucideProps } from "lucide-react";
 import { useId } from "react";
 
-/** The round blue Facebook logo (vector), with a thin white edge so it reads on coloured tiles. */
+/** The round blue Facebook logo (vector). */
 function FacebookLogo({ className, style }: LucideProps) {
   const clip = useId();
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} aria-hidden="true">
       <defs>
         <clipPath id={clip}>
-          <circle cx="12" cy="12" r="11" />
+          <circle cx="12" cy="12" r="12" />
         </clipPath>
       </defs>
-      <circle cx="12" cy="12" r="12" fill="#fff" />
-      <circle cx="12" cy="12" r="11" fill="#1877F2" />
+      <circle cx="12" cy="12" r="12" fill="#1877F2" />
       <path
         clipPath={`url(#${clip})`}
         fill="#fff"
@@ -28,7 +27,7 @@ function FacebookLogo({ className, style }: LucideProps) {
   );
 }
 
-/** Instagram's camera logo on its colour gradient, with a thin white edge. */
+/** Instagram's camera logo on its colour gradient. */
 function InstagramLogo({ className, style }: LucideProps) {
   const g = useId();
   return (
@@ -42,8 +41,7 @@ function InstagramLogo({ className, style }: LucideProps) {
           <stop offset="1" stopColor="#6A3FD9" />
         </radialGradient>
       </defs>
-      <rect x="0" y="0" width="24" height="24" rx="6.6" fill="#fff" />
-      <rect x="1" y="1" width="22" height="22" rx="6" fill={`url(#${g})`} />
+      <rect x="0" y="0" width="24" height="24" rx="6.6" fill={`url(#${g})`} />
       <rect x="5.4" y="5.4" width="13.2" height="13.2" rx="4" fill="none" stroke="#fff" strokeWidth="1.7" />
       <circle cx="12" cy="12" r="3.2" fill="none" stroke="#fff" strokeWidth="1.7" />
       <circle cx="16.1" cy="7.9" r="1" fill="#fff" />
@@ -51,12 +49,11 @@ function InstagramLogo({ className, style }: LucideProps) {
   );
 }
 
-/** WhatsApp's green chat bubble with the phone, with a thin white edge. */
+/** WhatsApp's green chat bubble with the phone. */
 function WhatsAppLogo({ className, style }: LucideProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} aria-hidden="true">
-      <path fill="#fff" d="M12 0a12 12 0 0 0-10.4 18L0 24l6.2-1.6A12 12 0 1 0 12 0z" />
-      <path fill="#25D366" d="M12 1.1A10.9 10.9 0 0 0 2.8 17.8l-1.3 4.7 4.9-1.3A10.9 10.9 0 1 0 12 1.1z" />
+      <path fill="#25D366" d="M12 0a12 12 0 0 0-10.4 18L0 24l6.2-1.6A12 12 0 1 0 12 0z" />
       <path fill="none" stroke="#fff" strokeWidth="1.5" d="M12 3.6a8.4 8.4 0 0 0-7.2 12.8l-.8 3.1 3.2-.8A8.4 8.4 0 1 0 12 3.6z" />
       <path
         fill="#fff"
@@ -66,12 +63,11 @@ function WhatsAppLogo({ className, style }: LucideProps) {
   );
 }
 
-/** YouTube's red play button, with a thin white edge. */
+/** YouTube's red play button. */
 function YouTubeLogo({ className, style }: LucideProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} style={style} aria-hidden="true">
-      <rect x="0" y="3.6" width="24" height="16.8" rx="5.2" fill="#fff" />
-      <rect x="1" y="4.6" width="22" height="14.8" rx="4.4" fill="#FF0000" />
+      <rect x="0" y="3.6" width="24" height="16.8" rx="5.2" fill="#FF0000" />
       <path fill="#fff" d="M9.7 8.6v6.8l5.9-3.4z" />
     </svg>
   );

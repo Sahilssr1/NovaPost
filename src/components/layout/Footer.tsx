@@ -48,7 +48,6 @@ export function Footer() {
             <Link href="/refund-policy" className="inline-flex min-h-10 items-center hover:text-white">Refunds & Cancellation</Link>
             <Link href="/contact" className="inline-flex min-h-10 items-center hover:text-white">Contact us</Link>
             {analyticsId() && <CookieSettingsLink className="inline-flex min-h-10 items-center hover:text-white" />}
-            <span className="py-2">Photos via Openverse & Wikimedia Commons are credited with their licences.</span>
           </p>
         </div>
       </div>

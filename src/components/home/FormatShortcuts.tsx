@@ -25,6 +25,9 @@ const ART: Record<string, [string, string]> = {
 };
 
 function FormatArt({ f }: { f: FormatDef }) {
+  // social formats: just the brand's own logo, no tile around it
+  if (isBrandIcon(f.icon) && !f.video)
+    return <DynamicIcon name={f.icon} className="size-12 transition duration-200 group-hover:-translate-y-1 group-hover:rotate-[-3deg]" />;
   const r = f.width / f.height;
   // Fit inside 68×60, never thinner than 26px.
   const w = r >= 68 / 60 ? 68 : Math.round(60 * r);
@@ -33,7 +36,7 @@ function FormatArt({ f }: { f: FormatDef }) {
   const print = f.group === "print" || f.key === "presentation";
   return (
     <span
-      className="relative grid place-items-center overflow-hidden rounded-[7px] text-white shadow-[0_6px_14px_-6px_rgba(20,10,60,0.45)] ring-1 ring-white/40 transition duration-200 group-hover:-translate-y-1 group-hover:rotate-[-3deg] group-hover:shadow-[0_10px_18px_-6px_rgba(20,10,60,0.5)]"
+      className="relative grid place-items-center overflow-hidden rounded-[7px] text-white shadow-[0_6px_14px_-6px_rgba(20,10,60,0.45)] transition duration-200 group-hover:-translate-y-1 group-hover:rotate-[-3deg] group-hover:shadow-[0_10px_18px_-6px_rgba(20,10,60,0.5)]"
       style={{ width: w, height: h, background: `linear-gradient(140deg, ${a}, ${b})` }}
     >
       {/* soft shine */}
