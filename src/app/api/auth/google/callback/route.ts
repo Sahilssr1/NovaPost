@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { sendWelcomeEmail } from "@/lib/welcome-email";
 import { getWallet } from "@/lib/credits";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
@@ -85,7 +86,8 @@ export async function GET(req: Request) {
 
   const res = NextResponse.redirect(`${appUrl()}${safeNext(saved.next)}`);
   res.cookies.set(GOOGLE_STATE_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
-  await getWallet(user.id).catch(() => null); // welcome credits right away
+  const wallet = await getWallet(user.id).catch(() => null); // welcome credits right away
+  if (isNew) void sendWelcomeEmail({ email: user.email, name: user.name, credits: wallet?.total ?? 0 }); // in the background
   const session = await sessionCookie(user);
   res.cookies.set(session.name, session.value, session.options);
   return res;
