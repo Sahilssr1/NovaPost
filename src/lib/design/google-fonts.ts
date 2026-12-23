@@ -23,6 +23,9 @@ export function fetchFontList(): Promise<FontListItem[]> {
   return listPromise;
 }
 
+/** The Google list if it has already loaded (call fetchFontList first), else an empty list. */
+export const cachedFontList = (): FontListItem[] => listCache ?? [];
+
 const CURATED = new Set(FONT_FAMILIES);
 const fam = (f: string) => encodeURIComponent(f).replace(/%20/g, "+");
 

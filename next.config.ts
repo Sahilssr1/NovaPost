@@ -12,10 +12,12 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "pixabay.com" },
     ],
   },
-  // Files users upload after the build aren't known to the static file server,
-  // so anything missing under /uploads is served by /api/files instead.
+  // Files users upload after the server starts aren't known to the static file server,
+  // so anything missing under /uploads is served by /api/files instead. This must be an
+  // "afterFiles" rewrite (checked before dynamic routes): as a "fallback" rewrite, any
+  // catch-all page (e.g. a [...slug] 404 page) would answer first and new uploads would 404.
   async rewrites() {
-    return { beforeFiles: [], afterFiles: [], fallback: [{ source: "/uploads/:path*", destination: "/api/files/:path*" }] };
+    return { beforeFiles: [], afterFiles: [{ source: "/uploads/:path*", destination: "/api/files/:path*" }], fallback: [] };
   },
   experimental: { serverActions: { bodySizeLimit: "12mb" } },
   // konva's node build pulls in "canvas"; we only ever render it in the browser

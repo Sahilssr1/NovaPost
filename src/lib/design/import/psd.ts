@@ -5,6 +5,7 @@
  *  - everything else (photos, smart objects, complex vectors) → PNG images
  *  - clipping masks and layer masks are baked into the image; adjustment layers are skipped (reported)
  */
+import { fetchFontList } from "../google-fonts";
 import type { Layer, Psd, Color } from "ag-psd";
 import { estimateWidth } from "../svg";
 import { DESIGN_SCHEMA_VERSION, type Background, type DesignDoc, type DesignElement } from "../types";
@@ -143,6 +144,7 @@ function bakeClipGroup(base: Layer, clipped: Layer[]): HTMLCanvasElement | null 
 
 export async function importPsd(file: File, formatKey: string, upload: UploadFn, progress: ProgressFn): Promise<{ doc: DesignDoc; report: ImportReport }> {
   progress("Reading the Photoshop file…", 0.02);
+  await fetchFontList(); // so fonts like Allura or Caveat are recognised
   const { readPsd } = await import("ag-psd");
   const psd: Psd = readPsd(await file.arrayBuffer(), { skipThumbnail: true, skipCompositeImageData: false });
   const W = psd.width, H = psd.height;

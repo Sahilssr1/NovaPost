@@ -4,6 +4,7 @@
  * everything else becomes images uploaded to our storage.
  */
 import { FONTS } from "../fonts";
+import { cachedFontList } from "../google-fonts";
 import { FORMATS } from "../formats";
 import type { BrandRole, DesignElement } from "../types";
 
@@ -44,6 +45,8 @@ export function cssToHex(c: string | null | undefined): string | null {
 }
 
 // ---------- fonts ----------
+// what may follow a family name in a PSD font name ("Regular", "SemiBoldItalic", "MT", "Std"…)
+const STYLE_REST = /^(regular|normal|roman|book|italic|oblique|thin|hairline|extra|ultra|semi|demi|light|medium|bold|black|heavy|condensed|expanded|mt|std|pro|ot|\d)*$/;
 const WEIGHT_WORDS: [RegExp, number][] = [
   [/thin|hairline/i, 100], [/extra ?light|ultra ?light/i, 200], [/light/i, 300], [/medium/i, 500],
   [/semi ?bold|demi ?bold/i, 600], [/extra ?bold|ultra ?bold/i, 800], [/black|heavy/i, 900], [/bold/i, 700],
@@ -64,10 +67,19 @@ export function matchFont(raw: string, text: string, weightHint?: number): { fam
   // longest family name that the font name starts with (so "Baloo 2" beats "Baloo")
   const found = [...FONTS].sort((a, b) => b.family.length - a.family.length).find((f) => k.startsWith(key(f.family)));
   const hindi = /[ऀ-ॿ]/.test(text);
+  const snap = (weights: number[]) => weights.reduce((best, x) => (Math.abs(x - weight) < Math.abs(best - weight) ? x : best), weights[0]);
+  if (!found) {
+    // not one of our built-in fonts: try the full Google Fonts library the editor offers (Allura, Satisfy, Caveat…).
+    // Only whole names count: what follows the family must be a style word ("Allura-Regular", "CaveatBold").
+    const g = [...cachedFontList()].sort((a, b) => b.f.length - a.f.length).find((f) => {
+      const fk = key(f.f);
+      return k.startsWith(fk) && STYLE_REST.test(k.slice(fk.length));
+    });
+    if (g && (!hindi || g.s.includes("devanagari"))) return { family: g.f, weight: snap(g.w), italic, matched: true, original };
+  }
   const def = found ?? FONTS.find((f) => f.family === (hindi ? "Mukta" : "Poppins"))!;
   // snap to the nearest weight that font has
-  const w = def.weights.reduce((best, x) => (Math.abs(x - weight) < Math.abs(best - weight) ? x : best), def.weights[0]);
-  return { family: def.family, weight: w, italic, matched: !!found && (!hindi || def.category === "devanagari"), original };
+  return { family: def.family, weight: snap(def.weights), italic, matched: !!found && (!hindi || def.category === "devanagari"), original };
 }
 
 // ---------- roles (so "Add your business details" can fill imported templates) ----------

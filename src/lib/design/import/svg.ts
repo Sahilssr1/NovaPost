@@ -6,6 +6,7 @@
  *  - all other drawing between two texts → one crisp SVG image ("vector art"), cut to its own bounds
  * Text exported "as curves" is just drawing, so it stays art: export with text as text.
  */
+import { fetchFontList } from "../google-fonts";
 import { estimateWidth } from "../svg";
 import { DESIGN_SCHEMA_VERSION, type Background, type DesignDoc, type DesignElement } from "../types";
 import { clamp, cssToHex, matchFont, newId, targetSize, textRole, tidy, type ImportReport, type ProgressFn, type ReportItem, type UploadFn } from "./common";
@@ -29,6 +30,7 @@ const fmt = (m: DOMMatrix) => `matrix(${[m.a, m.b, m.c, m.d, m.e, m.f].map((n) =
 
 export async function importSvg(file: File, formatKey: string, upload: UploadFn, progress: ProgressFn): Promise<{ doc: DesignDoc; report: ImportReport }> {
   progress("Reading the SVG file…", 0.02);
+  await fetchFontList(); // so fonts like Allura or Caveat are recognised
   const source = sanitize(await file.text());
   const parsed = new DOMParser().parseFromString(source, "image/svg+xml");
   const src = parsed.documentElement;
