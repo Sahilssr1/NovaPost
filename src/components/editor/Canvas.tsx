@@ -1,11 +1,12 @@
 "use client";
 import Konva from "konva";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Stage, Text, Transformer } from "react-konva";
+import { Ellipse, Group, Image as KImage, Layer, Line, Path, Rect, Shape, Stage, Text, Transformer } from "react-konva";
 import type { DesignElement, DesignPage, IconElement, ImageElement, ShapeElement, TextElement } from "@/lib/design/types";
 import { useEditor, type Guide } from "./store";
 import { HindiSuggestions, HindiToggle, useHindiTyping } from "./hindi";
-import { animState, cropFor, fillProps, fitText, fontStack, fontStyle, iconUrl, imageSize, setImageCap, textBlockHeight, tintImage, useImage } from "./render-utils";
+import { animState, cropFor, curvedText, fillProps, filterImage, fitText, fontStack, fontStyle, iconUrl, imageSize, setImageCap, textBlockHeight, tintImage, useImage, withCurveBox } from "./render-utils";
+import { BASELINE, colorAt, isCurved, shownText, textLayers, type TextLayer } from "@/lib/design/text-effects";
 import { createPlayer, type LottiePlayer } from "./lottie";
 import { framePath } from "@/lib/design/frames";
 
@@ -128,7 +129,9 @@ function StageView({ page, width, height, ox, oy, zoom, docW, docH }: { page: De
     tr.resizeEnabled(!locked);
     tr.rotateEnabled(!locked);
     tr.enabledAnchors(
-      one?.type === "text"
+      one?.type === "text" && isCurved(one)
+        ? ["top-left", "top-right", "bottom-left", "bottom-right"]
+        : one?.type === "text"
         ? ["top-left", "top-right", "bottom-left", "bottom-right", "middle-left", "middle-right"]
         : ["top-left", "top-center", "top-right", "middle-left", "middle-right", "bottom-left", "bottom-center", "bottom-right"],
     );
@@ -321,7 +324,7 @@ function StageView({ page, width, height, ox, oy, zoom, docW, docH }: { page: De
           )}
         </Layer>
       </Stage>
-      {editingTextId && <InlineTextEditor id={editingTextId} ox={ox} oy={oy} zoom={zoom} />}
+      {editingTextId && <InlineTextEditor key={editingTextId} id={editingTextId} ox={ox} oy={oy} zoom={zoom} />}
       {adjustingImageId && <ImageAdjuster id={adjustingImageId} ox={ox} oy={oy} zoom={zoom} />}
     </>
   );
@@ -406,7 +409,7 @@ const ElementNode = memo(function ElementNode({ el, hiddenForEdit, onSelect, onD
       <Rect width={w} height={h} fill="transparent" />
       <Group x={w / 2 + anim.dx} y={h / 2 + anim.dy} offsetX={w / 2} offsetY={h / 2} scaleX={anim.scale} scaleY={anim.scale} rotation={anim.rotation} opacity={anim.opacity} listening={false}>
         <Group x={el.flipX ? w : 0} y={el.flipY ? h : 0} scaleX={el.flipX ? -1 : 1} scaleY={el.flipY ? -1 : 1}>
-          {el.type === "text" && <TextBody el={el} shadow={shadow} stroke={stroke} fontsTick={fontsTick} />}
+          {el.type === "text" && <TextBody el={el} fontsTick={fontsTick} />}
           {el.type === "shape" && <ShapeBody el={el} shadow={shadow} stroke={stroke} />}
           {el.type === "image" && (el.lottie ? <LottieBody el={el} shadow={shadow} /> : <ImageBody el={el} shadow={shadow} stroke={stroke} />)}
           {el.type === "icon" && <IconBody el={el} shadow={shadow} />}
@@ -418,33 +421,92 @@ const ElementNode = memo(function ElementNode({ el, hiddenForEdit, onSelect, onD
 
 type Extra = Record<string, unknown>;
 
-function TextBody({ el, shadow, stroke, fontsTick }: { el: TextElement; shadow: Extra; stroke: Extra; fontsTick: number }) {
+/** Extra copies of the text (echo, glow…) don't make the selection box or snapping bigger. */
+const noBounds = (n: Konva.Node | null) => {
+  if (n) n.getClientRect = () => ({ x: 0, y: 0, width: 0, height: 0 });
+};
+
+function TextBody({ el, fontsTick }: { el: TextElement; fontsTick: number }) {
+  const curved = isCurved(el);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const size = useMemo(() => (el.autoFit ? fitText(el) : el.fontSize), [el, fontsTick]);
-  const blockH = useMemo(() => (el.background ? textBlockHeight(el, size) : 0), [el, size, fontsTick]);
-  const y0 = el.verticalAlign === "middle" ? (el.height - blockH) / 2 : el.verticalAlign === "bottom" ? el.height - blockH : 0;
+  const arc = useMemo(() => (curved ? curvedText(el) : null), [el, curved, fontsTick]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const size = useMemo(() => (arc ? arc.size : el.autoFit ? fitText(el) : el.fontSize), [el, arc, fontsTick]);
+  const blockH = useMemo(() => (!el.background ? 0 : curved ? el.height : textBlockHeight(el, size)), [el, size, curved, fontsTick]);
+  const y0 = curved ? 0 : el.verticalAlign === "middle" ? (el.height - blockH) / 2 : el.verticalAlign === "bottom" ? el.height - blockH : 0;
+  const layers = textLayers(el, size);
   return (
     <>
       {el.background && <Rect x={-el.background.padding} y={y0 - el.background.padding} width={el.width + el.background.padding * 2} height={blockH + el.background.padding * 2} cornerRadius={el.background.radius} fill={el.background.color} />}
-      <Text
-        key={fontsTick}
-        text={el.uppercase ? el.text.toUpperCase() : el.text}
-        width={el.width}
-        height={el.height}
-        fontFamily={fontStack(el.fontFamily)}
-        fontSize={size}
-        fontStyle={fontStyle(el)}
-        textDecoration={el.underline ? "underline" : ""}
-        align={el.align}
-        verticalAlign={el.verticalAlign}
-        lineHeight={el.lineHeight}
-        letterSpacing={el.letterSpacing}
-        wrap="word"
-        {...fillProps(el.fill, el.width, el.height)}
-        {...shadow}
-        {...stroke}
-        fillAfterStrokeEnabled
-      />
+      {layers.map((l, i) => {
+        const shadow = l.shadow ? { shadowColor: l.shadow.color, shadowBlur: l.shadow.blur, shadowOffsetX: l.shadow.offsetX, shadowOffsetY: l.shadow.offsetY, shadowForStrokeEnabled: !l.fill } : {};
+        if (arc) return <CurvedLayer key={`${fontsTick}-${i}`} el={el} arc={arc} layer={l} shadow={shadow} />;
+        return (
+          <Text
+            key={`${fontsTick}-${i}`}
+            ref={i < layers.length - 1 ? noBounds : undefined}
+            x={l.dx}
+            y={l.dy}
+            opacity={l.opacity}
+            text={shownText(el)}
+            width={el.width}
+            height={el.height}
+            fontFamily={fontStack(el.fontFamily)}
+            fontSize={size}
+            fontStyle={fontStyle(el)}
+            textDecoration={el.underline ? "underline" : ""}
+            align={el.align}
+            verticalAlign={el.verticalAlign}
+            lineHeight={el.lineHeight}
+            letterSpacing={el.letterSpacing}
+            wrap="word"
+            fillEnabled={!!l.fill} // without a fill, Konva would paint the text black
+            {...(l.fill ? fillProps(l.fill, el.width, el.height) : {})}
+            {...shadow}
+            {...(l.stroke ? { stroke: l.stroke.color, strokeWidth: l.stroke.width, lineJoin: "round" as const } : {})}
+            fillAfterStrokeEnabled
+          />
+        );
+      })}
+    </>
+  );
+}
+
+/** One layer of curved text: every letter is drawn at its own place and angle on the circle. */
+function CurvedLayer({ el, arc, layer, shadow }: { el: TextElement; arc: ReturnType<typeof curvedText>; layer: TextLayer; shadow: Extra }) {
+  const { width: w, height: h } = el;
+  const draw = (ctx: Konva.Context) => {
+    ctx.setAttr("font", `${fontStyle(el)} ${arc.size}px ${fontStack(el.fontFamily)}`);
+    ctx.setAttr("textAlign", "center");
+    ctx.setAttr("textBaseline", "alphabetic");
+    ctx.setAttr("lineJoin", "round");
+    // all outlines first, then all insides, so an outline never covers the letter next to it
+    for (const part of ["stroke", "fill"] as const) {
+      if (part === "stroke" ? !layer.stroke : !layer.fill) continue;
+      for (const g of arc.letters) {
+        if (!g.ch.trim()) continue;
+        const x = w / 2 + g.x, y = h / 2 + g.y;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(g.angle);
+        if (part === "stroke") {
+          ctx.setAttr("strokeStyle", layer.stroke!.color);
+          ctx.setAttr("lineWidth", layer.stroke!.width);
+          ctx.strokeText(g.ch, 0, arc.size * BASELINE);
+        } else {
+          ctx.setAttr("fillStyle", colorAt(layer.fill!, x, y, w, h));
+          ctx.fillText(g.ch, 0, arc.size * BASELINE);
+        }
+        ctx.restore();
+      }
+    }
+  };
+  const at = { x: layer.dx, y: layer.dy, opacity: layer.opacity };
+  return (
+    <>
+      {/* the shadow is drawn on its own first, so a letter's shadow never falls on the letter before it */}
+      {shadow.shadowColor ? <Shape ref={noBounds} {...at} {...shadow} sceneFunc={draw} /> : null}
+      <Shape ref={noBounds} {...at} sceneFunc={draw} />
     </>
   );
 }
@@ -539,25 +601,34 @@ function LottieBody({ el, shadow }: { el: ImageElement; shadow: Extra }) {
 
 function ImageBody({ el, shadow, stroke }: { el: ImageElement; shadow: Extra; stroke: Extra }) {
   const raw = useImage(el.src);
-  const img = useMemo(() => (raw && el.tint ? tintImage(raw, el.tint) : raw), [raw, el.tint]);
+  // while a slider moves, work on a small copy; the full-size one follows when it rests
+  const look = JSON.stringify(el.filters ?? {});
+  const [settled, setSettled] = useState(look);
+  useEffect(() => {
+    if (look === settled) return;
+    const t = setTimeout(() => setSettled(look), 180);
+    return () => clearTimeout(t);
+  }, [look, settled]);
+  const img = useMemo(() => {
+    const base = raw && el.tint ? tintImage(raw, el.tint) : raw;
+    return base && filterImage(base, JSON.parse(look), look === settled ? Infinity : 700);
+  }, [raw, el.tint, look, settled]);
   const ref = useRef<Konva.Image>(null);
   const { width: w, height: h } = el;
-  const f = el.filters;
-  const hasFilters = !!(f && (f.brightness || f.grayscale || f.blur));
+  const blur = el.filters?.blur ?? 0;
   useEffect(() => {
     const n = ref.current;
     if (!n || !img) return;
-    if (hasFilters) {
+    if (blur) {
       n.cache({ pixelRatio: 1 });
-      n.filters([Konva.Filters.Brighten, ...(f?.grayscale ? [Konva.Filters.Grayscale] : []), ...(f?.blur ? [Konva.Filters.Blur] : [])]);
-      n.brightness(f?.brightness ?? 0);
-      n.blurRadius(f?.blur ?? 0);
+      n.filters([Konva.Filters.Blur]);
+      n.blurRadius(blur);
     } else {
       n.clearCache();
       n.filters([]);
     }
     n.getLayer()?.batchDraw();
-  }, [img, hasFilters, f?.brightness, f?.grayscale, f?.blur, w, h, el.crop]);
+  }, [img, blur, w, h, el.crop]);
   const r = Math.min(el.cornerRadius ?? 0, w / 2, h / 2);
   // photo frame: cut to the frame's shape (circle, heart, arch…) instead of the rounded box
   const framed = useMemo(() => framePath(el.frame, w, h), [el.frame, w, h]);
@@ -666,16 +737,28 @@ function InlineTextEditor({ id, ox, oy, zoom }: { id: string; ox: number; oy: nu
   const ref = useRef<HTMLTextAreaElement>(null);
   const [value, setValue] = useState(el?.text ?? "");
   const hindi = useHindiTyping(ref, setValue);
+  // Clicking the canvas closes this box before the browser sends "blur", so the words are also saved when it closes.
+  const typed = useRef(value);
+  typed.current = value;
+  const saved = useRef(false);
+  const save = () => {
+    if (saved.current) return;
+    const s = useEditor.getState();
+    const cur = s.doc.pages[s.pageIndex]?.elements.find((e) => e.id === id);
+    if (cur?.type === "text" && typed.current !== cur.text) s.updateElements([id], withCurveBox(cur, { text: typed.current }));
+  };
   useEffect(() => {
     ref.current?.focus();
     ref.current?.select();
+    return save;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   if (!el || el.type !== "text") return null;
   const size = el.autoFit ? fitText({ ...el, text: value }) : el.fontSize;
   const finish = () => {
-    const s = useEditor.getState();
-    if (value !== el.text) s.updateElements([el.id], { text: value });
-    s.setEditingText(null);
+    save();
+    saved.current = true;
+    useEditor.getState().setEditingText(null);
   };
   const color = el.fill.type === "solid" ? el.fill.color : el.fill.stops[0].color;
   return (

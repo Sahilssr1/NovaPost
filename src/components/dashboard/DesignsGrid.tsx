@@ -28,7 +28,6 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
   const [format, setFormat] = useState("");
   const [menu, setMenu] = useState<string | null>(null);
   const [renaming, setRenaming] = useState<D | null>(null);
-  const [deleting, setDeleting] = useState<D | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const router = useRouter();
@@ -63,19 +62,23 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
       setBusy(false);
     }
   };
-  const remove = async () => {
-    if (!deleting) return;
-    setBusy(true);
+  /** Moves the design to the Trash. No "are you sure?" needed: Undo, or Restore from the Trash, brings it back. */
+  const remove = async (d: D) => {
+    setMenu(null);
     try {
-      await api(`/api/designs/${deleting.id}`, { method: "DELETE" });
-      setItems((x) => x.filter((d) => d.id !== deleting.id));
-      toast.success("Design deleted");
-      setDeleting(null);
+      await api(`/api/designs/${d.id}`, { method: "DELETE" });
+      setItems((x) => x.filter((y) => y.id !== d.id));
+      toast.undo("Moved to Trash", async () => {
+        try {
+          await api(`/api/designs/${d.id}/restore`, { method: "POST" });
+          router.refresh();
+        } catch (e) {
+          toast.error(e);
+        }
+      });
       router.refresh();
     } catch (e) {
       toast.error(e);
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -92,6 +95,7 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
             {formats.map((f) => <Chip key={f} on={format === f} onClick={() => setFormat(f)}>{fmtName(f)}</Chip>)}
           </div>
         )}
+        <Link href="/dashboard/trash" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-ink/75 hover:border-ink/30 sm:self-auto"><Trash2 className="size-4" /> Trash</Link>
       </div>
 
       {items.length === 0 ? (
@@ -109,7 +113,7 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
           {shown.map((d) => (
             <li key={d.id} className="group relative min-w-0">
               <Link href={`/editor/${d.id}`} prefetch={false} className="block">
-                <div className="grid aspect-[4/3] place-items-center overflow-hidden rounded-2xl bg-[#EEEAF8] p-3 ring-1 ring-line transition group-hover:ring-2 group-hover:ring-brand">
+                <div className="grid aspect-[4/3] grid-rows-1 place-items-center overflow-hidden rounded-2xl bg-[#EEEAF8] p-3 ring-1 ring-line transition group-hover:ring-2 group-hover:ring-brand">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img decoding="async" src={d.thumbnailUrl ?? `/api/designs/${d.id}/preview?v=${new Date(d.updatedAt).getTime()}`} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
                 </div>
@@ -130,7 +134,7 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
                     <MenuItem icon={ExternalLink} onClick={() => router.push(`/editor/${d.id}`)}>Open</MenuItem>
                     <MenuItem icon={Pencil} onClick={() => { setMenu(null); setRenaming(d); }}>Rename</MenuItem>
                     <MenuItem icon={Copy} onClick={() => duplicate(d)}>Duplicate</MenuItem>
-                    <MenuItem icon={Trash2} danger onClick={() => { setMenu(null); setDeleting(d); }}>Delete</MenuItem>
+                    <MenuItem icon={Trash2} danger onClick={() => remove(d)}>Move to Trash</MenuItem>
                   </div>
                 </>
               )}
@@ -155,13 +159,6 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
             <Button type="submit" loading={busy}>Save</Button>
           </div>
         </form>
-      </Modal>
-      <Modal open={!!deleting} onClose={() => setDeleting(null)} title="Delete this design?">
-        <p className="text-muted">“{deleting?.title}” will be permanently deleted. This can&apos;t be undone.</p>
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="outline" onClick={() => setDeleting(null)}>Cancel</Button>
-          <Button onClick={remove} loading={busy} className="!bg-red-600 hover:!bg-red-700">Delete</Button>
-        </div>
       </Modal>
     </>
   );

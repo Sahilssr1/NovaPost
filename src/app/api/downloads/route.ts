@@ -29,7 +29,7 @@ export const POST = handler(async (req: Request) => {
       dryRun: z.boolean().optional().default(false),
     }),
   );
-  const design = await prisma.design.findFirst({ where: { id: body.designId, userId: user.id }, include: { template: { select: { isPremium: true, tier: true } } } });
+  const design = await prisma.design.findFirst({ where: { id: body.designId, userId: user.id, deletedAt: null }, include: { template: { select: { isPremium: true, tier: true } } } });
   if (!design) throw new HttpError(404, "Design not found");
   const transparent = body.transparent && body.format === "PNG";
   const scale = body.format === "WEBM" || body.format === "MP4" ? 1 : body.scale;

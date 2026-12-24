@@ -45,6 +45,8 @@ const GROUPS: { id: string; icon: typeof Rocket; title: string; items: QA[] }[] 
       fromHome("How do credits work?"),
       fromHome("Which download formats are supported?"),
       { q: "How do I share on WhatsApp?", a: <>Tap <b>Share</b> at the top of the editor to send a view link, or download the design: on phones a <b>Share to WhatsApp & more</b> button appears straight after the download, so you can post it to a chat or your Status.</> },
+      { q: "I deleted a design by mistake. Can I get it back?", a: <>Yes. Open <Link href="/dashboard/trash">Trash</Link> and press <b>Restore</b>. Deleted designs stay there for 30 days.</> },
+      { q: "Can I go back to an earlier version of my design?", a: <>Yes. In the editor, open <b>Version history</b> (the clock at the top, or in the Properties panel on phones), pick a time and press <b>Restore this version</b>.</> },
       { q: "Why does a photo ask me to add a credit?", a: "Some free photos (from Openverse or Wikimedia Commons) are under a CC BY licence. They are free for business use as long as the photographer is credited, so add the credit shown to your caption or design." },
     ],
   },

@@ -11,7 +11,7 @@ export default async function DesignsPage() {
   const user = await requireUser("/dashboard");
   const [designs, ent, downloads] = await Promise.all([
     prisma.design.findMany({
-      where: { userId: user.id },
+      where: { userId: user.id, deletedAt: null },
       orderBy: { updatedAt: "desc" },
       take: 200,
       select: { id: true, title: true, format: true, width: true, height: true, thumbnailUrl: true, updatedAt: true },

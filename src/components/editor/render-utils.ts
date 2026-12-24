@@ -2,6 +2,8 @@
 import Konva from "konva";
 import { useEffect, useState } from "react";
 import { gradientLine } from "@/lib/design/svg";
+import { photoMatrix, type PhotoFilters } from "@/lib/design/photo-filters";
+import { curveLayout, isCurved } from "@/lib/design/text-effects";
 import type { DesignDoc, DesignElement, DesignPage, Fill, TextElement } from "@/lib/design/types";
 
 /* ---------- fills ---------- */
@@ -123,6 +125,46 @@ export function tintImage(img: DrawableImage, color: string): DrawableImage {
 }
 
 /**
+ * A copy of `img` with a photo look applied (brightness, contrast, warmth… everything but blur). `maxSide` keeps it
+ * small while a slider is being dragged. The last few results per picture are kept, so undo and play are instant.
+ */
+const looks = new WeakMap<DrawableImage, Map<string, HTMLCanvasElement>>();
+export function filterImage(img: DrawableImage, f: PhotoFilters | undefined, maxSide = Infinity): DrawableImage {
+  const m = photoMatrix(f);
+  const { w, h } = imageSize(img);
+  if (!m || !w || !h) return img;
+  const k = Math.min(1, maxSide / Math.max(w, h));
+  const key = `${k < 1 ? maxSide : "full"}|${m.join()}`;
+  let done = looks.get(img);
+  if (!done) looks.set(img, (done = new Map()));
+  const hit = done.get(key);
+  if (hit) return hit;
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(w * k));
+  c.height = Math.max(1, Math.round(h * k));
+  const g = c.getContext("2d", { willReadFrequently: true });
+  if (!g) return img;
+  try {
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const px = g.getImageData(0, 0, c.width, c.height);
+    const d = px.data; // clamps to 0…255 by itself
+    const [a, b, e, o1, a2, b2, e2, o2, a3, b3, e3, o3] = m;
+    for (let i = 0; i < d.length; i += 4) {
+      const R = d[i], G = d[i + 1], B = d[i + 2];
+      d[i] = a * R + b * G + e * B + o1 * 255;
+      d[i + 1] = a2 * R + b2 * G + e2 * B + o2 * 255;
+      d[i + 2] = a3 * R + b3 * G + e3 * B + o3 * 255;
+    }
+    g.putImageData(px, 0, 0);
+  } catch {
+    return img; // a picture from another site can't be read
+  }
+  if (done.size >= 3) done.delete(done.keys().next().value as string);
+  done.set(key, c);
+  return c;
+}
+
+/**
  * The single colour of a flat picture (a plain box, badge or silhouette), or null for a photo / anything
  * with several colours. Looks at a small copy, so it is quick.
  */
@@ -224,6 +266,51 @@ export function fitText(el: TextElement): number {
 
 export function textBlockHeight(el: TextElement, fontSize: number) {
   return measure(el, fontSize).height;
+}
+
+/** Measures plain strings for curved text. */
+let ruler: CanvasRenderingContext2D | null = null;
+function widthOf(el: TextElement, size: number) {
+  ruler ??= document.createElement("canvas").getContext("2d");
+  if (ruler) ruler.font = `${fontStyle(el)} ${size}px ${fontStack(el.fontFamily)}`;
+  return (s: string) => (s && ruler ? ruler.measureText(s).width : 0);
+}
+
+/** Curved text ready to draw. With "shrink to fit" on, it is made smaller when it would leave its box. */
+export function curvedText(el: TextElement) {
+  let size = el.fontSize;
+  let arc = curveLayout(el, size, widthOf(el, size));
+  if (el.autoFit) {
+    const k = Math.min(1, el.width / arc.width, el.height / arc.height);
+    if (k < 0.99) {
+      size *= k;
+      arc = curveLayout({ ...el, letterSpacing: el.letterSpacing * k }, size, widthOf(el, size));
+    }
+  }
+  return { ...arc, size };
+}
+
+/** `patch`, plus the box that fits the result, for curved text (the middle of the text stays where it is). */
+export function withCurveBox(el: TextElement, patch: Partial<TextElement>): Partial<TextElement> {
+  const next = { ...el, ...patch };
+  const was = isCurved(el);
+  let w: number, h: number;
+  if (isCurved(next)) {
+    const arc = curveLayout(next, next.fontSize, widthOf(next, next.fontSize));
+    w = arc.width;
+    h = arc.height;
+  } else if (was) {
+    // straight again: one line per paragraph
+    const m = widthOf(next, next.fontSize);
+    const lines = (next.uppercase ? next.text.toUpperCase() : next.text).split("\n");
+    w = Math.max(...lines.map((l) => m(l) + next.letterSpacing * l.length)) * 1.02 + 2;
+    h = lines.length * next.fontSize * next.lineHeight;
+  } else return patch;
+  w = Math.max(4, Math.round(w * 10) / 10);
+  h = Math.max(4, Math.round(h * 10) / 10);
+  const a = (el.rotation * Math.PI) / 180;
+  const dx = (el.width - w) / 2, dy = (el.height - h) / 2;
+  return { ...patch, width: w, height: h, x: el.x + dx * Math.cos(a) - dy * Math.sin(a), y: el.y + dx * Math.sin(a) + dy * Math.cos(a) };
 }
 
 export const fontStack = (family: string) => `"${family}", "Noto Sans Devanagari", sans-serif`;

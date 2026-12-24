@@ -3,18 +3,20 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { HttpError } from "./http";
 import { getEntitlements } from "./plans";
+import { storage } from "./storage";
 import type { DesignDoc } from "./design/types";
 
 export async function assertCanCreateDesign(userId: string) {
   const ent = await getEntitlements(userId);
   if (ent.limits.maxDesigns < 0) return;
-  const count = await prisma.design.count({ where: { userId } });
+  const count = await prisma.design.count({ where: { userId, deletedAt: null } });
   if (count >= ent.limits.maxDesigns)
     throw new HttpError(402, `Your ${ent.planName} plan allows ${ent.limits.maxDesigns} saved designs. Delete some or upgrade your plan.`, "LIMIT_DESIGNS");
 }
 
-export async function getOwnedDesign(userId: string, id: string) {
-  const d = await prisma.design.findFirst({ where: { id, userId } });
+/** One of the user's designs (designs in the Trash don't count unless `trashed` is set). */
+export async function getOwnedDesign(userId: string, id: string, trashed = false) {
+  const d = await prisma.design.findFirst({ where: { id, userId, deletedAt: trashed ? { not: null } : null } });
   if (!d) throw new HttpError(404, "Design not found");
   return d;
 }
@@ -37,8 +39,11 @@ export async function createDesign(userId: string, input: { title: string; forma
 const SNAPSHOT_EVERY_MS = 5 * 60 * 1000;
 const KEEP_VERSIONS = 20;
 
-/** Saves the design; snapshots a DesignVersion at most every 5 minutes, keeping the latest 20. */
-export async function saveDesign(userId: string, id: string, patch: { title?: string; data?: DesignDoc }) {
+/**
+ * Saves the design. The state being replaced is kept as a DesignVersion at most every 5 minutes
+ * (always when `keepCurrent` is set, e.g. before restoring an old version); the latest 20 are kept.
+ */
+export async function saveDesign(userId: string, id: string, patch: { title?: string; data?: DesignDoc }, keepCurrent = false) {
   const existing = await getOwnedDesign(userId, id);
   const nextVersion = patch.data ? existing.version + 1 : existing.version;
   const updated = await prisma.design.update({
@@ -50,11 +55,50 @@ export async function saveDesign(userId: string, id: string, patch: { title?: st
   });
   if (patch.data) {
     const last = await prisma.designVersion.findFirst({ where: { designId: id }, orderBy: { version: "desc" } });
-    if (!last || Date.now() - last.createdAt.getTime() > SNAPSHOT_EVERY_MS) {
-      await prisma.designVersion.create({ data: { designId: id, version: nextVersion, data: existing.data as Prisma.InputJsonValue } });
+    if (keepCurrent || !last || Date.now() - last.createdAt.getTime() > SNAPSHOT_EVERY_MS) {
+      await prisma.designVersion.create({ data: { designId: id, version: nextVersion, data: existing.data as Prisma.InputJsonValue, createdAt: existing.updatedAt } });
       const old = await prisma.designVersion.findMany({ where: { designId: id }, orderBy: { version: "desc" }, skip: KEEP_VERSIONS, select: { id: true } });
       if (old.length) await prisma.designVersion.deleteMany({ where: { id: { in: old.map((o) => o.id) } } });
     }
   }
   return updated;
+}
+
+/* ---------- Trash ---------- */
+
+/** Days a deleted design stays in the Trash before it is removed for good. */
+export const TRASH_DAYS = 30;
+
+export async function trashDesign(userId: string, id: string) {
+  const d = await getOwnedDesign(userId, id);
+  // keep updatedAt, so a restored design goes back to its old place in the list
+  await prisma.design.update({ where: { id: d.id }, data: { deletedAt: new Date(), updatedAt: d.updatedAt } });
+}
+
+export async function restoreDesign(userId: string, id: string) {
+  const d = await getOwnedDesign(userId, id, true);
+  await assertCanCreateDesign(userId); // the plan's design limit also applies to restored designs
+  await prisma.design.update({ where: { id: d.id }, data: { deletedAt: null, updatedAt: d.updatedAt } });
+}
+
+async function deleteForGood(designs: { id: string; thumbnailUrl: string | null }[]) {
+  if (!designs.length) return 0;
+  // deletedAt is checked again, so a design restored in the meantime is never removed
+  const ids = designs.map((d) => d.id);
+  const r = await prisma.design.deleteMany({ where: { id: { in: ids }, deletedAt: { not: null } } });
+  const left = new Set((await prisma.design.findMany({ where: { id: { in: ids } }, select: { id: true } })).map((d) => d.id));
+  for (const d of designs) if (!left.has(d.id) && d.thumbnailUrl?.startsWith("/uploads/")) await storage.remove(d.thumbnailUrl.replace("/uploads/", ""));
+  return r.count;
+}
+
+/** Permanently removes one trashed design, or the user's whole Trash when no id is given. */
+export async function emptyTrash(userId: string, id?: string) {
+  if (id) await getOwnedDesign(userId, id, true);
+  return deleteForGood(await prisma.design.findMany({ where: { userId, deletedAt: { not: null }, ...(id ? { id } : {}) }, select: { id: true, thumbnailUrl: true } }));
+}
+
+/** Hourly job: removes designs that have been in the Trash for more than TRASH_DAYS. */
+export async function purgeOldTrash() {
+  const before = new Date(Date.now() - TRASH_DAYS * 86_400_000);
+  return deleteForGood(await prisma.design.findMany({ where: { deletedAt: { lt: before } }, take: 200, select: { id: true, thumbnailUrl: true } }));
 }

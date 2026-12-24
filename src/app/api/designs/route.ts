@@ -13,7 +13,7 @@ export const GET = handler(async (req: Request) => {
   const q = sp.get("q")?.trim().slice(0, 80);
   const page = Math.max(1, Number(sp.get("page")) || 1);
   const take = Math.min(60, Number(sp.get("pageSize")) || 24);
-  const where = { userId: user.id, ...(q ? { title: { contains: q } } : {}) };
+  const where = { userId: user.id, deletedAt: null, ...(q ? { title: { contains: q } } : {}) };
   const [total, items] = await Promise.all([
     prisma.design.count({ where }),
     prisma.design.findMany({ where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * take, take, select: { id: true, title: true, format: true, width: true, height: true, thumbnailUrl: true, updatedAt: true, createdAt: true, templateId: true } }),
@@ -22,9 +22,10 @@ export const GET = handler(async (req: Request) => {
 });
 
 const createSchema = z.union([
+  // must come first: the "blank size" shape below also accepts this body and would drop `data` (a blank copy)
+  z.object({ data: designDocSchema, title: z.string().min(1).max(120), format: z.string().max(40) }),
   z.object({ templateId: z.string().min(1).max(64), title: z.string().max(120).optional() }),
   z.object({ format: z.string().max(40), width: z.number().int().min(16).max(8000).optional(), height: z.number().int().min(16).max(8000).optional(), title: z.string().max(120).optional() }),
-  z.object({ data: designDocSchema, title: z.string().min(1).max(120), format: z.string().max(40) }),
 ]);
 
 export const POST = handler(async (req: Request) => {

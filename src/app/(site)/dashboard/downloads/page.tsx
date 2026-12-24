@@ -17,7 +17,7 @@ export default async function DownloadsPage() {
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
     take: 200,
-    include: { design: { select: { id: true, title: true, thumbnailUrl: true, updatedAt: true } } },
+    include: { design: { select: { id: true, title: true, thumbnailUrl: true, updatedAt: true, deletedAt: true } } },
   });
   return (
     <>
@@ -38,13 +38,13 @@ export default async function DownloadsPage() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{d.design?.title ?? "Deleted design"}</p>
+                <p className="truncate font-semibold">{d.design?.title ?? "Deleted design"}{d.design?.deletedAt && <span className="font-normal text-muted"> (in Trash)</span>}</p>
                 <p className="text-xs text-muted">
                   {d.createdAt.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} · {d.scale}×
                 </p>
               </div>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${TONE[d.format] ?? "bg-paper"}`}>{d.format === "WEBM" ? "Video" : d.format}</span>
-              {d.design && (
+              {d.design && !d.design.deletedAt && (
                 <Link href={`/editor/${d.design.id}`} className="hidden shrink-0 rounded-full border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-ink sm:block">Open</Link>
               )}
             </li>

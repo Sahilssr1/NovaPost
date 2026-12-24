@@ -1,9 +1,7 @@
 import { z } from "zod";
-import { prisma } from "@/lib/db";
 import { apiUser, handler, ok, parseBody } from "@/lib/http";
-import { getOwnedDesign, saveDesign } from "@/lib/designs";
+import { emptyTrash, getOwnedDesign, saveDesign, trashDesign } from "@/lib/designs";
 import { designDocSchema } from "@/lib/design/types";
-import { storage } from "@/lib/storage";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -20,10 +18,11 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   return ok({ design: { id: d.id, version: d.version, updatedAt: d.updatedAt, title: d.title } });
 });
 
-export const DELETE = handler(async (_req: Request, { params }: Ctx) => {
+/** Moves the design to the Trash; with ?forever=1 removes a design that is already in the Trash. */
+export const DELETE = handler(async (req: Request, { params }: Ctx) => {
   const user = await apiUser();
-  const d = await getOwnedDesign(user.id, (await params).id);
-  await prisma.design.delete({ where: { id: d.id } });
-  if (d.thumbnailUrl?.startsWith("/uploads/")) await storage.remove(d.thumbnailUrl.replace("/uploads/", ""));
+  const { id } = await params;
+  if (new URL(req.url).searchParams.get("forever") === "1") await emptyTrash(user.id, id);
+  else await trashDesign(user.id, id);
   return ok({ ok: true });
 });

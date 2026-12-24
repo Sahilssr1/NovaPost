@@ -3,9 +3,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft, Undo2, Redo2, ZoomIn, ZoomOut, Download, Cloud, CloudOff, Loader2, Check, Play, Square, Plus, Copy, Trash2, ChevronLeft, ChevronRight, Maximize2, Crown, SlidersHorizontal, Share2,
+  ArrowLeft, Undo2, Redo2, ZoomIn, ZoomOut, Download, Cloud, CloudOff, Loader2, Check, Play, Square, Plus, Copy, Trash2, ChevronLeft, ChevronRight, Maximize2, Crown, SlidersHorizontal, Share2, History,
 } from "lucide-react";
 import { ShareModal } from "./ShareModal";
+import { VersionHistory } from "./VersionHistory";
 import type { DesignDoc } from "@/lib/design/types";
 import { googleFontsHref } from "@/lib/design/fonts";
 import { loadFont } from "@/lib/design/google-fonts";
@@ -56,11 +57,12 @@ export function Editor(props: EditorProps) {
   const [exportOpen, setExportOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [resizeOpen, setResizeOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const loaded = useRef(false);
 
   // load doc once
   if (!loaded.current) {
-    useEditor.getState().load(props.doc);
+    useEditor.getState().load(props.doc, props.id);
     loaded.current = true;
   }
 
@@ -78,8 +80,16 @@ export function Editor(props: EditorProps) {
     reloadKits();
     api<AiStatus>("/api/ai/status").then(setAi).catch(() => setAi({ features: { poster: false, captions: false, text: false, backgroundRemoval: false, resize: true, enhance: true }, credits: null }));
     const onResize = () => setResizeOpen(true);
+    const onHistory = () => {
+      setPropsOpen(false);
+      setHistoryOpen(true);
+    };
     window.addEventListener("np:resize", onResize);
-    return () => window.removeEventListener("np:resize", onResize);
+    window.addEventListener("np:history", onHistory);
+    return () => {
+      window.removeEventListener("np:resize", onResize);
+      window.removeEventListener("np:history", onHistory);
+    };
   }, [reloadKits]);
 
   const activeKit = kits.find((k) => k.id === activeKitId) ?? null;
@@ -110,8 +120,9 @@ export function Editor(props: EditorProps) {
   const saving = useRef(false);
 
   const saveNow = useCallback(async () => {
-    const { doc, dirty: d, pending } = useEditor.getState();
-    if (saving.current || pending) return;
+    const { doc, docId, dirty: d, pending } = useEditor.getState();
+    // while a copy is opening, this editor is still on screen but the store already holds the copy: never save that here
+    if (saving.current || pending || docId !== props.id) return;
     if (d === savedDirty.current) return;
     saving.current = true;
     setSave("saving");
@@ -120,7 +131,7 @@ export function Editor(props: EditorProps) {
       else await api(`/api/admin/templates/${props.id}`, { method: "PATCH", json: { design: doc } });
       savedDirty.current = d;
       setSave(useEditor.getState().dirty === d ? "saved" : "dirty");
-      if (Date.now() - lastThumb.current > 20_000) {
+      if (Date.now() - lastThumb.current > 20_000 && useEditor.getState().docId === props.id) {
         lastThumb.current = Date.now();
         const dataUrl = await captureThumbnail(720);
         if (dataUrl) {
@@ -146,8 +157,8 @@ export function Editor(props: EditorProps) {
   // Leaving or hiding the page: save straight away instead of showing the browser's "Leave site?" box.
   useEffect(() => {
     const flush = () => {
-      const { doc, dirty: d, pending } = useEditor.getState();
-      if (pending || d === savedDirty.current) return;
+      const { doc, docId, dirty: d, pending } = useEditor.getState();
+      if (pending || docId !== props.id || d === savedDirty.current) return;
       const url = props.mode === "design" ? `/api/designs/${props.id}` : `/api/admin/templates/${props.id}`;
       const body = JSON.stringify(props.mode === "design" ? { data: doc } : { design: doc });
       // keepalive lets the save finish after the tab closes (browsers allow up to 64 KB)
@@ -194,6 +205,24 @@ export function Editor(props: EditorProps) {
     }
   };
 
+  /** Brings an old version back. The server keeps the current design as a version first; Undo works too. */
+  const restoreVersion = async (versionId: string) => {
+    try {
+      await saveNow();
+      if (saving.current || useEditor.getState().dirty !== savedDirty.current) throw new Error("Your latest changes are still being saved. Try again in a moment.");
+      const r = await api<{ data: DesignDoc }>(`/api/designs/${props.id}/versions`, { method: "POST", json: { versionId } });
+      const st = useEditor.getState();
+      st.setPage(0);
+      st.commitDoc(() => r.data);
+      lastThumb.current = 0; // refresh the picture shown in My designs with the next save
+      toast.success("Version restored");
+      return true;
+    } catch (e) {
+      toast.error(e);
+      return false;
+    }
+  };
+
   useShortcuts(saveNow);
 
   // fonts from the full Google library are loaded only when the design uses them
@@ -207,7 +236,7 @@ export function Editor(props: EditorProps) {
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href={googleFontsHref()} />
       <div className="flex h-dvh select-none flex-col overflow-hidden bg-paper text-ink [&_input]:select-text [&_textarea]:select-text">
-        <TopBar backHref={props.backHref} title={title} onRename={renameTitle} save={save} onSave={saveNow} onExport={() => setExportOpen(true)} onShare={props.mode === "design" ? () => setShareOpen(true) : undefined} onResize={() => setResizeOpen(true)} onDuplicate={props.mode === "design" ? duplicateDesign : undefined} duplicating={duplicating} mode={props.mode} isPremium={props.isPremium} />
+        <TopBar backHref={props.backHref} title={title} onRename={renameTitle} save={save} onSave={saveNow} onExport={() => setExportOpen(true)} onShare={props.mode === "design" ? () => setShareOpen(true) : undefined} onResize={() => setResizeOpen(true)} onDuplicate={props.mode === "design" ? duplicateDesign : undefined} duplicating={duplicating} onHistory={props.mode === "design" ? () => setHistoryOpen(true) : undefined} mode={props.mode} isPremium={props.isPremium} />
         <div className="flex min-h-0 flex-1">
           <LeftPanel />
           <main className="relative flex min-w-0 flex-1 flex-col pb-[60px] md:pb-0">
@@ -222,14 +251,15 @@ export function Editor(props: EditorProps) {
       </div>
       <ExportModal open={exportOpen} onClose={() => setExportOpen(false)} designId={props.id} mode={props.mode} title={title} beforeExport={saveNow} />
       {props.mode === "design" && <ShareModal open={shareOpen} onClose={() => setShareOpen(false)} designId={props.id} title={title} beforeShare={saveNow} onDownload={() => { setShareOpen(false); setExportOpen(true); }} />}
-      <ResizeModal open={resizeOpen} onClose={() => setResizeOpen(false)} mode={props.mode} title={title} format={props.format} />
+      {props.mode === "design" && <VersionHistory open={historyOpen} onClose={() => setHistoryOpen(false)} designId={props.id} onRestore={restoreVersion} />}
+      <ResizeModal saveFirst={saveNow} open={resizeOpen} onClose={() => setResizeOpen(false)} mode={props.mode} title={title} format={props.format} />
     </EditorCtx.Provider>
   );
 }
 
 /* ---------------- top bar ---------------- */
 
-function TopBar({ backHref, title, onRename, save, onSave, onExport, onShare, onResize, onDuplicate, duplicating, mode, isPremium }: { backHref: string; title: string; onRename: (t: string) => void; save: SaveState; onSave: () => void; onExport: () => void; onShare?: () => void; onResize: () => void; onDuplicate?: () => void; duplicating?: boolean; mode: "design" | "template"; isPremium: boolean }) {
+function TopBar({ backHref, title, onRename, save, onSave, onExport, onShare, onResize, onDuplicate, duplicating, onHistory, mode, isPremium }: { backHref: string; title: string; onRename: (t: string) => void; save: SaveState; onSave: () => void; onExport: () => void; onShare?: () => void; onResize: () => void; onDuplicate?: () => void; duplicating?: boolean; onHistory?: () => void; mode: "design" | "template"; isPremium: boolean }) {
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
   const zoom = useEditor((s) => s.zoom);
@@ -272,6 +302,9 @@ function TopBar({ backHref, title, onRename, save, onSave, onExport, onShare, on
         <button type="button" onClick={onDuplicate} disabled={duplicating} title="Duplicate this design" className="hidden items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium hover:bg-ink/5 disabled:opacity-50 md:flex">
           {duplicating ? <Loader2 className="size-4 animate-spin" /> : <Copy className="size-4" />} Duplicate
         </button>
+      )}
+      {onHistory && (
+        <button type="button" onClick={onHistory} title="Version history" aria-label="Version history" className="hidden size-9 place-items-center rounded-lg hover:bg-ink/5 md:grid"><History className="size-4" /></button>
       )}
       <span className="ml-1 hidden text-xs tabular-nums text-muted lg:inline">{doc.width} × {doc.height}</span>
 
@@ -544,7 +577,7 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
 
 /* ---------------- magic resize ---------------- */
 
-function ResizeModal({ open, onClose, mode, title, format }: { open: boolean; onClose: () => void; mode: "design" | "template"; title: string; format: string }) {
+function ResizeModal({ open, onClose, mode, title, format, saveFirst }: { saveFirst: () => Promise<void>; open: boolean; onClose: () => void; mode: "design" | "template"; title: string; format: string }) {
   const doc = useEditor((s) => s.doc);
   const toast = useToast();
   const router = useRouter();
@@ -560,6 +593,7 @@ function ResizeModal({ open, onClose, mode, title, format }: { open: boolean; on
     }
     setBusy(key);
     try {
+      await saveFirst(); // the original keeps its latest changes
       const r = await api<{ design: { id: string } }>("/api/designs", { method: "POST", json: { title: `${title} — ${name}`.slice(0, 120), format: key, data: next } });
       onClose();
       router.push(`/editor/${r.design.id}`);

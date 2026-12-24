@@ -30,7 +30,7 @@ export async function getAdminStats() {
     prisma.template.count({ where: { status: "DRAFT" } }),
     prisma.template.count({ where: { status: "ARCHIVED" } }),
     prisma.template.count({ where: { status: "PENDING_REVIEW" } }),
-    prisma.design.count(),
+    prisma.design.count({ where: { deletedAt: null } }),
     prisma.download.count({ where: { createdAt: { gte: d30 } } }),
     prisma.payment.aggregate({ where: { status: "PAID" }, _sum: { amountPaise: true } }),
     prisma.subscription.groupBy({ by: ["planId"], where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date(now) } }, _count: true }),

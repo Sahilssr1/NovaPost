@@ -1,4 +1,6 @@
 import { framePath } from "./frames";
+import { photoMatrix } from "./photo-filters";
+import { BASELINE, colorAt, curveLayout, isCurved, textLayers } from "./text-effects";
 import type { DesignDoc, DesignElement, Fill, Background, TextElement } from "./types";
 
 /**
@@ -91,7 +93,8 @@ function elementSvg(el: DesignElement, defs: Defs, icons: Record<string, string>
   if (el.rotation) t.push(`rotate(${round(el.rotation)})`);
   if (el.flipX || el.flipY) t.push(`translate(${el.flipX ? w : 0} ${el.flipY ? h : 0}) scale(${el.flipX ? -1 : 1} ${el.flipY ? -1 : 1})`);
   let filter = "";
-  if (el.shadow) {
+  // text draws its own shadow (an effect can have several layers)
+  if (el.shadow && el.type !== "text") {
     const id = `s${gid++}`;
     defs.push(`<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="${el.shadow.offsetX}" dy="${el.shadow.offsetY}" stdDeviation="${el.shadow.blur / 2}" flood-color="${el.shadow.color}"/></filter>`);
     filter = ` filter="url(#${id})"`;
@@ -148,7 +151,19 @@ function elementSvg(el: DesignElement, defs: Defs, icons: Record<string, string>
       defs.push(`<filter id="${fid}" color-interpolation-filters="sRGB"><feFlood flood-color="${esc(el.tint)}"/><feComposite in2="SourceAlpha" operator="in"/></filter>`);
       tint = ` filter="url(#${fid})"`;
     }
-    body = `<g clip-path="url(#${id})"><image href="${esc(el.src)}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"${tint}/></g>`;
+    let look = "";
+    const m = photoMatrix(el.filters);
+    if (m || el.filters?.blur) {
+      const fid = `l${gid++}`;
+      const row = (r: number) => `${m![r * 4]} ${m![r * 4 + 1]} ${m![r * 4 + 2]} 0 ${m![r * 4 + 3]}`;
+      defs.push(`<filter id="${fid}" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">${m ? `<feColorMatrix values="${row(0)} ${row(1)} ${row(2)} 0 0 0 1 0"/>` : ""}${el.filters?.blur ? `<feGaussianBlur stdDeviation="${el.filters.blur / 2}"/>` : ""}</filter>`);
+      look = ` filter="url(#${fid})"`;
+    }
+    const c = el.crop;
+    const pic = c
+      ? `<svg width="${w}" height="${h}" viewBox="${c.x * 1000} ${c.y * 1000} ${c.width * 1000} ${c.height * 1000}" preserveAspectRatio="none"><image href="${esc(el.src)}" width="1000" height="1000" preserveAspectRatio="none"${tint}/></svg>`
+      : `<image href="${esc(el.src)}" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice"${tint}/>`;
+    body = `<g clip-path="url(#${id})">${look ? `<g${look}>${pic}</g>` : pic}</g>`;
     if (stroke) body += framed ? `<path d="${framed}" fill="none" stroke-linejoin="round"${stroke}/>` : `<rect width="${w}" height="${h}" rx="${el.cornerRadius}" fill="none"${stroke}/>`;
   } else if (el.type === "icon") {
     const raw = icons[el.icon];
@@ -175,16 +190,49 @@ function elementSvg(el: DesignElement, defs: Defs, icons: Record<string, string>
     const y0 = el.verticalAlign === "middle" ? (h - blockH) / 2 : el.verticalAlign === "bottom" ? h - blockH : 0;
     const anchor = el.align === "center" ? "middle" : el.align === "right" ? "end" : "start";
     const ax = el.align === "center" ? w / 2 : el.align === "right" ? w : 0;
-    const p = paint(el.fill, defs, w, h);
+    const curved = isCurved(el);
     if (el.background) {
       const pad = el.background.padding;
-      body += `<rect x="${-pad}" y="${y0 - pad}" width="${w + 2 * pad}" height="${blockH + 2 * pad}" rx="${el.background.radius}" fill="${el.background.color}"/>`;
+      const bh = curved ? h : blockH;
+      body += `<rect x="${-pad}" y="${(curved ? 0 : y0) - pad}" width="${w + 2 * pad}" height="${bh + 2 * pad}" rx="${el.background.radius}" fill="${el.background.color}"/>`;
     }
-    body += `<text font-family="'${esc(el.fontFamily)}', 'Noto Sans Devanagari', sans-serif" font-size="${round(size)}" font-weight="${el.fontWeight}"${el.italic ? ' font-style="italic"' : ""} letter-spacing="${el.letterSpacing}" fill="${p}" text-anchor="${anchor}"${stroke}>`;
-    lines.forEach((line, i) => {
-      body += `<tspan x="${ax}" y="${round(y0 + i * lh + lh * 0.5 + size * 0.35)}">${esc(line)}</tspan>`;
-    });
-    body += `</text>`;
+    const font = (px: number) => `font-family="'${esc(el.fontFamily)}', 'Noto Sans Devanagari', sans-serif" font-size="${round(px)}" font-weight="${el.fontWeight}"${el.italic ? ' font-style="italic"' : ""}`;
+    // signs above/below a letter take no width of their own
+    const wide = (s: string) => estimateWidth(s.replace(/\p{Mn}/gu, ""), px, 0, el.fontFamily);
+    let px = size;
+    let arc = curved ? curveLayout(el, px, wide) : null;
+    // widths are estimates here: shrink a little if needed so the curve stays inside its box
+    if (arc) {
+      const k = Math.min(1, w / arc.width, h / arc.height);
+      if (k < 0.98) {
+        px *= k;
+        arc = curveLayout({ ...el, letterSpacing: el.letterSpacing * k }, px, wide);
+      }
+    }
+    for (const l of textLayers(el, px)) {
+      const line = l.stroke ? ` stroke="${l.stroke.color}" stroke-width="${round(l.stroke.width)}" stroke-linejoin="round" paint-order="stroke"` : "";
+      let f = "";
+      if (l.shadow) {
+        const id = `s${gid++}`;
+        defs.push(`<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="${l.shadow.offsetX}" dy="${l.shadow.offsetY}" stdDeviation="${l.shadow.blur / 2}" flood-color="${l.shadow.color}"/></filter>`);
+        f = ` filter="url(#${id})"`;
+      }
+      body += `<g${l.dx || l.dy ? ` transform="translate(${round(l.dx)} ${round(l.dy)})"` : ""}${l.opacity < 1 ? ` opacity="${l.opacity}"` : ""}${f}>`;
+      if (arc) {
+        for (const g of arc.letters) {
+          if (!g.ch.trim()) continue;
+          const gx = w / 2 + g.x, gy = h / 2 + g.y;
+          body += `<text ${font(px)} text-anchor="middle" fill="${l.fill ? colorAt(l.fill, gx, gy, w, h) : "none"}"${line} transform="translate(${round(gx)} ${round(gy)}) rotate(${round((g.angle * 180) / Math.PI)})" y="${round(px * BASELINE)}">${esc(g.ch)}</text>`;
+        }
+      } else {
+        body += `<text ${font(size)} letter-spacing="${el.letterSpacing}" fill="${l.fill ? paint(l.fill, defs, w, h) : "none"}" text-anchor="${anchor}"${line}>`;
+        lines.forEach((ln, i) => {
+          body += `<tspan x="${ax}" y="${round(y0 + i * lh + lh * 0.5 + size * 0.35)}">${esc(ln)}</tspan>`;
+        });
+        body += `</text>`;
+      }
+      body += `</g>`;
+    }
   }
   return `<g transform="${t.join(" ")}" opacity="${el.opacity ?? 1}"${filter}>${body}</g>`;
 }

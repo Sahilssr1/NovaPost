@@ -13,13 +13,14 @@ export const GET = handler(async (_req: Request, { params }: Ctx) => {
   return ok({ versions });
 });
 
-/** Restore a snapshot (the current state is snapshotted first by saveDesign). */
+/** Restore a version (what the design looks like now is kept as a version first). */
 export const POST = handler(async (req: Request, { params }: Ctx) => {
   const user = await apiUser();
   const d = await getOwnedDesign(user.id, (await params).id);
   const { versionId } = await parseBody(req, z.object({ versionId: z.string() }));
   const v = await prisma.designVersion.findFirst({ where: { id: versionId, designId: d.id } });
   if (!v) throw new HttpError(404, "Version not found");
-  await saveDesign(user.id, d.id, { data: designDocSchema.parse(v.data) });
-  return ok({ ok: true });
+  const data = designDocSchema.parse(v.data);
+  await saveDesign(user.id, d.id, { data }, true);
+  return ok({ data });
 });

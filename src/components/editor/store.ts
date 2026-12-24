@@ -33,7 +33,9 @@ type State = {
 };
 
 type Actions = {
-  load: (doc: DesignDoc) => void;
+  /** id of the design (or template) the loaded doc belongs to; an editor must never save another one's doc */
+  docId: string;
+  load: (doc: DesignDoc, id: string) => void;
   setPage: (i: number) => void;
   select: (ids: string[], additive?: boolean) => void;
   setZoom: (z: number) => void;
@@ -97,7 +99,8 @@ export const useEditor = create<State & Actions>((set, get) => {
     playTime: null,
     exporting: false,
 
-    load: (doc) => set({ doc, past: [], future: [], pending: null, selected: [], pageIndex: 0, dirty: 0 }),
+    docId: "",
+    load: (doc, docId) => set({ doc, docId, past: [], future: [], pending: null, selected: [], pageIndex: 0, dirty: 0 }),
     setPage: (i) => set({ pageIndex: Math.max(0, Math.min(i, get().doc.pages.length - 1)), selected: [], editingTextId: null, adjustingImageId: null }),
     select: (ids, additive) => {
       const next = expand(ids);

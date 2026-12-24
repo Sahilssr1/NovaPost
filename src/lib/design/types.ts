@@ -91,6 +91,10 @@ export const textElementSchema = z.object({
   /** shrink the font so text always fits its box (business details, titles) */
   autoFit: z.boolean().optional(),
   background: z.object({ color, padding: z.number().min(0).max(200), radius: z.number().min(0) }).optional(),
+  /** bends the text on a circle: 100 = full circle, positive arches up, negative down (lib/design/text-effects.ts) */
+  curve: z.number().min(-100).max(100).optional(),
+  /** ready-made look; `amount` is its strength (0…100) */
+  effect: z.object({ type: z.enum(["lift", "outline", "hollow", "splice", "echo", "glitch", "neon"]), color: color.optional(), amount: z.number().min(0).max(100) }).optional(),
 });
 
 export const imageElementSchema = z.object({
@@ -105,7 +109,9 @@ export const imageElementSchema = z.object({
   /** template slot the user is expected to replace */
   placeholder: z.boolean().optional(),
   assetId: z.string().optional(),
-  filters: z.object({ brightness: z.number().min(-1).max(1).optional(), grayscale: z.boolean().optional(), blur: z.number().min(0).max(40).optional() }).optional(),
+  filters: z.object({ brightness: z.number().min(-1).max(1).optional(), grayscale: z.boolean().optional(), blur: z.number().min(0).max(40).optional(),
+    contrast: z.number().min(-1).max(1).optional(), saturation: z.number().min(-1).max(1).optional(), warmth: z.number().min(-1).max(1).optional(), fade: z.number().min(0).max(1).optional(), sepia: z.number().min(0).max(1).optional(),
+  }).optional(),
   /** paints every visible pixel in this colour (keeps the shape): recolours flat pictures such as an imported box */
   tint: z.string().max(40).optional(),
   /** set when this image is an animated (Lottie) sticker; `src` then holds a still poster frame */

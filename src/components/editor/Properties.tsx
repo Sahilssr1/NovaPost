@@ -6,11 +6,13 @@ import { isMulticolorIcon } from "@/lib/icon-sets";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bold, BringToFront, Copy, FlipHorizontal2, FlipVertical2, Group as GroupIcon, Italic, Lock, SendToBack,
   Trash2, Underline, Ungroup, Unlock, CaseUpper, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
-  ChevronUp, ChevronDown, Replace, Eraser, Sparkles, Maximize2, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter,
+  ChevronUp, ChevronDown, Replace, Eraser, Sparkles, Maximize2, History, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter,
 } from "lucide-react";
 import type { DesignElement, ImageElement, ShapeElement, TextElement, IconElement, Animation } from "@/lib/design/types";
 import { BRAND_ROLES } from "@/lib/design/types";
-import { fontWeights } from "@/lib/design/google-fonts";
+import { fontWeights, loadFont } from "@/lib/design/google-fonts";
+import { TEXT_EFFECTS, isCurved, mainColor } from "@/lib/design/text-effects";
+import { PHOTO_LOOKS, sameLook, type PhotoFilters } from "@/lib/design/photo-filters";
 import { FontPicker, useFontList } from "./FontPicker";
 import { useSetBackground } from "./background";
 import { useEditor } from "./store";
@@ -19,7 +21,7 @@ import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } fr
 import { alignBox, iconLabel } from "./ops";
 import { lottiePoster } from "./lottie";
 import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
-import { flatColor, imageSize, useImage } from "./render-utils";
+import { cropFor, filterImage, flatColor, imageSize, useImage, withCurveBox, type DrawableImage } from "./render-utils";
 import { QrProps } from "./QrPanel";
 import type { QrSpec } from "@/lib/design/qr";
 import { api, cn } from "@/lib/client";
@@ -251,13 +253,17 @@ function SingleProps({ el }: { el: DesignElement }) {
 }
 
 function TextProps({ el }: { el: TextElement }) {
-  const u = useUpdate([el.id]);
+  const upd = useUpdate([el.id]);
+  // curved text: keep its box around the letters whatever changes (words, size, font…)
+  const u = { ...upd, set: (patch: Partial<TextElement>) => upd.set(withCurveBox(el, patch)) };
+  const curved = isCurved(el);
   const { brandColors, openTab, ai } = useEditorCtx();
   useFontList(); // re-render once the full list (with each font's weights) has loaded
   const weights = fontWeights(el.fontFamily);
   const box = useRef<HTMLTextAreaElement>(null);
   const hindi = useHindiTyping(box);
   return (
+    <>
     <Section title="Text" right={<HindiToggle />}>
       <textarea
         ref={box}
@@ -272,9 +278,14 @@ function TextProps({ el }: { el: TextElement }) {
       <HindiSuggestions current={hindi.current} pick={hindi.pick} />
       <FontPicker
         value={el.fontFamily}
-        onChange={(family, item) => {
+        onChange={async (family, item) => {
           const ws = item?.w ?? fontWeights(family);
           const w = ws.includes(el.fontWeight) ? el.fontWeight : ws.reduce((a, b) => (Math.abs(b - el.fontWeight) < Math.abs(a - el.fontWeight) ? b : a));
+          if (curved) {
+            // the letters must be loaded first, so the curve is measured with the new font
+            await loadFont(family);
+            await document.fonts.load(`${w} 24px "${family}"`, el.text).catch(() => undefined);
+          }
           u.set({ fontFamily: family, fontWeight: w });
         }}
       />
@@ -329,6 +340,72 @@ function TextProps({ el }: { el: TextElement }) {
         </button>
       )}
     </Section>
+    <TextEffects el={el} />
+    </>
+  );
+}
+
+/** How each effect looks on its button. */
+const EFFECT_CSS: Record<string, React.CSSProperties> = {
+  lift: { textShadow: "0 3px 6px rgba(0,0,0,.55)" },
+  outline: { color: "#FFD447", WebkitTextStroke: "4px #101828", paintOrder: "stroke fill" },
+  hollow: { color: "transparent", WebkitTextStroke: "1.2px #7955E9" },
+  splice: { color: "transparent", WebkitTextStroke: "1px #101828", textShadow: "2px 2px 0 #FFB627" },
+  echo: { textShadow: "-2px 2px 0 rgba(16,24,40,.4), -4px 4px 0 rgba(16,24,40,.2)" },
+  glitch: { textShadow: "-1.5px -1px 0 #00E5FF, 1.5px 1px 0 #FF2D78" },
+  neon: { color: "#FFE3F4", textShadow: "0 0 3px #FF2D9B, 0 0 9px #FF2D9B" },
+};
+
+function TextEffects({ el }: { el: TextElement }) {
+  const u = useUpdate([el.id]);
+  const { brandColors } = useEditorCtx();
+  const e = el.effect;
+  const def = TEXT_EFFECTS.find((x) => x.key === e?.type);
+  const curve = el.curve ?? 0;
+  const setCurve = (v: number, live: boolean) => {
+    const patch = (x: DesignElement) => withCurveBox(x as TextElement, { curve: v || undefined });
+    if (live) u.live(patch);
+    else u.set(patch);
+  };
+  return (
+    <>
+      <Section title="Text effects" right={e && <button type="button" className="text-xs font-semibold text-brand" onClick={() => u.set({ effect: undefined })}>None</button>}>
+        <div className="grid grid-cols-4 gap-1.5">
+          {TEXT_EFFECTS.map((x) => (
+            <button
+              key={x.key}
+              type="button"
+              aria-label={`${x.label} text effect`}
+              aria-pressed={e?.type === x.key}
+              onClick={() => u.set({ effect: e?.type === x.key ? undefined : { type: x.key, amount: x.amount, ...("color" in x ? { color: x.key === "outline" && /^#f{3,6}$/i.test(mainColor(el.fill)) ? "#101828" : x.color } : {}) } })}
+              className={cn("rounded-lg pb-1 pt-0.5 ring-1 transition", e?.type === x.key ? "bg-brand/10 ring-2 ring-brand" : "ring-line hover:ring-ink/30")}
+            >
+              <span aria-hidden className={cn("mx-1 my-1 grid h-9 place-items-center rounded-md text-xl font-extrabold text-[#101828]", x.key === "neon" ? "bg-[#1b1033]" : "bg-[#f1eff8]")}><span style={EFFECT_CSS[x.key]}>Ag</span></span>
+              <span className="block text-[10px] font-semibold">{x.label}</span>
+            </button>
+          ))}
+        </div>
+        {e && def && (
+          <>
+            <Row label="Strength"><span className="text-xs tabular-nums text-muted">{Math.round(e.amount)}</span></Row>
+            <Slider label="Effect strength" value={e.amount} min={0} max={100} onLive={(v) => u.live({ effect: { ...e, amount: v } })} onDone={u.done} />
+            {e.type !== "lift" && e.type !== "glitch" && (
+              <Row label="Effect colour"><ColorInput value={e.color ?? mainColor(el.fill)} extra={brandColors} onChange={(c) => u.set({ effect: { ...e, color: c } })} /></Row>
+            )}
+          </>
+        )}
+      </Section>
+      <Section title="Curve text" right={!!curve && <button type="button" className="text-xs font-semibold text-brand" onClick={() => setCurve(0, false)}>Straight</button>}>
+        <div className="grid grid-cols-3 gap-1.5">
+          {([["Arch", 30], ["Smile", -30], ["Circle", 100]] as const).map(([name, v]) => (
+            <button key={name} type="button" aria-pressed={curve === v} onClick={() => setCurve(v, false)} className={cn("rounded-lg py-2 text-xs font-semibold ring-1", curve === v ? "bg-brand/10 text-brand ring-2 ring-brand" : "ring-line hover:ring-ink/30")}>{name}</button>
+          ))}
+        </div>
+        <Row label="Curve"><span className="text-xs tabular-nums text-muted">{Math.round(curve)}</span></Row>
+        <Slider label="Curve" value={curve} min={-100} max={100} onLive={(v) => setCurve(v, true)} onDone={u.done} />
+        {isCurved(el) && <p className="text-[11px] text-muted">Curved text is shown on one line. Drag a corner to make it bigger or smaller.</p>}
+      </Section>
+    </>
   );
 }
 
@@ -369,6 +446,7 @@ function ImageProps({ el, brandColors }: { el: ImageElement; brandColors: string
   const crop = el.crop ?? null;
   const zoom = crop ? 1 / crop.width : 1;
   const f = el.filters ?? {};
+  const adjusted = Object.values(f).some(Boolean);
   // flat one-colour pictures (an imported box, badge or shape) can be recoloured
   const flat = useMemo(() => (img && !el.lottie && !el.qr ? flatColor(img) : null), [img, el.lottie, el.qr]);
 
@@ -457,9 +535,14 @@ function ImageProps({ el, brandColors }: { el: ImageElement; brandColors: string
         <Row label="Vertical"><span /></Row>
         <Slider label="Crop vertical" value={fy} min={0} max={1} step={0.005} onLive={(y) => setCrop(zoom, fx, y)} onDone={u.done} />
       </Section>
-      <Section title="Adjust">
-        <Row label="Brightness"><span className="text-xs tabular-nums text-muted">{Math.round((f.brightness ?? 0) * 100)}</span></Row>
-        <Slider label="Brightness" value={f.brightness ?? 0} min={-0.6} max={0.6} step={0.01} onLive={(v) => u.live({ filters: { ...f, brightness: v } })} onDone={u.done} />
+      {!el.qr && <PhotoLooks el={el} img={img} />}
+      <Section title="Adjust" right={adjusted && <button type="button" className="text-xs font-semibold text-brand" onClick={() => u.set({ filters: undefined })}>Reset</button>}>
+        {([["brightness", "Brightness", -0.6, 0.6], ["contrast", "Contrast", -1, 1], ["saturation", "Saturation", -1, 1], ["warmth", "Warmth", -1, 1], ["fade", "Fade", 0, 1]] as const).map(([k, label, min, max]) => (
+          <div key={k}>
+            <Row label={label}><span className="text-xs tabular-nums text-muted">{Math.round((f[k] ?? 0) * 100)}</span></Row>
+            <Slider label={label} value={f[k] ?? 0} min={min} max={max} step={0.01} onLive={(v) => u.live({ filters: { ...f, [k]: v } })} onDone={u.done} />
+          </div>
+        ))}
         <Row label="Blur"><span className="text-xs tabular-nums text-muted">{f.blur ?? 0}</span></Row>
         <Slider label="Blur" value={f.blur ?? 0} min={0} max={40} onLive={(v) => u.live({ filters: { ...f, blur: v } })} onDone={u.done} />
         <label className="flex items-center justify-between text-sm">
@@ -468,6 +551,51 @@ function ImageProps({ el, brandColors }: { el: ImageElement; brandColors: string
         </label>
       </Section>
     </>
+  );
+}
+
+/** One-tap photo looks, each shown on the user's own photo. */
+function PhotoLooks({ el, img }: { el: ImageElement; img: DrawableImage | null }) {
+  const u = useUpdate([el.id]);
+  const f = el.filters ?? {};
+  const thumbs = useMemo(() => {
+    if (!img) return null;
+    const c = document.createElement("canvas");
+    c.width = c.height = 96;
+    const k = cropFor(img, 1, 1);
+    c.getContext("2d")?.drawImage(img, k.x, k.y, k.width, k.height, 0, 0, 96, 96);
+    try {
+      return PHOTO_LOOKS.map((l) => (filterImage(c, l.f) as HTMLCanvasElement).toDataURL("image/webp", 0.8));
+    } catch {
+      return null; // a picture from another site can't be read, so it can't be filtered either
+    }
+  }, [img]);
+  if (!thumbs) return null;
+  return (
+    <Section title="Filters">
+      <div className="grid grid-cols-4 gap-1.5">
+        {PHOTO_LOOKS.map((l, i) => {
+          const on = sameLook(f, l.f);
+          return (
+            <button
+              key={l.key}
+              type="button"
+              aria-label={`${l.label} filter`}
+              aria-pressed={on}
+              onClick={() => {
+                const next: PhotoFilters = { ...l.f, ...(f.blur ? { blur: f.blur } : {}) };
+                u.set({ filters: Object.keys(next).length ? next : undefined });
+              }}
+              className="min-w-0 text-center"
+            >
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumbs[i]} alt="" className={cn("aspect-square w-full rounded-lg object-cover", on ? "ring-2 ring-brand" : "ring-1 ring-line hover:ring-ink/30")} />
+              <span className={cn("mt-0.5 block truncate text-[10px] font-semibold", on && "text-brand")}>{l.label}</span>
+            </button>
+          );
+        })}
+      </div>
+    </Section>
   );
 }
 
@@ -562,7 +690,7 @@ function PageProps() {
   const doc = useEditor((s) => s.doc);
   const pageIndex = useEditor((s) => s.pageIndex);
   const bg = doc.pages[pageIndex].background;
-  const { brandColors, openTab, ai } = useEditorCtx();
+  const { brandColors, openTab, ai, mode } = useEditorCtx();
   const st = useEditor.getState;
   const setBackground = useSetBackground();
   return (
@@ -590,6 +718,13 @@ function PageProps() {
           <Maximize2 className="size-3.5" /> Magic resize
         </button>
       </Section>
+      {mode === "design" && (
+        <Section title="Earlier versions">
+          <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("np:history"))} className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">
+            <History className="size-3.5" /> Version history
+          </button>
+        </Section>
+      )}
       {doc.durationMs != null && (
         <Section title="Video">
           <Row label="Length"><NumberInput label="Video length" value={doc.durationMs / 1000} min={1} max={60} step={0.5} suffix="s" onChange={(v) => st().commitDoc((d) => ({ ...d, durationMs: Math.round(v * 1000) }))} /></Row>

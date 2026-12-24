@@ -78,6 +78,16 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Sign-up email code** (`src/lib/signup-code.ts`, `/api/auth/signup` → `/api/auth/signup/verify`): the account is created
   only after the 6-digit OTP (15 min, 5 tries, `SignupCode` table). Without SMTP, sign-up skips the code. The email uses
   PNG pictures from `/email-assets/logo` and `/email-assets/banner` (real photos from `public/landing`).
+- **Trash** (`/dashboard/trash`, `src/lib/designs.ts`): deleting a design sets `Design.deletedAt`; it can be restored for 30 days
+  (`TRASH_DAYS`), then the hourly job removes it. **Every query on designs needs `deletedAt: null`.** Restoring counts
+  towards the plan's design limit.
+- **Version history** (editor clock button, or Properties → Earlier versions): `DesignVersion` snapshots at most every 5 min,
+  latest 20. Restoring keeps the current design as a version first. The preview is an SVG in a sandboxed frame without scripts.
+- **Text effects + curved text** (`src/lib/design/text-effects.ts`): `effect` and `curve` on text elements. **Photo looks**
+  (`src/lib/design/photo-filters.ts`): one colour matrix for all `filters` except blur. Both are drawn twice, in `Canvas.tsx`
+  (editor + downloads) and `svg.ts` (previews), so change them together. Curved text boxes are resized with `withCurveBox`.
+- **Editor saving:** the store holds one doc for the whole app (`docId` says whose it is). When a copy opens, the old editor is
+  still mounted for a moment, so it must only save when `docId` is its own id.
 - **Delete my account** (Settings, `src/lib/account-delete.ts`): removes designs/uploads/kits/profile, keeps payment
   records anonymised (user row → "Deleted user", status DELETED). Staff and creators with unpaid earnings are blocked.
 - **Plan-ending reminders** (`src/lib/reminders.ts`): hourly timer from `src/instrumentation-node.ts` (production only),
@@ -122,6 +132,7 @@ Env-only change: just `docker compose up -d app`.
 ## Roadmap (agreed next steps)
 Done recently: credit packs + memberships, refund/contact pages, credits redesign, template tiers, dark mode,
 settings redesign, forgot password + SMTP, MP4 export, QR codes, speed pass, creator marketplace, template variant engine, PSD/SVG importer.
-Also done: share links, photo frames, Hindi typing, sign-up OTP, delete account, plan reminders, About/Help, 404, OG image.
+Also done: share links, photo frames, Hindi typing, sign-up OTP, delete account, plan reminders, About/Help, 404, OG image,
+Trash, version history, curved text + text effects, photo filters.
 Next: receipts · invoice/GST PDF (on hold until the owner asks) · team seats (later) · template/festival landing pages (SEO) · onboarding ·
 dark-mode pass on editor + admin.

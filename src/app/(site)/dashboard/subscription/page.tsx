@@ -18,7 +18,7 @@ export default async function SubscriptionPage() {
     getEntitlements(user.id),
     prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     prisma.payment.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 50, include: { plan: { select: { name: true } } } }),
-    prisma.design.count({ where: { userId: user.id } }),
+    prisma.design.count({ where: { userId: user.id, deletedAt: null } }),
     prisma.brandKit.count({ where: { userId: user.id } }),
     prisma.upload.aggregate({ where: { userId: user.id }, _sum: { size: true } }),
     aiCreditsUsedThisMonth(user.id),

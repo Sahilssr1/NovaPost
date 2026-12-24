@@ -14,7 +14,7 @@ export default async function SettingsPage() {
     prisma.userProfile.findUnique({ where: { userId: user.id } }),
     prisma.user.findUnique({ where: { id: user.id }, select: { createdAt: true, credits: true, planCredits: true } }),
     getEntitlements(user.id),
-    prisma.design.count({ where: { userId: user.id } }),
+    prisma.design.count({ where: { userId: user.id, deletedAt: null } }),
     prisma.download.count({ where: { userId: user.id } }),
     prisma.brandKit.count({ where: { userId: user.id } }),
     prisma.upload.count({ where: { userId: user.id } }),

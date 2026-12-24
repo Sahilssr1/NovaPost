@@ -136,6 +136,7 @@ export function mapColors(doc: DesignDoc, fn: (c: string) => string): DesignDoc 
         if (el.type === "text") {
           next.fill = mapFill(el.fill, fn);
           if (el.background) next.background = { ...el.background, color: fn(el.background.color) };
+          if (el.effect?.color) next.effect = { ...el.effect, color: fn(el.effect.color) };
         } else if (el.type === "shape") next.fill = mapFill(el.fill, fn);
         else if (el.type === "icon") next.color = fn(el.color);
         else if (el.type === "image" && el.tint) next.tint = fn(el.tint);

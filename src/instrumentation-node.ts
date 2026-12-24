@@ -1,9 +1,14 @@
+import { purgeOldTrash } from "./lib/designs";
 import { sendPlanReminders } from "./lib/reminders";
 
-const run = () =>
+const run = () => {
+  purgeOldTrash()
+    .then((n) => n && console.info(`[jobs] old designs removed from Trash: ${n}`))
+    .catch((e) => console.error("[jobs] emptying Trash failed:", (e as Error).message));
   sendPlanReminders()
     .then((r) => r.sent && console.info(`[jobs] plan reminders sent: ${r.sent}`))
     .catch((e) => console.error("[jobs] plan reminders failed:", (e as Error).message));
+};
 
 if (process.env.NODE_ENV === "production" && process.env.DISABLE_JOBS !== "1") {
   setTimeout(run, 2 * 60 * 1000); // shortly after start
