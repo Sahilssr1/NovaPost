@@ -10,6 +10,7 @@ import { BADGES, BADGE_KEYS } from "@/lib/design/badges";
 import { PALETTES } from "@/lib/design/generator";
 import { api, cn } from "@/lib/client";
 import { thumbSrc } from "@/lib/thumbs";
+import { asTier, TIER_INFO } from "@/lib/tiers";
 import { useToast } from "@/components/ui/Toast";
 import { useEditor } from "./store";
 import { aiOn, useEditorCtx, type LeftTab } from "./context";
@@ -119,11 +120,12 @@ type Facet = { value: string; label: string };
 type TplSort = "trending" | "popular" | "newest";
 
 /** Clone a template page with fresh element/group ids so applying the same template twice never duplicates ids. */
-function cloneTemplatePage(page: DesignDoc["pages"][number], keepPageId?: string): DesignDoc["pages"][number] {
+function cloneTemplatePage(page: DesignDoc["pages"][number], templateId: string | undefined, keepPageId?: string): DesignDoc["pages"][number] {
   const groups = new Map<string, string>();
   return {
     ...structuredClone(page),
     id: keepPageId ?? crypto.randomUUID().slice(0, 8),
+    templateId, // remembered so the download costs what this template costs
     elements: page.elements.map((el) => ({
       ...structuredClone(el),
       id: crypto.randomUUID().slice(0, 10),
@@ -134,6 +136,7 @@ function cloneTemplatePage(page: DesignDoc["pages"][number], keepPageId?: string
 
 function TemplatesPanel() {
   const doc = useEditor((s) => s.doc);
+  const { mode } = useEditorCtx();
   const [q, setQ] = useState("");
   const [items, setItems] = useState<TplCard[]>([]);
   const [categories, setCategories] = useState<Facet[]>([]);
@@ -192,7 +195,7 @@ function TemplatesPanel() {
       if (tdoc.width !== st.doc.width || tdoc.height !== st.doc.height) tdoc = resizeDoc(tdoc, st.doc.width, st.doc.height);
       const at = st.pageIndex;
       st.commitDoc((d) => {
-        const incoming = tdoc.pages.map((p, i) => cloneTemplatePage(p, !asNewPage && i === 0 ? d.pages[at].id : undefined));
+        const incoming = tdoc.pages.map((p, i) => cloneTemplatePage(p, mode === "design" ? t.id : undefined, !asNewPage && i === 0 ? d.pages[at].id : undefined));
         const nextPages = asNewPage
           ? [...d.pages.slice(0, at + 1), ...incoming, ...d.pages.slice(at + 1)]
           : [...d.pages.slice(0, at), ...incoming, ...d.pages.slice(at + 1)];
@@ -200,9 +203,11 @@ function TemplatesPanel() {
       });
       if (asNewPage) st.setPage(at + 1);
       st.select([]);
-      if (asNewPage) toast.undo("Template added as a new page", () => useEditor.getState().undo());
-      else if (hasContent) toast.undo("Page replaced with the template", () => useEditor.getState().undo());
-      else toast.success("Template applied. Every part can be edited.");
+      const tier = asTier(t.tier, t.isPremium);
+      const paid = tier !== "ESSENTIALS" && mode === "design" ? ` It's in the ${TIER_INFO[tier].label} set, so check the credits in Download.` : "";
+      if (asNewPage) toast.undo(`Template added as a new page.${paid}`, () => useEditor.getState().undo());
+      else if (hasContent) toast.undo(`Page replaced with the template.${paid}`, () => useEditor.getState().undo());
+      else toast.success(`Template applied. Every part can be edited.${paid}`);
     } catch (e) {
       toast.error(e);
     } finally {

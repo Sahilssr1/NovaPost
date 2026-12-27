@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Pipette } from "lucide-react";
 import type { Fill } from "@/lib/design/types";
 import { cn } from "@/lib/client";
@@ -139,6 +140,18 @@ export function ColorInput({ value, onChange, extra = [], label = "Colour" }: { 
   }, [open, recent.length]);
   useEffect(() => setHex(value), [value]);
   useEffect(() => { if (open) setRecent(readRecent()); }, [open]);
+  // Esc closes the picker only (it must not also deselect the element behind it)
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setOpen(false);
+      btn.current?.focus();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open]);
   const choose = (c: string) => { onChange(c); pushRecent(c); };
   const quick = [...new Set([...extra, ...SWATCHES].map((c) => c.toUpperCase()))].slice(0, 13);
   const eyeDropper = typeof window !== "undefined" && "EyeDropper" in window;
@@ -157,12 +170,15 @@ export function ColorInput({ value, onChange, extra = [], label = "Colour" }: { 
         <span className="size-5 rounded-md ring-1 ring-black/10" style={{ background: value }} />
         <span className="tabular-nums uppercase">{value.startsWith("#") ? value.slice(0, 7) : "Custom"}</span>
       </button>
-      {open && (
+      {/* Drawn at the end of the page, not here: this button often sits inside a <label>, and a click anywhere in a
+          label also clicks its button, which opened the picker again straight after closing it. */}
+      {open && createPortal(
         <>
           <div className="fixed inset-0 z-[60]" onClick={() => setOpen(false)} />
           <div
             ref={pop}
-            onKeyDown={(e) => e.key === "Escape" && setOpen(false)}
+            role="dialog"
+            aria-label="Choose a colour"
             style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}
             className="fixed z-[61] max-h-[calc(100dvh-16px)] w-[17.5rem] max-w-[calc(100vw-16px)] space-y-2.5 overflow-y-auto rounded-2xl border border-line bg-white p-3 shadow-xl">
             {row(extra.length ? "Brand & quick colours" : "Quick colours", quick)}
@@ -203,7 +219,8 @@ export function ColorInput({ value, onChange, extra = [], label = "Colour" }: { 
               )}
             </div>
           </div>
-        </>
+        </>,
+        document.body,
       )}
     </div>
   );

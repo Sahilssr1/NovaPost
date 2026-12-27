@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/db";
+import { indiaDaysUntil, indiaToday } from "@/lib/india-time";
 import { isStaff, type CurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/locale";
 import { getEntitlements } from "@/lib/plans";
@@ -11,15 +12,14 @@ const PLAN_NOTICE_DAYS = 5;
 /** Signed-in chrome: icon rail (desktop) / bottom bar (phone) around the page. */
 export async function AppShell({ user, children }: { user: CurrentUser; children: React.ReactNode }) {
   const { locale, t } = await getT();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = indiaToday();
   const [ent, wallet, festivals] = await Promise.all([
     getEntitlements(user.id),
     getWallet(user.id),
     prisma.festival.findMany({ where: { active: true, date: { gte: today, lte: new Date(today.getTime() + 21 * DAY) } }, orderBy: { date: "asc" }, take: 5 }),
   ]);
   const notices: RailNotice[] = festivals.map((f) => {
-    const days = Math.round((new Date(f.date).getTime() - today.getTime()) / DAY);
+    const days = indiaDaysUntil(f.date);
     const name = locale === "hi" && f.nameHi ? f.nameHi : f.name;
     return {
       id: f.id,

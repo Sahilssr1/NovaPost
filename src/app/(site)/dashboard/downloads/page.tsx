@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
+import { formatIndia } from "@/lib/india-time";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ButtonLink } from "@/components/ui/Button";
 
@@ -40,7 +41,7 @@ export default async function DownloadsPage() {
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{d.design?.title ?? "Deleted design"}{d.design?.deletedAt && <span className="font-normal text-muted"> (in Trash)</span>}</p>
                 <p className="text-xs text-muted">
-                  {d.createdAt.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} · {d.scale}×
+                  {formatIndia(d.createdAt, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} · {d.scale}×
                 </p>
               </div>
               <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${TONE[d.format] ?? "bg-paper"}`}>{d.format === "WEBM" ? "Video" : d.format}</span>

@@ -172,6 +172,8 @@ export const pageSchema = z.object({
   id: z.string().max(64),
   background: backgroundSchema,
   elements: z.array(elementSchema).max(500),
+  /** template this page was added from in the editor (it counts for the download price, see lib/template-price.ts) */
+  templateId: z.string().max(64).optional(),
 });
 export type DesignPage = z.infer<typeof pageSchema>;
 

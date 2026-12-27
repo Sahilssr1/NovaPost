@@ -2,6 +2,7 @@ import "server-only";
 import type { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "./db";
+import { formatIndia, indiaToday } from "./india-time";
 import { TIERS } from "./tiers";
 
 export const templateQuerySchema = z.object({
@@ -99,8 +100,7 @@ export async function searchTemplates(query: TemplateQuery, userId?: string | nu
 }
 
 export async function upcomingFestivals(limit = 12) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = indiaToday();
   return prisma.festival.findMany({
     where: { active: true, date: { gte: today } },
     orderBy: { date: "asc" },
@@ -121,7 +121,7 @@ export async function getFacets(locale: "en" | "hi" = "en") {
   return {
     categories: categories.map((c) => ({ value: c.slug, label: hi && c.nameHi ? c.nameHi : c.name })),
     industries: industries.map((c) => ({ value: c.slug, label: hi && c.nameHi ? c.nameHi : c.name })),
-    festivals: festivals.map((c) => ({ value: c.slug, label: `${hi && c.nameHi ? c.nameHi : c.name} · ${c.date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "2-digit" })}` })),
+    festivals: festivals.map((c) => ({ value: c.slug, label: `${hi && c.nameHi ? c.nameHi : c.name} · ${formatIndia(c.date, { day: "numeric", month: "short", year: "2-digit" })}` })),
     languages: languages.map((l) => ({ value: l.code, label: `${l.nativeName} (${l.name})` })),
     formats: FORMATS.map((f) => ({ value: f.key, label: hi ? f.nameHi : f.name })),
   };

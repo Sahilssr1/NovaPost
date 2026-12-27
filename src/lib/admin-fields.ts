@@ -1,3 +1,5 @@
+import { formatIndia } from "./india-time";
+
 /**
  * Client-side form layout for the admin catalogue pages. The server-side rules
  * live in admin-entities.ts; keep the keys in step with those schemas.
@@ -18,7 +20,7 @@ export type EntityUi = {
 const FESTIVAL_TYPES = ["HINDU", "MUSLIM", "SIKH", "CHRISTIAN", "JAIN", "BUDDHIST", "NATIONAL", "INTERNATIONAL", "REGIONAL", "ANNIVERSARY", "AWARENESS"];
 const cap = (s: string) => s.charAt(0) + s.slice(1).toLowerCase();
 const rupees = (paise: unknown) => `₹${(Number(paise) / 100).toLocaleString("en-IN")}`;
-const day = (d: unknown) => (d ? new Date(String(d)).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "");
+const day = (d: unknown) => (d ? formatIndia(String(d), { day: "numeric", month: "short", year: "numeric" }) : "");
 
 const nameFields: FieldDef[] = [
   { key: "name", label: "Name (English)", type: "text", required: true, half: true },

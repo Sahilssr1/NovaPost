@@ -3,7 +3,8 @@ import { prisma } from "@/lib/db";
 import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
 import { chargeDownload, downloadCost, getCreditConfig, getWallet } from "@/lib/credits";
 import { getEntitlements } from "@/lib/plans";
-import { asTier, includedTier } from "@/lib/tiers";
+import { includedTier } from "@/lib/tiers";
+import { pricedTemplate } from "@/lib/template-price";
 import { recordCreatorEarning } from "@/lib/creators";
 
 export const GET = handler(async () => {
@@ -29,20 +30,21 @@ export const POST = handler(async (req: Request) => {
       dryRun: z.boolean().optional().default(false),
     }),
   );
-  const design = await prisma.design.findFirst({ where: { id: body.designId, userId: user.id, deletedAt: null }, include: { template: { select: { isPremium: true, tier: true } } } });
+  const design = await prisma.design.findFirst({ where: { id: body.designId, userId: user.id, deletedAt: null }, select: { id: true, title: true, templateId: true, data: true } });
   if (!design) throw new HttpError(404, "Design not found");
   const transparent = body.transparent && body.format === "PNG";
   const scale = body.format === "WEBM" || body.format === "MP4" ? 1 : body.scale;
 
   const [cfg, ent] = await Promise.all([getCreditConfig(), getEntitlements(user.id)]);
   const included = { tier: includedTier(ent.limits), hdUpTo: Number(ent.limits.maxExportScale) || 1 };
-  const tier = design.template ? asTier(design.template.tier, design.template.isPremium) : "ESSENTIALS";
+  const { templateId, tier } = await pricedTemplate(design);
   const price = downloadCost(cfg, { format: body.format, scale, tier, transparent }, included);
 
-  // Same design, format and size again soon after is free (failed or repeated downloads)
+  // Same design, format and size again soon after is free (failed or repeated downloads), unless it costs more now
+  // than what was paid (a Premium template was added since)
   const since = new Date(Date.now() - cfg.freeRedownloadHours * 3600_000);
   const recent = cfg.freeRedownloadHours > 0
-    ? await prisma.download.findFirst({ where: { userId: user.id, designId: design.id, format: body.format, scale, transparent, createdAt: { gte: since }, credits: { gt: 0 } }, select: { id: true } })
+    ? await prisma.download.findFirst({ where: { userId: user.id, designId: design.id, format: body.format, scale, transparent, createdAt: { gte: since }, credits: { gte: Math.max(1, price.cost) } }, select: { id: true } })
     : null;
   const cost = recent ? 0 : price.cost;
   const label = recent ? "Free re-download" : price.label;
@@ -53,9 +55,9 @@ export const POST = handler(async (req: Request) => {
   }
 
   const r = await chargeDownload(user.id, cost, `${label} · ${design.title}`.slice(0, 120), (tx) =>
-    tx.download.create({ data: { userId: user.id, designId: design.id, templateId: design.templateId, format: body.format, scale, transparent, credits: cost } }),
+    tx.download.create({ data: { userId: user.id, designId: design.id, templateId, format: body.format, scale, transparent, credits: cost } }),
   );
   // the template's creator earns from paid downloads (src/lib/creators.ts has the rules)
-  if (cost > 0 && design.templateId) await recordCreatorEarning(r.downloadId);
+  if (cost > 0 && templateId) await recordCreatorEarning(r.downloadId);
   return ok({ allowed: true, downloadId: r.downloadId, charged: cost, balance: r.balance });
 });

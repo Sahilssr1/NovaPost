@@ -4,6 +4,7 @@ import { FORMATS } from "@/lib/design/formats";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
 import { TemplateCard, type CardTemplate } from "@/components/templates/TemplateCard";
 import { thumbSrc } from "@/lib/thumbs";
+import { formatIndia, indiaDaysUntil } from "@/lib/india-time";
 import { Reveal } from "./Reveal";
 
 export function SectionHead({ eyebrow, title, sub, href, linkLabel }: { eyebrow?: string; title: string; sub?: string; href?: string; linkLabel?: string }) {
@@ -102,16 +103,14 @@ export type FestivalWithTemplates = {
 };
 
 export function FestivalCard({ f, locale }: { f: FestivalWithTemplates; locale: "en" | "hi" }) {
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const days = Math.round((new Date(f.date).getTime() - today.getTime()) / 86400000);
+  const days = indiaDaysUntil(f.date);
   const when = days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;
   return (
     <Link href={`/templates?festival=${f.slug}`} className="group flex w-[290px] shrink-0 flex-col overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-lift sm:w-auto">
       <div className="flex items-start gap-4 p-5">
         <div className="grid w-16 shrink-0 place-items-center rounded-2xl py-2 text-white" style={{ background: f.color ?? "#7955E9" }}>
-          <span className="text-2xl font-extrabold leading-none">{new Date(f.date).getDate()}</span>
-          <span className="text-xs font-bold uppercase">{new Date(f.date).toLocaleDateString("en-IN", { month: "short" })}</span>
+          <span className="text-2xl font-extrabold leading-none">{formatIndia(f.date, { day: "numeric" })}</span>
+          <span className="text-xs font-bold uppercase">{formatIndia(f.date, { month: "short" })}</span>
         </div>
         <div className="min-w-0">
           <p className={`font-display text-lg font-bold leading-tight ${locale === "hi" ? "hindi" : ""}`}>{locale === "hi" && f.nameHi ? f.nameHi : f.name}</p>

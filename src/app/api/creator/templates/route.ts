@@ -4,6 +4,7 @@ import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
 import { slugify } from "@/lib/validation";
 import { getFormat } from "@/lib/design/formats";
 import { designDocSchema } from "@/lib/design/types";
+import { templatesUsed } from "@/lib/template-price";
 import { logActivity } from "@/lib/activity";
 import { submitSchema } from "@/lib/creator-rules";
 import { getCreatorConfig } from "@/lib/creators";
@@ -41,13 +42,12 @@ export const POST = handler(async (req: Request) => {
   const design = await prisma.design.findFirst({ where: { id: body.designId, userId: user.id, deletedAt: null } });
   if (!design) throw new HttpError(404, "Design not found");
   // A design opened from someone else's template (a Kalavix one or another creator's) is not the creator's own work.
-  if (design.templateId) {
-    const source = await prisma.template.findUnique({ where: { id: design.templateId }, select: { createdById: true } });
-    if (source && source.createdById !== user.id) throw new HttpError(409, "This design started from a Kalavix template, so it can't be submitted. Submit designs you made from a blank page.");
-  }
+  const used = await prisma.template.findMany({ where: { id: { in: templatesUsed(design) } }, select: { createdById: true } });
+  if (used.some((t) => t.createdById !== user.id)) throw new HttpError(409, "This design uses a Kalavix template, so it can't be submitted. Submit designs you made from a blank page.");
   const doc = designDocSchema.safeParse(design.data);
   if (!doc.success) throw new HttpError(400, "This design can't be submitted. Open it in the editor, save it, and try again.");
   if (!doc.data.pages.some((p) => p.elements.length > 0)) throw new HttpError(400, "This design is empty.");
+  for (const p of doc.data.pages) delete p.templateId; // it becomes a template of its own
   const already = await prisma.template.findFirst({ where: { createdById: user.id, status: { in: ["PENDING_REVIEW", "PUBLISHED"] }, title: body.title }, select: { id: true } });
   if (already) throw new HttpError(409, "You already have a template with this title.");
 

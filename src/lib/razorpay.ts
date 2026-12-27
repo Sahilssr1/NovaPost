@@ -4,6 +4,7 @@ import { prisma } from "./db";
 import { HttpError } from "./http";
 import { logActivity } from "./activity";
 import { addPurchasedCredits } from "./credits";
+import { addInterval } from "./plan-dates";
 
 /**
  * Razorpay integration (Orders API + Checkout). Orders are created server-side
@@ -48,13 +49,6 @@ export function verifyWebhookSignature(rawBody: string, signature: string | null
   if (!secret || !signature) return false;
   const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
   return safeEqualHex(expected, signature);
-}
-
-function addInterval(from: Date, interval: string) {
-  const d = new Date(from);
-  if (interval === "YEARLY") d.setFullYear(d.getFullYear() + 1);
-  else d.setMonth(d.getMonth() + 1);
-  return d;
 }
 
 /**

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Clock } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { formatIndia, indiaToday } from "@/lib/india-time";
 import type { CurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/locale";
 import { templatesFor } from "@/lib/templates";
@@ -19,8 +20,7 @@ function ago(d: Date) {
 /** Home for signed-in users: search-first, one-tap formats, recent work, festival reminders. */
 export async function SignedInHome({ user }: { user: CurrentUser }) {
   const { locale, t } = await getT();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = indiaToday();
   const [recent, festivals, trending] = await Promise.all([
     prisma.design.findMany({ where: { userId: user.id, deletedAt: null }, orderBy: { updatedAt: "desc" }, take: 6, select: { id: true, title: true, width: true, height: true, thumbnailUrl: true, updatedAt: true } }),
     prisma.festival.findMany({
@@ -46,7 +46,7 @@ export async function SignedInHome({ user }: { user: CurrentUser }) {
               <span className="font-semibold text-white/80">Namaste, {first} 🙏</span>
               {festivals[0] && (
                 <Link href={`/templates?festival=${festivals[0].slug}`} className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold ring-1 ring-white/20 hover:bg-white/15">
-                  <span className="size-1.5 rounded-full bg-sun" /> {t("home.next")}: {locale === "hi" && festivals[0].nameHi ? festivals[0].nameHi : festivals[0].name} · {new Date(festivals[0].date).toLocaleDateString(locale === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" })}
+                  <span className="size-1.5 rounded-full bg-sun" /> {t("home.next")}: {locale === "hi" && festivals[0].nameHi ? festivals[0].nameHi : festivals[0].name} · {formatIndia(festivals[0].date, { day: "numeric", month: "short" }, locale === "hi" ? "hi-IN" : "en-IN")}
                 </Link>
               )}
             </div>

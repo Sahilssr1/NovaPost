@@ -1,4 +1,5 @@
 import { AdminIcon as DynamicIcon } from "@/components/admin/AdminIcon";
+import { formatIndia } from "@/lib/india-time";
 
 export function PageHead({ title, sub, children }: { title: string; sub?: string; children?: React.ReactNode }) {
   return (
@@ -96,6 +97,6 @@ export function StatusPill({ status }: { status: string }) {
   return <span className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide ${map[status] ?? "bg-ink/5 text-muted"}`}>{status.toLowerCase().replace("_", " ")}</span>;
 }
 
-export const dateIN = (d: string | Date | null | undefined) => (d ? new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" }) : "—");
+export const dateIN = (d: string | Date | null | undefined) => (d ? formatIndia(d, { day: "numeric", month: "short", year: "numeric" }) : "—");
 export const dateTimeIN = (d: string | Date | null | undefined) =>
-  d ? new Date(d).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";
+  d ? formatIndia(d, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : "—";

@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "@/lib/db";
+import { formatIndia } from "@/lib/india-time";
 import { FORMATS } from "@/lib/design/formats";
 import { LAYOUTS, PALETTES } from "@/lib/design/generator";
 import type { TemplateOptions } from "@/components/admin/TemplatesManager";
@@ -15,7 +16,7 @@ export async function loadTemplateOptions(): Promise<TemplateOptions> {
   ]);
   return {
     categories,
-    festivals: festivals.map((f) => ({ id: f.id, name: `${f.name} (${f.date.getFullYear()})` })),
+    festivals: festivals.map((f) => ({ id: f.id, name: `${f.name} (${formatIndia(f.date, { year: "numeric" })})` })),
     industries,
     languages,
     licenses: licenses.map((l) => ({ id: l.id, name: l.name })),

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Search, ArrowRight, TrendingUp, CalendarHeart, LayoutTemplate, Loader2, Crown } from "lucide-react";
 import { FORMATS } from "@/lib/design/formats";
 import { thumbSrc } from "@/lib/thumbs";
+import { formatIndia } from "@/lib/india-time";
 
 const SUGGEST = [
   "Diwali offer post", "Diwali wishes", "Good morning Hindi", "Restaurant menu offer", "Real estate new launch", "Admission open", "Eid Mubarak",
@@ -174,7 +175,7 @@ export function HeroSearch({ placeholder, popularLabel, variant = "dark" }: { pl
           <button type="button" onClick={() => go(`/templates?festival=${f.slug}`)} className={rowCls(`f:${f.slug}`)}>
             <CalendarHeart className="size-4 shrink-0 text-coral" />
             <span className="min-w-0 flex-1 truncate">{f.name}</span>
-            <span className="shrink-0 text-xs text-muted">{new Date(f.date).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}</span>
+            <span className="shrink-0 text-xs text-muted">{formatIndia(f.date, { day: "numeric", month: "short" })}</span>
           </button>
         </li>
       ))}

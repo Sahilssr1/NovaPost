@@ -23,6 +23,7 @@ export default async function EditorPage({ params }: { params: Promise<{ id: str
       title={design.title}
       format={design.format}
       doc={parsed.data}
+      updatedAt={design.updatedAt.getTime()}
       isPremium={!!design.template?.isPremium}
       plan={{ name: ent.planName, maxExportScale: L.maxExportScale, pdfExport: !!L.pdfExport, videoExport: !!L.videoExport, premiumTemplates: !!L.premiumTemplates }}
       backHref="/dashboard"

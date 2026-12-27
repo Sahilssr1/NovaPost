@@ -4,8 +4,11 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Coins, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
 import { api, cn, formatINR } from "@/lib/client";
+import { addInterval } from "@/lib/plan-dates";
+import { formatIndia, indiaDaysUntil } from "@/lib/india-time";
 
 /** Plan perks about AI (e.g. "20 AI credits / month") stay hidden until AI is switched on. */
 /** hides plan lines for features that are switched off (AI, team seats) */
@@ -71,17 +74,31 @@ export function useCheckout() {
   };
 }
 
-export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: { plans: PlanView[]; currentPlan: string | null; paymentsEnabled: boolean; loggedIn: boolean }) {
+/** The paid plan the user is on now. */
+type RunningPlan = { code: string; name: string; periodEnd: Date | string };
+
+const longDate = (d: Date | string) => formatIndia(d, { day: "numeric", month: "long", year: "numeric" });
+const dayCount = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
+
+export function PricingTable({ plans, currentPlan, running = null, paymentsEnabled, loggedIn }: { plans: PlanView[]; currentPlan: string | null; running?: RunningPlan | null; paymentsEnabled: boolean; loggedIn: boolean }) {
   const [yearly, setYearly] = useState(false);
+  /** plan waiting for a yes in the "Renew / Switch" window */
+  const [confirm, setConfirm] = useState<PlanView | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
 
   const checkout = useCheckout();
+  const interval = yearly ? "YEARLY" : "MONTHLY";
   const buy = async (plan: PlanView) => {
     if (!loggedIn) return router.push(`/signup?next=/pricing`);
+    setConfirm(null); // the payment window can't open on top of ours
     setBusy(plan.code);
-    await checkout({ planCode: plan.code, interval: yearly ? "YEARLY" : "MONTHLY" }, { message: `You're on ${plan.name} now. Your monthly credits are ready.`, go: "/dashboard/credits" }, () => setBusy(null));
+    const message = running?.code === plan.code ? `${plan.name} renewed. Thank you!` : `You're on ${plan.name} now. Your monthly credits are ready.`;
+    await checkout({ planCode: plan.code, interval }, { message, go: running?.code === plan.code ? "/dashboard/subscription" : "/dashboard/credits" }, () => setBusy(null));
   };
+  const renewing = !!confirm && confirm.code === running?.code;
+  // days of the current plan that end when another plan is bought (see markPaymentPaid in lib/razorpay.ts)
+  const daysLeft = running ? Math.max(1, indiaDaysUntil(running.periodEnd)) : 0;
 
   return (
     <div>
@@ -125,12 +142,19 @@ export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: 
                 ))}
               </ul>
               <div className="mt-8">
-                {isCurrent ? (
+                {running && isCurrent && price > 0 ? (
+                  <>
+                    <Button variant={p.highlight ? "sun" : "primary"} className="w-full" loading={busy === p.code} disabled={!paymentsEnabled || !!busy} onClick={() => setConfirm(p)}>
+                      {yearly ? "Renew for 1 year" : "Renew for 1 month"}
+                    </Button>
+                    <p className={cn("mt-2 text-center text-xs", p.highlight ? "text-white/75" : "text-muted")}>Your current plan, until {longDate(running.periodEnd)}</p>
+                  </>
+                ) : isCurrent ? (
                   <Button variant={p.highlight ? "sun" : "outline"} className="w-full" disabled>Your current plan</Button>
                 ) : price === 0 ? (
                   <Button variant="outline" className="w-full" onClick={() => router.push(loggedIn ? "/dashboard" : "/signup")}>{loggedIn ? "Go to dashboard" : "Start free"}</Button>
                 ) : (
-                  <Button variant={p.highlight ? "sun" : "primary"} className="w-full" loading={busy === p.code} disabled={!paymentsEnabled || !!busy} onClick={() => buy(p)}>
+                  <Button variant={p.highlight ? "sun" : "primary"} className="w-full" loading={busy === p.code} disabled={!paymentsEnabled || !!busy} onClick={() => (running ? setConfirm(p) : buy(p))}>
                     {paymentsEnabled ? `Get ${p.name}` : "Payments not enabled"}
                   </Button>
                 )}
@@ -139,6 +163,29 @@ export function PricingTable({ plans, currentPlan, paymentsEnabled, loggedIn }: 
           );
         })}
       </div>
+      <Modal open={!!confirm} onClose={() => setConfirm(null)} title={confirm ? `${renewing ? "Renew" : "Change to"} ${confirm.name}${renewing ? "" : "?"}` : ""}>
+        {confirm && running && (
+          <div className="space-y-4 text-[15px]">
+            {renewing ? (
+              <p>
+                Your {confirm.name} plan runs until <b>{longDate(running.periodEnd)}</b>. Renewing adds {yearly ? "1 year" : "1 month"}, so it will run until <b>{longDate(addInterval(running.periodEnd, interval))}</b>. No days are lost.
+              </p>
+            ) : (
+              <>
+                <p className="rounded-2xl bg-coral-soft p-4 text-ink">
+                  Your <b>{running.name}</b> plan ends as soon as you pay. It has <b>{dayCount(daysLeft)}</b> left (until {longDate(running.periodEnd)}), and <b>you will lose those days</b>.
+                </p>
+                <p>{confirm.name} starts today and runs until <b>{longDate(addInterval(new Date(), interval))}</b>. Credits you bought separately stay in your account.</p>
+                <p className="text-muted">To use every day you paid for, change your plan after {longDate(running.periodEnd)}.</p>
+              </>
+            )}
+            <div className="flex gap-2 pt-1">
+              <Button variant="outline" className="flex-1" onClick={() => setConfirm(null)}>{renewing ? "Cancel" : `Keep ${running.name}`}</Button>
+              <Button className="flex-1" onClick={() => buy(confirm)}>Pay {formatINR(yearly ? confirm.priceYearlyPaise : confirm.priceMonthlyPaise)}</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }

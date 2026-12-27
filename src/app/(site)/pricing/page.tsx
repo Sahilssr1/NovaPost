@@ -49,6 +49,7 @@ export default async function PricingPage() {
           };
         })}
         currentPlan={ent?.planCode ?? null}
+        running={ent?.periodEnd ? { code: ent.planCode, name: ent.planName, periodEnd: ent.periodEnd } : null}
         paymentsEnabled={paymentsEnabled}
         loggedIn={!!user}
       />

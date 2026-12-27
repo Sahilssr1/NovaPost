@@ -23,6 +23,7 @@ export default async function EditTemplatePage({ params }: { params: Promise<{ i
       title={t.title}
       format={t.format}
       doc={parsed.data}
+      updatedAt={t.updatedAt.getTime()}
       isPremium={t.isPremium}
       plan={{ name: "Staff", maxExportScale: 4, pdfExport: true, videoExport: true, premiumTemplates: true }}
       backHref={href("/admin/templates")}

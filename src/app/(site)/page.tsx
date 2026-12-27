@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight, Wand2, MousePointerClick, Download, Quote } from "lucide-react";
 import { prisma } from "@/lib/db";
+import { indiaToday } from "@/lib/india-time";
 import { getT } from "@/lib/locale";
 import { getCurrentUser } from "@/lib/auth";
 import { templatesFor, templateCardSelect } from "@/lib/templates";
@@ -23,8 +24,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const user = await getCurrentUser();
   if (user) return <SignedInHome user={user} />;
   const design = landingDesign((await searchParams).design);
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = indiaToday();
   const [resizeSample, quickPreviews, sFest, sBiz, sSocial, sVideo, sPrint, trending, newest, free, video, festivals, industries, plans, testimonials, totalTemplates] = await Promise.all([
     // "One design. Every size." — a square design for the next festival, else any featured post.
     prisma.template

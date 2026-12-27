@@ -86,8 +86,16 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Text effects + curved text** (`src/lib/design/text-effects.ts`): `effect` and `curve` on text elements. **Photo looks**
   (`src/lib/design/photo-filters.ts`): one colour matrix for all `filters` except blur. Both are drawn twice, in `Canvas.tsx`
   (editor + downloads) and `svg.ts` (previews), so change them together. Curved text boxes are resized with `withCurveBox`.
-- **Editor saving:** the store holds one doc for the whole app (`docId` says whose it is). When a copy opens, the old editor is
-  still mounted for a moment, so it must only save when `docId` is its own id.
+- **Editor saving** (`src/components/editor/useAutosave.ts`): one save at a time, changes made meanwhile are saved next, failed
+  saves retry, and leaving (Back, tab closed, browser back) sends what is unsaved. The store holds one doc for the whole app
+  (`docId` says whose it is), so never save it under another id. Browser back/forward reopens the page with old props:
+  open docs with `openDoc`, which prefers the newer copy from this tab.
+- **Dates:** the server clock is UTC; festivals are stored as midnight in India. Use `src/lib/india-time.ts` (`indiaToday`,
+  `indiaDaysUntil`, `formatIndia`) for dates people see, not `setHours(0)` / `getDate()` / `toLocaleDateString()`.
+- **Download price** = highest tier used in the design (`src/lib/template-price.ts`): `design.templateId` (kept by copies, pass
+  `sourceId` when creating one) and `page.templateId` (set when a template is added in the editor, never in admin templates).
+- **Changing plans:** same plan = time added after the end date; another plan starts at once and the old plan's days are lost
+  (PricingTable warns before paying).
 - **Delete my account** (Settings, `src/lib/account-delete.ts`): removes designs/uploads/kits/profile, keeps payment
   records anonymised (user row → "Deleted user", status DELETED). Staff and creators with unpaid earnings are blocked.
 - **Plan-ending reminders** (`src/lib/reminders.ts`): hourly timer from `src/instrumentation-node.ts` (production only),

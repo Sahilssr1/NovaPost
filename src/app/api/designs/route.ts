@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
-import { createDesign } from "@/lib/designs";
+import { createDesign, getOwnedDesign } from "@/lib/designs";
 import { designDocSchema, type DesignDoc } from "@/lib/design/types";
 import { blankDesign } from "@/lib/design/generator";
 import { getFormat } from "@/lib/design/formats";
@@ -23,7 +23,8 @@ export const GET = handler(async (req: Request) => {
 
 const createSchema = z.union([
   // must come first: the "blank size" shape below also accepts this body and would drop `data` (a blank copy)
-  z.object({ data: designDocSchema, title: z.string().min(1).max(120), format: z.string().max(40) }),
+  // `sourceId`: the design this is a copy of (the copy keeps its template, so it costs the same to download)
+  z.object({ data: designDocSchema, title: z.string().min(1).max(120), format: z.string().max(40), sourceId: z.string().max(64).optional() }),
   z.object({ templateId: z.string().min(1).max(64), title: z.string().max(120).optional() }),
   z.object({ format: z.string().max(40), width: z.number().int().min(16).max(8000).optional(), height: z.number().int().min(16).max(8000).optional(), title: z.string().max(120).optional() }),
 ]);
@@ -38,7 +39,8 @@ export const POST = handler(async (req: Request) => {
     design = await createDesign(user.id, { title: body.title ?? t.title, format: t.format, data: designDocSchema.parse(t.design), templateId: t.id });
     await prisma.template.update({ where: { id: t.id }, data: { useCount: { increment: 1 } } });
   } else if ("data" in body) {
-    design = await createDesign(user.id, { title: body.title, format: body.format, data: body.data });
+    const source = body.sourceId ? await getOwnedDesign(user.id, body.sourceId) : null;
+    design = await createDesign(user.id, { title: body.title, format: body.format, data: body.data, templateId: source?.templateId ?? undefined });
   } else {
     const fmt = getFormat(body.format);
     const width = body.width ?? fmt?.width;

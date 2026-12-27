@@ -4,6 +4,7 @@ import { Check, X } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { aiCreditsUsedThisMonth, formatINR, getEntitlements } from "@/lib/plans";
+import { formatIndia } from "@/lib/india-time";
 import { razorpayConfigured } from "@/lib/razorpay";
 import { PricingTable } from "@/components/billing/PricingTable";
 
@@ -49,7 +50,7 @@ export default async function SubscriptionPage() {
           <p className="relative text-sm font-semibold text-white/70">Current plan</p>
           <p className="relative mt-1 font-display text-4xl font-extrabold">{ent.planName}</p>
           <p className="relative mt-2 text-sm text-white/75">
-            {ent.periodEnd ? `Renews or ends on ${ent.periodEnd.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}` : "Free forever — upgrade any time."}
+            {ent.periodEnd ? `Active until ${formatIndia(ent.periodEnd, { day: "numeric", month: "long", year: "numeric" })}. It doesn't renew by itself.` : "Free forever — upgrade any time."}
           </p>
           <ul className="relative mt-5 grid gap-2 text-sm sm:grid-cols-2">
             {perks.map((p) => (
@@ -81,10 +82,11 @@ export default async function SubscriptionPage() {
         </section>
       </div>
 
-      <h2 className="mb-4 mt-12 font-display text-2xl font-bold">Change plan</h2>
+      <h2 className="mb-4 mt-12 font-display text-2xl font-bold">{ent.periodEnd ? "Renew or change plan" : "Change plan"}</h2>
       <PricingTable
         plans={plans.map((p) => ({ id: p.id, code: p.code, name: p.name, tagline: p.tagline, priceMonthlyPaise: p.priceMonthlyPaise, priceYearlyPaise: p.priceYearlyPaise, features: (p.features as string[]) ?? [], highlight: p.highlight, monthlyCredits: Number(((p.limits ?? {}) as { monthlyCredits?: number }).monthlyCredits ?? 0) }))}
         currentPlan={ent.planCode}
+        running={ent.periodEnd ? { code: ent.planCode, name: ent.planName, periodEnd: ent.periodEnd } : null}
         paymentsEnabled={razorpayConfigured()}
         loggedIn
       />
@@ -101,7 +103,7 @@ export default async function SubscriptionPage() {
             <tbody className="divide-y divide-line">
               {payments.map((p) => (
                 <tr key={p.id}>
-                  <td className="px-5 py-3">{p.createdAt.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</td>
+                  <td className="px-5 py-3">{formatIndia(p.createdAt, { day: "numeric", month: "short", year: "numeric" })}</td>
                   <td className="px-5 py-3">{p.plan ? `${p.plan.name} · ${p.interval === "YEARLY" ? "Yearly" : "Monthly"}` : `${p.credits} credits recharge`}</td>
                   <td className="px-5 py-3 tabular-nums">{formatINR(p.amountPaise)}</td>
                   <td className="px-5 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[p.status] ?? "bg-paper"}`}>{p.status === "CREATED" ? "Pending" : p.status === "PAID" ? "Paid" : "Failed"}</span></td>

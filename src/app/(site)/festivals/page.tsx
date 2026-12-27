@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getT } from "@/lib/locale";
 import { FestivalCard, typeLabel } from "@/components/marketing/Sections";
 import { FESTIVAL_TYPES } from "@/lib/validation";
+import { formatIndia, indiaToday } from "@/lib/india-time";
 
 export const metadata: Metadata = { title: "Festival calendar", description: "Upcoming Indian festivals and important days with ready-made greeting designs." };
 export const dynamic = "force-dynamic";
@@ -13,8 +14,7 @@ const GROUPS: Record<string, string> = { HINDU: "Hindu", MUSLIM: "Muslim", SIKH:
 export default async function FestivalsPage({ searchParams }: { searchParams: Promise<{ type?: string }> }) {
   const { type } = await searchParams;
   const { locale } = await getT();
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = indiaToday();
   const validType = type && (FESTIVAL_TYPES as readonly string[]).includes(type) ? type : undefined;
   const festivals = await prisma.festival.findMany({
     where: { active: true, date: { gte: today }, ...(validType ? { type: validType } : {}) },
@@ -23,7 +23,7 @@ export default async function FestivalsPage({ searchParams }: { searchParams: Pr
   });
   const byMonth = new Map<string, typeof festivals>();
   for (const f of festivals) {
-    const key = f.date.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+    const key = formatIndia(f.date, { month: "long", year: "numeric" });
     byMonth.set(key, [...(byMonth.get(key) ?? []), f]);
   }
   return (
