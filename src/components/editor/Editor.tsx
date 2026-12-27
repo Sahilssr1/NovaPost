@@ -326,7 +326,7 @@ function EditFab({ onOpen }: { onOpen: () => void }) {
     <button
       type="button"
       onClick={onOpen}
-      className="absolute bottom-[108px] right-3 z-20 flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-xl md:bottom-[104px] lg:hidden"
+      className="absolute bottom-[146px] right-3 z-20 flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-xl md:bottom-[104px] lg:hidden"
     >
       <SlidersHorizontal className="size-4" /> {selected.length ? "Edit" : "Page"}
     </button>
@@ -340,25 +340,49 @@ function PagesBar() {
   const doc = useEditor((s) => s.doc);
   const pageIndex = useEditor((s) => s.pageIndex);
   const st = useEditor.getState;
+  // keep the open page and its buttons in view when there are many pages
+  const current = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    current.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [pageIndex, doc.pages.length]);
+  const actions = [
+    { label: "Move page left", icon: ChevronLeft, show: pageIndex > 0, run: () => st().movePage(pageIndex, pageIndex - 1) },
+    { label: "Move page right", icon: ChevronRight, show: pageIndex < doc.pages.length - 1, run: () => st().movePage(pageIndex, pageIndex + 1) },
+    { label: "Duplicate page", icon: Copy, show: true, run: () => st().addPage(true) },
+    {
+      label: "Delete page", icon: Trash2, show: doc.pages.length > 1, danger: true,
+      run: () => {
+        st().removePage(pageIndex);
+        toast.undo(`Page ${pageIndex + 1} deleted`, () => st().undo());
+      },
+    },
+  ].filter((a) => a.show);
   const thumbs = useMemo(() => doc.pages.map((_, i) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(designToSvg(doc, { page: i, maxWidth: 120 }))}`), [doc]);
   return (
     <div className="flex h-[76px] shrink-0 items-center gap-2 overflow-x-auto border-t border-line bg-white px-3 md:h-[92px]" aria-label="Pages">
       {doc.pages.map((p, i) => (
-        <div key={p.id} className="group relative shrink-0">
-          <button type="button" onClick={() => st().setPage(i)} className={cn("block overflow-hidden rounded-lg ring-2 transition", i === pageIndex ? "ring-brand" : "ring-transparent hover:ring-line")} aria-label={`Page ${i + 1}`} aria-current={i === pageIndex}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={thumbs[i]} alt="" className="h-[60px] w-auto bg-white" style={{ aspectRatio: `${doc.width}/${doc.height}` }} />
-          </button>
-          <span className="absolute bottom-1 left-1 rounded bg-night/70 px-1 text-[10px] font-semibold text-white">{i + 1}</span>
+        <div key={p.id} ref={i === pageIndex ? current : undefined} className="flex shrink-0 scroll-mx-3 items-center gap-1.5">
+          <div className="group relative">
+            <button type="button" onClick={() => st().setPage(i)} className={cn("block overflow-hidden rounded-lg ring-2 transition", i === pageIndex ? "ring-brand" : "ring-transparent hover:ring-line")} aria-label={`Page ${i + 1}`} aria-current={i === pageIndex}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={thumbs[i]} alt="" className="h-[60px] w-auto bg-white" style={{ aspectRatio: `${doc.width}/${doc.height}` }} />
+            </button>
+            <span className="absolute bottom-1 left-1 rounded bg-night/70 px-1 text-[10px] font-semibold text-white">{i + 1}</span>
+            {/* with a mouse: small buttons on the picture, shown (and clickable) only while pointing at it */}
+            {i === pageIndex && (
+              <div className="pointer-events-none absolute -top-1 left-0 z-10 hidden gap-0.5 opacity-0 transition focus-within:pointer-events-auto focus-within:opacity-100 group-hover:pointer-events-auto group-hover:opacity-100 md:[@media(hover:hover)]:flex">
+                {actions.map((a) => (
+                  <button key={a.label} type="button" aria-label={a.label} title={a.label} onClick={a.run} className={cn("grid size-5 place-items-center rounded bg-white shadow", a.danger && "text-coral")}><a.icon className="size-3" /></button>
+                ))}
+              </div>
+            )}
+          </div>
+          {/* phones and tablets have no pointing, so there the buttons stand next to the page, always visible */}
           {i === pageIndex && (
-            <div className="absolute -top-1 right-0 flex gap-0.5 opacity-0 transition group-hover:opacity-100">
-              {i > 0 && <button type="button" aria-label="Move page left" onClick={() => st().movePage(i, i - 1)} className="grid size-5 place-items-center rounded bg-white shadow"><ChevronLeft className="size-3" /></button>}
-              {i < doc.pages.length - 1 && <button type="button" aria-label="Move page right" onClick={() => st().movePage(i, i + 1)} className="grid size-5 place-items-center rounded bg-white shadow"><ChevronRight className="size-3" /></button>}
-              <button type="button" aria-label="Duplicate page" onClick={() => st().addPage(true)} className="grid size-5 place-items-center rounded bg-white shadow"><Copy className="size-3" /></button>
-              {doc.pages.length > 1 && <button type="button" aria-label="Delete page" onClick={() => {
-                    st().removePage(i);
-                    toast.undo(`Page ${i + 1} deleted`, () => st().undo());
-                  }} className="grid size-5 place-items-center rounded bg-white text-coral shadow"><Trash2 className="size-3" /></button>}
+            <div className="flex rounded-xl bg-paper ring-1 ring-line md:[@media(hover:hover)]:hidden">
+              {actions.map((a) => (
+                <button key={a.label} type="button" aria-label={a.label} onClick={a.run} className={cn("grid h-11 w-10 place-items-center rounded-xl active:bg-ink/10", a.danger ? "text-coral" : "text-ink/80")}><a.icon className="size-[18px]" /></button>
+              ))}
             </div>
           )}
         </div>

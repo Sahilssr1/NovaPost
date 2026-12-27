@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
+import { WELCOME_USED } from "./welcome-credits";
 
 const DAY = 86400000;
 /** India time (UTC+5:30): the server may run in UTC, but "today" means today in India. */
@@ -36,7 +37,7 @@ export async function getAdminStats() {
     prisma.subscription.groupBy({ by: ["planId"], where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date(now) } }, _count: true }),
     prisma.template.findMany({ orderBy: { useCount: "desc" }, take: 6, select: { id: true, title: true, useCount: true, format: true, thumbnailUrl: true, updatedAt: true } }),
     prisma.download.groupBy({ by: ["format"], _count: true }),
-    prisma.activityLog.findMany({ orderBy: { createdAt: "desc" }, take: 8, include: { user: { select: { name: true, email: true } } } }),
+    prisma.activityLog.findMany({ where: { action: { not: WELCOME_USED } }, orderBy: { createdAt: "desc" }, take: 8, include: { user: { select: { name: true, email: true } } } }),
     prisma.template.findMany({
       where: { status: "PUBLISHED", publishedAt: { not: null } },
       orderBy: { publishedAt: "desc" },

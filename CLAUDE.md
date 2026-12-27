@@ -98,6 +98,13 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   (PricingTable warns before paying).
 - **Delete my account** (Settings, `src/lib/account-delete.ts`): removes designs/uploads/kits/profile, keeps payment
   records anonymised (user row → "Deleted user", status DELETED). Staff and creators with unpaid earnings are blocked.
+- **Welcome credits are given once per email** (`src/lib/welcome-credits.ts`): deleting an account leaves a keyed hash of the
+  email in the activity log; every place that creates a user must set `creditsInitialised: await welcomeUsed(email)`.
+- **Hindi:** short labels in `src/lib/i18n.ts`; Pricing, Credits, Subscription, Settings and Downloads texts in
+  `src/lib/i18n-account.ts` (`accountText(locale)`, bold words with `<Rich />`). Plan texts, credit history and server messages are
+  stored in English and shown through `dbText`; when you change one in `prisma/catalog.ts` or a message, add its Hindi there.
+- **Festival dates:** the seed never changes festivals that exist. Correct a date in `prisma/catalog.ts` and add it to
+  `prisma/festival-dates.ts` (run once on the server; it skips dates an admin changed).
 - **Plan-ending reminders** (`src/lib/reminders.ts`): hourly timer from `src/instrumentation-node.ts` (production only),
   one email 3 days before `currentPeriodEnd` (`Subscription.reminderSentAt`); bell notice from 5 days (AppShell).
 

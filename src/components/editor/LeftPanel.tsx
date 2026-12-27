@@ -163,10 +163,10 @@ function TemplatesPanel() {
         const p = new URLSearchParams({ pageSize: "40", page: String(nextPage), sort });
         if (q.trim()) p.set("q", q.trim());
         if (category) p.set("category", category);
+        // the server picks the shape, so the count and "Load more" are right too
+        if (sameSize) p.set("ratio", String(doc.width / doc.height));
         const r = await api<{ items: TplCard[]; total: number; page: number; pages: number }>(`/api/templates?${p}`);
-        const ratio = doc.width / doc.height;
-        const visible = sameSize ? r.items.filter((t) => Math.abs(t.width / t.height - ratio) < 0.02) : r.items;
-        setItems((cur) => (append ? [...cur, ...visible] : visible));
+        setItems((cur) => (append ? [...cur, ...r.items] : r.items));
         setTotal(r.total);
         setPage(r.page);
         setPages(r.pages);

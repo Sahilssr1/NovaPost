@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { sendWelcomeEmail } from "@/lib/welcome-email";
 import { getWallet } from "@/lib/credits";
+import { welcomeUsed } from "@/lib/welcome-credits";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -75,6 +76,7 @@ export async function GET(req: Request) {
         email,
         name: name.slice(0, 80),
         passwordHash: await hashPassword(randomBytes(32).toString("base64url")), // unusable; they sign in with Google
+        creditsInitialised: await welcomeUsed(email), // true = no welcome credits this time
         profile: { create: {} },
         brandKits: { create: { name: "My Brand", isDefault: true, colors: ["#7955E9", "#FF6B4A", "#FFD447"], fonts: { heading: "Bricolage Grotesque", body: "Poppins" }, socials: {} } },
       },

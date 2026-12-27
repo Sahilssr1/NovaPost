@@ -7,6 +7,7 @@ import { logActivity } from "./activity";
 import { escapeHtml, sendMail } from "./mail";
 import { brandedEmail } from "./email-brand";
 import { sendWelcomeEmail } from "./welcome-email";
+import { welcomeUsed } from "./welcome-credits";
 
 /** Sign-up with an email code: the account is only created once the 6-digit code from the email is entered. */
 export const CODE_TTL_MINUTES = 15;
@@ -55,6 +56,7 @@ export async function createAccount(input: { email: string; name: string; passwo
       email: input.email,
       name: input.name,
       passwordHash: input.passwordHash,
+      creditsInitialised: await welcomeUsed(input.email), // true = no welcome credits this time
       profile: { create: {} },
       brandKits: { create: { name: "My Brand", isDefault: true, colors: ["#7955E9", "#FF6B4A", "#FFD447"], fonts: { heading: "Bricolage Grotesque", body: "Poppins" }, socials: {} } },
     },

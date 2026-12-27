@@ -3,11 +3,13 @@ import { useEffect, useState } from "react";
 import { Monitor, Moon, Sun, Check } from "lucide-react";
 import { cn } from "@/lib/client";
 import { readTheme, saveTheme, type ThemeChoice } from "@/lib/theme";
+import { accountText, type AccountKey } from "@/lib/i18n-account";
+import type { Locale } from "@/lib/i18n";
 
-const OPTIONS: { value: ThemeChoice; label: string; sub: string; icon: typeof Sun }[] = [
-  { value: "light", label: "Light", sub: "Bright and clear", icon: Sun },
-  { value: "dark", label: "Dark", sub: "Easy on the eyes at night", icon: Moon },
-  { value: "system", label: "System", sub: "Match this device", icon: Monitor },
+const OPTIONS: { value: ThemeChoice; label: AccountKey; sub: AccountKey; icon: typeof Sun }[] = [
+  { value: "light", label: "theme.light", sub: "theme.lightSub", icon: Sun },
+  { value: "dark", label: "theme.dark", sub: "theme.darkSub", icon: Moon },
+  { value: "system", label: "theme.system", sub: "theme.systemSub", icon: Monitor },
 ];
 
 /** Small preview of the site in a theme ("system" shows half light / half dark). */
@@ -32,7 +34,8 @@ function Preview({ mode }: { mode: ThemeChoice }) {
   );
 }
 
-export function ThemePicker() {
+export function ThemePicker({ locale }: { locale: Locale }) {
+  const t = accountText(locale);
   const [choice, setChoice] = useState<ThemeChoice | null>(null);
   useEffect(() => {
     setChoice(readTheme());
@@ -43,8 +46,8 @@ export function ThemePicker() {
 
   return (
     <section className="rounded-3xl border border-line bg-white p-5 sm:p-6 lg:col-span-2" aria-labelledby="appearance-h">
-      <h2 id="appearance-h" className="font-display text-lg font-bold">Appearance</h2>
-      <p className="text-sm text-muted">Choose how Kalavix looks on this device. Your designs and downloads aren&apos;t affected.</p>
+      <h2 id="appearance-h" className="font-display text-lg font-bold">{t("theme.title")}</h2>
+      <p className="text-sm text-muted">{t("theme.sub")}</p>
       <div role="radiogroup" aria-labelledby="appearance-h" className="mt-4 grid gap-3 sm:grid-cols-3">
         {OPTIONS.map((o) => {
           const on = choice === o.value;
@@ -66,10 +69,10 @@ export function ThemePicker() {
               <Preview mode={o.value} />
               <span className="mt-2.5 flex items-center gap-2 px-1">
                 <o.icon className="size-4 text-muted" />
-                <span className="font-semibold">{o.label}</span>
+                <span className="font-semibold">{t(o.label)}</span>
                 {on && <span className="ml-auto grid size-5 place-items-center rounded-full bg-brand text-white"><Check className="size-3.5" /></span>}
               </span>
-              <span className="block px-1 pb-0.5 text-xs text-muted">{o.sub}</span>
+              <span className="block px-1 pb-0.5 text-xs text-muted">{t(o.sub)}</span>
             </button>
           );
         })}

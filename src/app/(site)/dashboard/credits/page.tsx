@@ -6,6 +6,9 @@ import { getCreditConfig, getWallet } from "@/lib/credits";
 import { getEntitlements } from "@/lib/plans";
 import { razorpayConfigured } from "@/lib/razorpay";
 import { includedTier, tierRank } from "@/lib/tiers";
+import { INDIA_TZ, formatIndia, indiaDaysUntil } from "@/lib/india-time";
+import { accountText, dateLocale, dbText, type AccountKey } from "@/lib/i18n-account";
+import { getLocale } from "@/lib/locale";
 import { ButtonLink } from "@/components/ui/Button";
 import { Mandala } from "@/components/marketing/Mandala";
 import { QuickRecharge } from "@/components/billing/PricingTable";
@@ -14,29 +17,25 @@ export const metadata: Metadata = { title: "Credits" };
 export const dynamic = "force-dynamic";
 
 /** Look of each history entry type. */
-const REASON: Record<string, { label: string; icon: typeof Coins; tone: string }> = {
-  SIGNUP_BONUS: { label: "Welcome bonus", icon: Gift, tone: "bg-mint-soft text-[#0F6B4F]" },
-  DOWNLOAD: { label: "Download", icon: ArrowDownToLine, tone: "bg-coral-soft text-[#C2392F]" },
-  MONTHLY: { label: "Monthly plan credits", icon: RefreshCw, tone: "bg-brand-soft text-brand-deep" },
-  RECHARGE: { label: "Recharge", icon: Coins, tone: "bg-sun-soft text-[#8A5A00]" },
-  ADMIN: { label: "Adjusted by Kalavix", icon: ShieldCheck, tone: "bg-paper text-muted" },
+const REASON: Record<string, { label: AccountKey; icon: typeof Coins; tone: string }> = {
+  SIGNUP_BONUS: { label: "reason.bonus", icon: Gift, tone: "bg-mint-soft text-[#0F6B4F]" },
+  DOWNLOAD: { label: "reason.download", icon: ArrowDownToLine, tone: "bg-coral-soft text-[#C2392F]" },
+  MONTHLY: { label: "reason.monthly", icon: RefreshCw, tone: "bg-brand-soft text-brand-deep" },
+  RECHARGE: { label: "reason.recharge", icon: Coins, tone: "bg-sun-soft text-[#8A5A00]" },
+  ADMIN: { label: "reason.admin", icon: ShieldCheck, tone: "bg-paper text-muted" },
 };
 
-const IST = "Asia/Kolkata";
-const dayKey = (d: Date) => d.toLocaleDateString("en-CA", { timeZone: IST });
-const dayLabel = (d: Date) => {
-  const k = dayKey(d);
-  const today = dayKey(new Date());
-  const yesterday = dayKey(new Date(Date.now() - 86400_000));
-  if (k === today) return "Today";
-  if (k === yesterday) return "Yesterday";
-  return d.toLocaleDateString("en-IN", { timeZone: IST, day: "numeric", month: "long", year: "numeric" });
-};
-const time = (d: Date) => d.toLocaleTimeString("en-IN", { timeZone: IST, hour: "numeric", minute: "2-digit" });
 const n = (v: number) => v.toLocaleString("en-IN");
 
 export default async function CreditsPage() {
   const user = await requireUser("/dashboard/credits");
+  const locale = await getLocale();
+  const t = accountText(locale);
+  const date = (d: Date, options: Intl.DateTimeFormatOptions) => formatIndia(d, options, dateLocale(locale));
+  const dayLabel = (d: Date) => {
+    const days = indiaDaysUntil(d);
+    return days === 0 ? t("cr.today") : days === -1 ? t("cr.yesterday") : date(d, { day: "numeric", month: "long", year: "numeric" });
+  };
   const wallet = await getWallet(user.id); // first: it may add this month's entry to the history
   const [prices, history, packs, ent] = await Promise.all([
     getCreditConfig(),
@@ -49,17 +48,17 @@ export default async function CreditsPage() {
   const hdIncluded = Number(ent.limits.maxExportScale) >= 2;
   const costOf = (c: number, included: boolean) => (included ? prices.standard : c);
   const priceTiles = [
-    { label: "Standard", sub: "PNG · JPG · PDF", cost: prices.standard, icon: ImageIcon, tone: "from-[#EFEAFD] to-white text-brand-deep" },
-    { label: "HD", sub: "2× and bigger", cost: costOf(prices.hd, hdIncluded), included: hdIncluded, icon: Sparkles, tone: "from-[#E7F8F0] to-white text-[#0F6B4F]" },
-    { label: "Premium", sub: "Premium templates", cost: costOf(prices.premium, upTo >= 1), included: upTo >= 1, icon: Crown, tone: "from-[#FFF6D1] to-white text-[#8A5A00]" },
-    { label: "Exclusive", sub: "Exclusive templates", cost: costOf(prices.exclusive, upTo >= 2), included: upTo >= 2, icon: Gem, tone: "from-[#F1EAFE] to-white text-[#5B2FC0]" },
-    { label: "Corporate", sub: "Corporate templates", cost: costOf(prices.corporate, upTo >= 3), included: upTo >= 3, icon: Building2, tone: "from-[#EEF0F4] to-white text-ink" },
-    { label: "Transparent", sub: "PNG, no background", cost: prices.transparent, icon: Layers, tone: "from-[#FFE6DF] to-white text-[#C2392F]" },
-    { label: "Video", sub: "Animated reels", cost: prices.video, icon: Clapperboard, tone: "from-[#FFE3EE] to-white text-[#B4235C]" },
+    { label: t("tile.standard"), sub: "PNG · JPG · PDF", cost: prices.standard, icon: ImageIcon, tone: "from-[#EFEAFD] to-white text-brand-deep" },
+    { label: "HD", sub: t("tile.hdSub"), cost: costOf(prices.hd, hdIncluded), included: hdIncluded, icon: Sparkles, tone: "from-[#E7F8F0] to-white text-[#0F6B4F]" },
+    { label: t("tile.premium"), sub: t("tile.premiumSub"), cost: costOf(prices.premium, upTo >= 1), included: upTo >= 1, icon: Crown, tone: "from-[#FFF6D1] to-white text-[#8A5A00]" },
+    { label: t("tile.exclusive"), sub: t("tile.exclusiveSub"), cost: costOf(prices.exclusive, upTo >= 2), included: upTo >= 2, icon: Gem, tone: "from-[#F1EAFE] to-white text-[#5B2FC0]" },
+    { label: t("tile.corporate"), sub: t("tile.corporateSub"), cost: costOf(prices.corporate, upTo >= 3), included: upTo >= 3, icon: Building2, tone: "from-[#EEF0F4] to-white text-ink" },
+    { label: t("tile.transparent"), sub: t("tile.transparentSub"), cost: prices.transparent, icon: Layers, tone: "from-[#FFE6DF] to-white text-[#C2392F]" },
+    { label: t("tile.video"), sub: t("cost.videoSub"), cost: prices.video, icon: Clapperboard, tone: "from-[#FFE3EE] to-white text-[#B4235C]" },
   ];
 
   // this month at a glance
-  const monthStart = new Date(new Date().toLocaleString("en-US", { timeZone: IST }));
+  const monthStart = new Date(new Date().toLocaleString("en-US", { timeZone: INDIA_TZ }));
   monthStart.setDate(1);
   monthStart.setHours(0, 0, 0, 0);
   const thisMonth = history.filter((h) => h.createdAt >= monthStart);
@@ -70,7 +69,7 @@ export default async function CreditsPage() {
   const planPct = wallet.monthlyCredits > 0 ? Math.min(100, Math.round((wallet.planCredits / wallet.monthlyCredits) * 100)) : 0;
   const nextReset = new Date(monthStart);
   nextReset.setMonth(nextReset.getMonth() + 1);
-  const resetLabel = nextReset.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  const resetLabel = nextReset.toLocaleDateString(dateLocale(locale), { day: "numeric", month: "short" });
   const ownShare = wallet.total > 0 ? Math.round((wallet.credits / wallet.total) * 100) : 0;
 
   const groups: { label: string; items: typeof history }[] = [];
@@ -85,11 +84,11 @@ export default async function CreditsPage() {
     <>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Credits</h1>
-          <p className="mt-1 text-muted">Browsing, editing and saving are always free. Credits are used only when you download.</p>
+          <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t("cr.title")}</h1>
+          <p className="mt-1 text-muted">{t("cr.sub")}</p>
         </div>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-brand-soft px-3 py-1.5 text-sm font-bold text-brand-deep">
-          <Crown className="size-4" /> {wallet.planName} plan
+          <Crown className="size-4" /> {t("cr.plan", { name: wallet.planName })}
         </span>
       </div>
 
@@ -103,13 +102,13 @@ export default async function CreditsPage() {
 
           <div className="relative flex items-start justify-between gap-4">
             <div>
-              <p className="text-sm font-semibold text-white/70">Your balance</p>
+              <p className="text-sm font-semibold text-white/70">{t("cr.balance")}</p>
               <p className="mt-1 flex items-baseline gap-2.5">
                 <span className="bg-[linear-gradient(180deg,#FFFFFF,#FFE7A3)] bg-clip-text font-display text-6xl font-extrabold tabular-nums text-transparent sm:text-7xl">{n(wallet.total)}</span>
-                <span className="text-lg font-bold text-sun">credits</span>
+                <span className="text-lg font-bold text-sun">{t("credits")}</span>
               </p>
               <p className="mt-1 text-sm text-white/65">
-                ≈ {n(Math.floor(wallet.total / Math.max(1, prices.standard)))} standard downloads or {n(Math.floor(wallet.total / Math.max(1, prices.video)))} videos
+                {t("cr.approx", { a: n(Math.floor(wallet.total / Math.max(1, prices.standard))), b: n(Math.floor(wallet.total / Math.max(1, prices.video))) })}
               </p>
             </div>
             <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-[linear-gradient(135deg,#FFD447,#FF9F45)] text-ink shadow-[0_12px_30px_-10px_rgb(255_180_70/0.8)] max-sm:hidden">
@@ -127,12 +126,12 @@ export default async function CreditsPage() {
 
           <dl className="relative mt-4 grid grid-cols-2 gap-3 text-sm">
             <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 sm:p-4">
-              <dt className="flex items-center gap-1.5 text-white/70"><span className="size-2 rounded-full bg-sun" /> Your credits</dt>
+              <dt className="flex items-center gap-1.5 text-white/70"><span className="size-2 rounded-full bg-sun" /> {t("cr.own")}</dt>
               <dd className="mt-1 whitespace-nowrap font-display text-2xl font-bold tabular-nums sm:text-3xl">{n(wallet.credits)}</dd>
-              <dd className="text-xs text-white/55">Bought & bonus · never expire</dd>
+              <dd className="text-xs text-white/55">{t("cr.ownSub")}</dd>
             </div>
             <div className="rounded-2xl border border-white/10 bg-white/[0.07] p-3 sm:p-4">
-              <dt className="flex items-center gap-1.5 text-white/70"><span className="size-2 rounded-full bg-[#A78BFA]" /> {wallet.planName} plan</dt>
+              <dt className="flex items-center gap-1.5 text-white/70"><span className="size-2 rounded-full bg-[#A78BFA]" /> {t("cr.plan", { name: wallet.planName })}</dt>
               <dd className="mt-1 whitespace-nowrap font-display text-2xl font-bold tabular-nums sm:text-3xl">
                 {n(wallet.planCredits)}
                 {wallet.monthlyCredits > 0 && <span className="text-xs font-semibold text-white/45 sm:text-base"> / {n(wallet.monthlyCredits)}</span>}
@@ -142,26 +141,26 @@ export default async function CreditsPage() {
                   <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/10" aria-hidden>
                     <div className="h-full rounded-full bg-[linear-gradient(90deg,#A78BFA,#FFD447)]" style={{ width: `${planPct}%` }} />
                   </div>
-                  <dd className="mt-1.5 text-xs text-white/55">Used first · refills {resetLabel}</dd>
+                  <dd className="mt-1.5 text-xs text-white/55">{t("cr.refill", { date: resetLabel })}</dd>
                 </>
               ) : (
-                <dd className="text-xs text-white/55">Get monthly credits with a membership</dd>
+                <dd className="text-xs text-white/55">{t("cr.getMonthly")}</dd>
               )}
             </div>
           </dl>
 
           <div className="relative mt-5 flex flex-wrap gap-2">
-            <ButtonLink href="#recharge" variant="sun" size="sm"><Coins className="size-4" /> Recharge</ButtonLink>
-            <ButtonLink href="/pricing" size="sm" className="border border-white/25 bg-white/10 text-white hover:bg-white/20"><Crown className="size-4" /> {wallet.monthlyCredits > 0 ? "Change membership" : "Get a membership"}</ButtonLink>
+            <ButtonLink href="#recharge" variant="sun" size="sm"><Coins className="size-4" /> {t("pack.recharge")}</ButtonLink>
+            <ButtonLink href="/pricing" size="sm" className="border border-white/25 bg-white/10 text-white hover:bg-white/20"><Crown className="size-4" /> {t(wallet.monthlyCredits > 0 ? "cr.changeM" : "cr.getM")}</ButtonLink>
           </div>
         </section>
 
         {/* This month */}
-        <section className="grid grid-cols-3 gap-3 lg:grid-cols-1" aria-label="This month">
+        <section className="grid grid-cols-3 gap-3 lg:grid-cols-1" aria-label={t("cr.month")}>
           {[
-            { label: "Used this month", value: n(used), sub: "credits spent", icon: ArrowDownToLine, tone: "bg-coral-soft text-[#C2392F]" },
-            { label: "Downloads", value: n(downloads), sub: "files this month", icon: ImageIcon, tone: "bg-brand-soft text-brand-deep" },
-            { label: "Added", value: added ? `+${n(added)}` : "0", sub: "credits this month", icon: Gift, tone: "bg-mint-soft text-[#0F6B4F]" },
+            { label: t("cr.used"), value: n(used), icon: ArrowDownToLine, tone: "bg-coral-soft text-[#C2392F]" },
+            { label: t("cr.downloads"), value: n(downloads), icon: ImageIcon, tone: "bg-brand-soft text-brand-deep" },
+            { label: t("cr.added"), value: added ? `+${n(added)}` : "0", icon: Gift, tone: "bg-mint-soft text-[#0F6B4F]" },
           ].map((s) => (
             <div key={s.label} className={`flex flex-col justify-between gap-3 rounded-2xl p-4 lg:flex-row lg:items-center lg:rounded-[1.5rem] lg:px-6 ${s.tone}`}>
               <div>
@@ -177,8 +176,8 @@ export default async function CreditsPage() {
       {/* What a download costs */}
       <section className="mt-4 rounded-[2rem] border border-line bg-white p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 className="flex items-center gap-2 font-display text-lg font-bold"><Wand2 className="size-4 text-brand" aria-hidden /> What a download costs</h2>
-          <p className="text-xs text-muted">Only the highest price counts. The same download again within {prices.freeRedownloadHours} hours is free.</p>
+          <h2 className="flex items-center gap-2 font-display text-lg font-bold"><Wand2 className="size-4 text-brand" aria-hidden /> {t("cost.title")}</h2>
+          <p className="text-xs text-muted">{t("cr.costNote", { h: prices.freeRedownloadHours })}</p>
         </div>
         <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
           {priceTiles.map((p) => (
@@ -188,9 +187,9 @@ export default async function CreditsPage() {
               <p className="text-[11px] leading-tight text-muted">{p.sub}</p>
               <p className="mt-auto pt-2 font-display text-lg font-extrabold tabular-nums">
                 {p.cost}
-                <span className="ml-1 text-xs font-semibold text-muted">credit{p.cost === 1 ? "" : "s"}</span>
+                <span className="ml-1 text-xs font-semibold text-muted">{t(p.cost === 1 ? "credit" : "credits")}</span>
               </p>
-              <p className={`text-[10px] font-bold uppercase tracking-wider ${p.included ? "text-[#0F6B4F]" : "invisible"}`}>Included in your plan</p>
+              <p className={`text-[10px] font-bold uppercase tracking-wider ${p.included ? "text-[#0F6B4F]" : "invisible"}`}>{t("cr.included")}</p>
             </li>
           ))}
         </ul>
@@ -201,25 +200,26 @@ export default async function CreditsPage() {
         <section id="recharge" className="mt-8 scroll-mt-24 rounded-[2rem] bg-[linear-gradient(135deg,#FFF6D1,#FFE9D2)] p-5 sm:p-6">
           <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
             <div>
-              <h2 className="font-display text-xl font-bold">Quick recharge</h2>
-              <p className="text-sm text-[#6B5200]">One-time payment · credits never expire · UPI, cards & netbanking</p>
+              <h2 className="font-display text-xl font-bold">{t("cr.quick")}</h2>
+              <p className="text-sm text-[#6B5200]">{t("cr.quickSub")}</p>
             </div>
           </div>
           <QuickRecharge
             packs={packs.map((p) => ({ id: p.id, code: p.code, name: p.name, credits: p.credits, bonus: p.bonus, pricePaise: p.pricePaise, highlight: p.highlight }))}
             paymentsEnabled={razorpayConfigured()}
+            locale={locale}
           />
-          {!razorpayConfigured() && <p className="mt-3 text-xs text-[#6B5200]">Online payments are coming soon.</p>}
+          {!razorpayConfigured() && <p className="mt-3 text-xs text-[#6B5200]">{t("cr.paySoon")}</p>}
         </section>
       )}
 
       {/* History */}
-      <h2 className="mb-3 mt-10 font-display text-xl font-bold">History</h2>
+      <h2 className="mb-3 mt-10 font-display text-xl font-bold">{t("cr.history")}</h2>
       {history.length === 0 ? (
         <div className="grid place-items-center rounded-[2rem] border border-dashed border-line bg-white p-10 text-center">
           <Coins className="size-8 text-sun" />
-          <p className="mt-2 font-semibold">No credit activity yet</p>
-          <p className="text-sm text-muted">Your downloads, recharges and monthly credits will show here.</p>
+          <p className="mt-2 font-semibold">{t("cr.empty")}</p>
+          <p className="text-sm text-muted">{t("cr.emptySub")}</p>
         </div>
       ) : (
         <div className="space-y-5">
@@ -228,7 +228,8 @@ export default async function CreditsPage() {
               <h3 className="mb-2 px-1 text-xs font-bold uppercase tracking-widest text-muted">{g.label}</h3>
               <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white">
                 {g.items.map((h) => {
-                  const r = REASON[h.reason] ?? { label: h.reason, icon: Coins, tone: "bg-paper text-muted" };
+                  const r = REASON[h.reason] ?? { icon: Coins, tone: "bg-paper text-muted" };
+                  const label = "label" in r ? t(r.label) : h.reason;
                   const Icon = r.icon;
                   const plus = h.delta > 0;
                   return (
@@ -237,14 +238,14 @@ export default async function CreditsPage() {
                         <Icon className="size-[18px]" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{h.note || r.label}</p>
-                        <p className="text-xs text-muted">{r.label} · {time(h.createdAt)}</p>
+                        <p className="truncate text-sm font-semibold">{h.note ? dbText(h.note, locale) : label}</p>
+                        <p className="text-xs text-muted">{label} · {date(h.createdAt, { hour: "numeric", minute: "2-digit" })}</p>
                       </div>
                       <div className="text-right">
                         <span className={`inline-block rounded-full px-2.5 py-0.5 text-sm font-bold tabular-nums ${plus ? "bg-mint-soft text-[#0F6B4F]" : "bg-coral-soft text-[#C2392F]"}`}>
                           {plus ? "+" : "−"}{n(Math.abs(h.delta))}
                         </span>
-                        <p className="mt-0.5 text-xs text-muted tabular-nums">Balance {n(h.balance)}</p>
+                        <p className="mt-0.5 text-xs text-muted tabular-nums">{t("cr.balanceAfter", { n: n(h.balance) })}</p>
                       </div>
                     </li>
                   );

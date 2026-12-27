@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Terms of Service", description: "The
 
 export default function TermsPage() {
   return (
-    <LegalPage title="Terms of Service" updated="12 December 2026">
+    <LegalPage title="Terms of Service" updated="27 December 2026">
       <p>These terms apply to your use of Kalavix (kalavix.in). By creating an account or using the website, you agree to them. Please also read our <Link href="/privacy">Privacy Policy</Link>.</p>
 
       <section>
@@ -38,7 +38,7 @@ export default function TermsPage() {
           <li>Kalavix has a free plan and paid plans. Prices and limits are shown on the <Link href="/pricing">Pricing</Link> page and include applicable taxes unless stated.</li>
           <li>Payments are processed by Razorpay. A paid plan runs for the period you bought (monthly or yearly).</li>
           <li>Refunds and cancellations follow our <Link href="/refund-policy">Refund & Cancellation Policy</Link>. For a payment problem, contact us at <Contact />.</li>
-          <li>Credits are used for downloads, have no cash value and can’t be transferred.</li>
+          <li>Credits are used for downloads, have no cash value and can’t be transferred. The free welcome credits are given once per email address.</li>
           <li>We may change prices in future; changes won’t affect a period you have already paid for.</li>
         </ul>
       </section>

@@ -7,6 +7,7 @@ import { HttpError } from "./http";
 import { hashPassword } from "./auth";
 import { storage } from "./storage";
 import { logActivity } from "./activity";
+import { rememberWelcomeUsed } from "./welcome-credits";
 
 const fileKey = (url?: string | null) => (url?.startsWith("/uploads/") ? url.slice("/uploads/".length) : null);
 
@@ -15,7 +16,8 @@ const fileKey = (url?: string | null) => (url?.startsWith("/uploads/") ? url.sli
  * Removes everything the user made or uploaded (designs, uploads, brand kits, favourites, profile).
  * Payment, credit and download records are kept for tax law, but no longer carry the person's name or
  * email: the account row stays as "Deleted user" with a made-up address, so the email is free to sign
- * up again and nobody can log in to it.
+ * up again and nobody can log in to it. Signing up again gives no second set of welcome credits
+ * (see lib/welcome-credits.ts).
  */
 export async function deleteAccount(userId: string) {
   const user = await prisma.user.findUnique({
@@ -34,6 +36,7 @@ export async function deleteAccount(userId: string) {
   const keys = [...uploads.map((u) => u.storageKey || fileKey(u.url)), ...designs.map((d) => fileKey(d.thumbnailUrl)), fileKey(user.profile?.avatarUrl)].filter(Boolean) as string[];
 
   await prisma.$transaction([
+    ...(user.creditsInitialised ? [prisma.activityLog.create({ data: rememberWelcomeUsed(user.email) })] : []),
     prisma.design.deleteMany({ where: { userId } }),
     prisma.upload.deleteMany({ where: { userId } }),
     prisma.brandKit.deleteMany({ where: { userId } }),

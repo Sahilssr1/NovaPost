@@ -4,6 +4,8 @@ import { Download } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { formatIndia } from "@/lib/india-time";
+import { accountText, dateLocale } from "@/lib/i18n-account";
+import { getLocale } from "@/lib/locale";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ButtonLink } from "@/components/ui/Button";
 
@@ -14,6 +16,9 @@ const TONE: Record<string, string> = { PNG: "bg-brand-soft text-brand", JPG: "bg
 
 export default async function DownloadsPage() {
   const user = await requireUser("/dashboard/downloads");
+  const locale = await getLocale();
+  const t = accountText(locale);
+  const type = (format: string) => (format === "WEBM" ? t("tile.video") : format);
   const items = await prisma.download.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
@@ -22,11 +27,11 @@ export default async function DownloadsPage() {
   });
   return (
     <>
-      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Downloads</h1>
-      <p className="mb-6 mt-1 text-muted">A history of everything you&apos;ve exported. Open a design to download it again.</p>
+      <h1 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl">{t("dl.title")}</h1>
+      <p className="mb-6 mt-1 text-muted">{t("dl.sub")}</p>
       {items.length === 0 ? (
-        <EmptyState icon={<Download />} title="No downloads yet" body="When you download a design as PNG, JPG, PDF or video, it shows up here.">
-          <ButtonLink href="/dashboard">Go to my designs</ButtonLink>
+        <EmptyState icon={<Download />} title={t("dl.empty")} body={t("dl.emptySub")}>
+          <ButtonLink href="/dashboard">{t("dl.mine")}</ButtonLink>
         </EmptyState>
       ) : (
         <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white">
@@ -39,14 +44,16 @@ export default async function DownloadsPage() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{d.design?.title ?? "Deleted design"}{d.design?.deletedAt && <span className="font-normal text-muted"> (in Trash)</span>}</p>
+                <p className="truncate font-semibold">{d.design?.title ?? t("dl.deleted")}{d.design?.deletedAt && <span className="font-normal text-muted"> {t("dl.trash")}</span>}</p>
                 <p className="text-xs text-muted">
-                  {formatIndia(d.createdAt, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" })} · {d.scale}×
+                  {/* on phones the file type is written here, so there is room for the Open button */}
+                  <span className="font-semibold text-ink/70 sm:hidden">{type(d.format)}{d.scale > 1 && ` ${d.scale}×`} · </span>
+                  {formatIndia(d.createdAt, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }, dateLocale(locale))}<span className="max-sm:hidden"> · {d.scale}×</span>
                 </p>
               </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${TONE[d.format] ?? "bg-paper"}`}>{d.format === "WEBM" ? "Video" : d.format}</span>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold max-sm:hidden ${TONE[d.format] ?? "bg-paper"}`}>{type(d.format)}</span>
               {d.design && !d.design.deletedAt && (
-                <Link href={`/editor/${d.design.id}`} className="hidden shrink-0 rounded-full border border-line px-3.5 py-1.5 text-sm font-semibold hover:border-ink sm:block">Open</Link>
+                <Link href={`/editor/${d.design.id}`} className="shrink-0 rounded-full border border-line px-3.5 py-2 text-sm font-semibold hover:border-ink sm:py-1.5">{t("dl.open")}</Link>
               )}
             </li>
           ))}

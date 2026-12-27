@@ -49,6 +49,10 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 :lang(hi) body, .hindi { font-family: var(--font-hindi), var(--font-sans); }
+/* Hindi pages: headings keep the display font for numbers and English; Devanagari letters come from the Hindi font */
+:lang(hi) .font-display:not(.hindi) { font-family: var(--font-display), var(--font-hindi), sans-serif; }
+/* spaced-out letters would break the line that joins Devanagari letters */
+:lang(hi) :is(.tracking-wide, .tracking-wider, .tracking-widest, [class*="tracking-[0.1"]) { letter-spacing: normal; }
 
 ::selection { background: var(--color-sun); color: var(--color-ink); }
 

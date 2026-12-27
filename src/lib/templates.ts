@@ -19,6 +19,7 @@ export const templateQuerySchema = z.object({
   page: z.coerce.number().int().min(1).max(500).default(1),
   pageSize: z.coerce.number().int().min(1).max(60).default(24),
   favorites: z.enum(["1"]).optional(),
+  ratio: z.coerce.number().positive().optional(), // width ÷ height: only templates of this shape
 });
 export type TemplateQuery = z.infer<typeof templateQuerySchema>;
 
@@ -42,6 +43,14 @@ export const templateCardSelect = {
 } satisfies Prisma.TemplateSelect;
 
 export type TemplateCardData = Prisma.TemplateGetPayload<{ select: typeof templateCardSelect }> & { favorite?: boolean };
+
+/** Sizes of the published templates that have this shape (width ÷ height), as a filter for a search. */
+async function shapeFilter(ratio: number): Promise<Prisma.TemplateWhereInput> {
+  const sizes = await prisma.template.groupBy({ by: ["width", "height"], where: { status: "PUBLISHED" } });
+  const same = sizes.filter((s) => Math.abs(s.width / s.height - ratio) < 0.02);
+  // Prisma ignores an empty OR (that would show every template), so "none of this shape" is said another way
+  return same.length ? { OR: same.map((s) => ({ width: s.width, height: s.height })) } : { id: { in: [] } };
+}
 
 export async function searchTemplates(query: TemplateQuery, userId?: string | null) {
   const where: Prisma.TemplateWhereInput = { status: "PUBLISHED" };
@@ -70,15 +79,19 @@ export async function searchTemplates(query: TemplateQuery, userId?: string | nu
   if (query.kind) and.push({ kind: query.kind });
   if (query.tier) and.push({ tier: query.tier });
   else if (query.price) and.push(query.price === "free" ? { tier: "ESSENTIALS" } : { tier: { not: "ESSENTIALS" } });
+  if (query.ratio) and.push(await shapeFilter(query.ratio));
   if (query.favorites && userId) and.push({ favorites: { some: { userId } } });
   if (and.length) where.AND = and;
 
-  const orderBy: Prisma.TemplateOrderByWithRelationInput[] =
-    query.sort === "newest"
-      ? [{ publishedAt: "desc" }, { createdAt: "desc" }]
+  // id last: templates with equal numbers keep one fixed order, so none is repeated or skipped between pages
+  const orderBy: Prisma.TemplateOrderByWithRelationInput[] = [
+    ...(query.sort === "newest"
+      ? [{ publishedAt: "desc" } as const, { createdAt: "desc" } as const]
       : query.sort === "popular"
-        ? [{ useCount: "desc" }, { popularity: "desc" }]
-        : [{ isTrending: "desc" }, { popularity: "desc" }];
+        ? [{ useCount: "desc" } as const, { popularity: "desc" } as const]
+        : [{ isTrending: "desc" } as const, { popularity: "desc" } as const]),
+    { id: "asc" },
+  ];
 
   const [total, items] = await Promise.all([
     prisma.template.count({ where }),

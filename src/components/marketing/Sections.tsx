@@ -173,10 +173,21 @@ export const FAQS = [
   { q: "How do festival dates work?", a: "The calendar lists upcoming Indian festivals and important days. Festivals that follow the lunar calendar are marked “tentative”, since the date can vary by a day by region or moon sighting." },
 ];
 
-export function FAQ() {
+/** The same questions in Hindi, in the same order as FAQS. */
+const FAQS_HI: typeof FAQS = [
+  { q: "क्या Kalavix फ़्री है?", a: "हाँ। टेम्पलेट देखना, डिज़ाइन बनाना, एडिट करना और सेव करना हमेशा फ़्री है, और हर नए अकाउंट को डाउनलोड के लिए 20 फ़्री क्रेडिट मिलते हैं। और चाहिए हों तो ₹19 से रिचार्ज करें या मंथली मेंबरशिप लें।" },
+  { q: "क्रेडिट कैसे काम करते हैं?", a: "क्रेडिट सिर्फ़ डाउनलोड करने पर लगते हैं: स्टैंडर्ड PNG, JPG या PDF के लिए 1, HD के लिए 2, प्रीमियम टेम्पलेट या ट्रांसपेरेंट PNG के लिए 3, और वीडियो के लिए 5। अगर एक से ज़्यादा लागू हों, तो सिर्फ़ सबसे ज़्यादा वाला गिना जाता है, और 24 घंटे के अंदर वही डिज़ाइन दोबारा डाउनलोड करना फ़्री है। ख़रीदे हुए क्रेडिट कभी एक्सपायर नहीं होते; मेंबरशिप के क्रेडिट हर महीने नए मिलते हैं।" },
+  { q: "क्या लोगो, फ़ोन नंबर और पता अपने आप जुड़ सकते हैं?", a: "अपनी जानकारी एक बार ब्रांड किट में सेव करें। फिर एडिटर में “Add your business details” दबाएँ, और Kalavix नाम, लोगो, फ़ोन, WhatsApp, वेबसाइट और पता टेम्पलेट में भर देगा। टेक्स्ट का साइज़ जगह के हिसाब से अपने आप ठीक हो जाता है।" },
+  { q: "क्या मैं ये टेम्पलेट अपने बिज़नेस के लिए इस्तेमाल कर सकता/सकती हूँ?", a: "हाँ। हर टेम्पलेट Kalavix का अपना ओरिजिनल डिज़ाइन है, जिसकी हर लेयर बदली जा सकती है। Openverse और Wikimedia Commons से सिर्फ़ वही फ़ोटो दिखाई जाती हैं जिनका लाइसेंस बिज़नेस में इस्तेमाल की इजाज़त देता है, और फ़ोटोग्राफ़र का क्रेडिट फ़ोटो के साथ सेव रहता है।" },
+  { q: "क्या हिंदी टेम्पलेट भी हैं?", a: "हाँ। त्योहार की शुभकामनाएँ, ऑफ़र और निमंत्रण हिंदी में भी हैं, और Mukta, Baloo 2, Rozha One और Tiro Devanagari जैसे हिंदी फ़ॉन्ट पहले से मौजूद हैं। साइट की भाषा भी हिंदी में बदली जा सकती है।" },
+  { q: "डाउनलोड किन फ़ॉर्मेट में होता है?", a: "PNG, JPG, PDF, ट्रांसपेरेंट PNG और एनिमेटेड वीडियो (MP4, जो WhatsApp और Instagram पर चलता है)। ये हर प्लान में मिलते हैं, 4× प्रिंट क्वालिटी तक। Plus और उससे ऊपर की मेंबरशिप में प्रीमियम टेम्पलेट और HD पर अतिरिक्त क्रेडिट नहीं लगते।" },
+  { q: "त्योहारों की तारीखें कैसे तय होती हैं?", a: "कैलेंडर में आने वाले भारतीय त्योहार और ख़ास दिन दिखते हैं। चाँद के हिसाब से आने वाले त्योहारों पर “tentative” लिखा होता है, क्योंकि जगह या चाँद दिखने के हिसाब से तारीख एक दिन आगे-पीछे हो सकती है।" },
+];
+
+export function FAQ({ locale }: { locale: "en" | "hi" }) {
   return (
     <div className="mx-auto max-w-3xl divide-y divide-line rounded-3xl border border-line bg-white">
-      {FAQS.map((f) => (
+      {(locale === "hi" ? FAQS_HI : FAQS).map((f) => (
         <details key={f.q} className="group p-6 [&_summary::-webkit-details-marker]:hidden">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold">
             {f.q}

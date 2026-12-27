@@ -208,9 +208,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <section className="cv-auto mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
         <div className="mb-8 text-center">
           <p className="mb-2 text-sm font-bold uppercase tracking-[0.18em] text-coral">FAQ</p>
-          <h2 className="font-display text-3xl font-extrabold sm:text-[42px]">Questions, answered</h2>
+          <h2 className="font-display text-3xl font-extrabold sm:text-[42px]">{locale === "hi" ? "आपके सवालों के जवाब" : "Questions, answered"}</h2>
         </div>
-        <FAQ />
+        <FAQ locale={locale} />
       </section>
 
       {/* ── CTA ─────────────────────────────────────────── */}
