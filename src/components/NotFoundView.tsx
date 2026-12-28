@@ -15,7 +15,7 @@ export function NotFoundView({ standalone = false }: { standalone?: boolean }) {
         <p className="mt-2 text-muted">The link may be old or typed wrong. Try searching templates, or head back home.</p>
         <form action="/templates" className="mx-auto mt-6 flex max-w-md items-center gap-2 rounded-2xl border border-line bg-white p-1.5 shadow-sm">
           <Search className="ml-2 size-4 shrink-0 text-muted" />
-          <input name="q" aria-label="Search templates" placeholder="Diwali offer, birthday, shop sale…" className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none" />
+          <input name="q" aria-label="Search templates" placeholder="Festival wishes, birthday, shop sale…" className="min-w-0 flex-1 bg-transparent py-2 text-sm outline-none" />
           <button type="submit" className="rounded-xl bg-brand px-4 py-2 text-sm font-semibold text-white hover:brightness-110">Search</button>
         </form>
         <div className="mt-6 flex flex-wrap justify-center gap-3">

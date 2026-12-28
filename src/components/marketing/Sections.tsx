@@ -95,6 +95,7 @@ const TYPE_STYLE: Record<string, string> = {
   JAIN: "bg-[#FFF3C4] text-[#6B5200]", BUDDHIST: "bg-[#FFF3C4] text-[#6B5200]", NATIONAL: "bg-[#E2E8FF] text-[#0B1F5C]", INTERNATIONAL: "bg-brand-soft text-brand",
   REGIONAL: "bg-mint-soft text-[#0F6B4F]", ANNIVERSARY: "bg-[#EDE3FF] text-[#4B1F8C]", AWARENESS: "bg-[#E3F2FF] text-[#0A4F8C]",
 };
+const TYPE_HI: Record<string, string> = { HINDU: "हिंदू", MUSLIM: "मुस्लिम", SIKH: "सिख", CHRISTIAN: "ईसाई", JAIN: "जैन", BUDDHIST: "बौद्ध", NATIONAL: "राष्ट्रीय", INTERNATIONAL: "अंतरराष्ट्रीय", REGIONAL: "क्षेत्रीय", ANNIVERSARY: "जयंती", AWARENESS: "जागरूकता" };
 export const typeLabel = (t: string) => t.charAt(0) + t.slice(1).toLowerCase();
 
 export type FestivalWithTemplates = {
@@ -104,20 +105,21 @@ export type FestivalWithTemplates = {
 
 export function FestivalCard({ f, locale }: { f: FestivalWithTemplates; locale: "en" | "hi" }) {
   const days = indiaDaysUntil(f.date);
-  const when = days === 0 ? "Today" : days === 1 ? "Tomorrow" : `In ${days} days`;
+  const hi = locale === "hi";
+  const when = days === 0 ? (hi ? "आज" : "Today") : days === 1 ? (hi ? "कल" : "Tomorrow") : hi ? `${days} दिन में` : `In ${days} days`;
   return (
     <Link href={`/templates?festival=${f.slug}`} className="group flex w-[290px] shrink-0 flex-col overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-lift sm:w-auto">
       <div className="flex items-start gap-4 p-5">
         <div className="grid w-16 shrink-0 place-items-center rounded-2xl py-2 text-white" style={{ background: f.color ?? "#7955E9" }}>
           <span className="text-2xl font-extrabold leading-none">{formatIndia(f.date, { day: "numeric" })}</span>
-          <span className="text-xs font-bold uppercase">{formatIndia(f.date, { month: "short" })}</span>
+          <span className="text-xs font-bold uppercase">{formatIndia(f.date, { month: "short" }, hi ? "hi-IN" : "en-IN")}</span>
         </div>
         <div className="min-w-0">
           <p className={`font-display text-lg font-bold leading-tight ${locale === "hi" ? "hindi" : ""}`}>{locale === "hi" && f.nameHi ? f.nameHi : f.name}</p>
           <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-            <span className={`rounded-full px-2 py-0.5 font-bold ${TYPE_STYLE[f.type] ?? "bg-ink/5"}`}>{typeLabel(f.type)}</span>
+            <span className={`rounded-full px-2 py-0.5 font-bold ${TYPE_STYLE[f.type] ?? "bg-ink/5"}`}>{hi ? TYPE_HI[f.type] ?? typeLabel(f.type) : typeLabel(f.type)}</span>
             <span className="font-semibold text-coral">{when}</span>
-            {f.isTentative && <span className="text-muted" title="Lunar date — may vary by a day by region">· tentative</span>}
+            {f.isTentative && <span className="text-muted" title="Lunar date — may vary by a day by region">· {hi ? "संभावित" : "tentative"}</span>}
           </p>
         </div>
       </div>
@@ -128,7 +130,7 @@ export function FestivalCard({ f, locale }: { f: FestivalWithTemplates; locale: 
             <img decoding="async" src={thumbSrc(t)} alt="" loading="lazy" className="size-full object-cover transition duration-500 group-hover:scale-105" />
           </div>
         ))}
-        {f.templates.length === 0 && <p className="col-span-3 flex items-center gap-2 text-sm text-muted"><CalendarDays className="size-4" /> Designs coming soon</p>}
+        {f.templates.length === 0 && <p className="col-span-3 flex items-center gap-2 text-sm text-muted"><CalendarDays className="size-4" /> {hi ? "डिज़ाइन जल्द आ रहे हैं" : "Designs coming soon"}</p>}
       </div>
     </Link>
   );
@@ -146,7 +148,7 @@ export function BusinessGrid({ industries, locale }: { industries: { slug: strin
             <img decoding="async" loading="lazy" src={`/api/icons/svg?name=${encodeURIComponent(ind.icon ?? "ph:storefront-fill")}&color=%23ffffff`} alt="" className="size-8" />
             <div className="relative">
               <p className={`text-lg font-bold leading-tight ${locale === "hi" ? "hindi" : ""}`}>{locale === "hi" && ind.nameHi ? ind.nameHi : ind.name}</p>
-              <p className="text-sm text-white/80">{ind._count.templates} designs</p>
+              <p className="text-sm text-white/80">{ind._count.templates} {locale === "hi" ? "डिज़ाइन" : "designs"}</p>
             </div>
           </Link>
         </Reveal>

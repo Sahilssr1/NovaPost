@@ -54,6 +54,11 @@ body {
 /* spaced-out letters would break the line that joins Devanagari letters */
 :lang(hi) :is(.tracking-wide, .tracking-wider, .tracking-widest, [class*="tracking-[0.1"]) { letter-spacing: normal; }
 
+/* Plus Jakarta Sans has a very narrow space (17% of the letter size, most fonts have 25-28%), so words ran together.
+   Set on every element because an inherited em value keeps the parent's size. The editor's text boxes must match the canvas. */
+*, ::before, ::after { word-spacing: 0.08em; }
+textarea, [contenteditable], [contenteditable] *, svg text, svg tspan { word-spacing: normal; }
+
 ::selection { background: var(--color-sun); color: var(--color-ink); }
 
 :focus-visible { outline: 3px solid var(--color-coral); outline-offset: 2px; border-radius: 6px; }

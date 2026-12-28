@@ -10,6 +10,7 @@ import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import { StatusPill, dateIN } from "./ui";
+import { makeThumbnail } from "@/lib/design/import/thumbnail";
 import { useAdminHref } from "./useAdminHref";
 import { TIERS, TIER_INFO, asTier, type Tier } from "@/lib/tiers";
 
@@ -54,11 +55,14 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [bulkTier, setBulkTier] = useState<Tier>("PREMIUM");
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [bulkNote, setBulkNote] = useState("");
+  const [broken, setBroken] = useState<{ id: string; title: string }[]>([]);
+  const [size, setSize] = useState("30");
   const togglePick = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const load = useCallback(async () => {
     try {
-      const sp = new URLSearchParams({ page: String(page) });
+      const sp = new URLSearchParams({ page: String(page), size });
       if (status) sp.set("status", status);
       if (query) sp.set("q", query);
       if (tier) sp.set("tier", tier);
@@ -67,7 +71,7 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
       toast.error(e);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, status, query, tier]);
+  }, [page, status, query, tier, size]);
   useEffect(() => void load(), [load]);
   useEffect(() => {
     const t = setTimeout(() => {
@@ -126,6 +130,41 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
     }
   }
 
+  async function bulkStatus(live: boolean) {
+    setBulkBusy(true);
+    setBroken([]);
+    try {
+      const r = await api<{ updated: number; broken: { id: string; title: string }[] }>("/api/admin/templates/bulk", { method: "POST", json: { ids: [...picked], status: live ? "PUBLISHED" : "DRAFT" } });
+      if (r.updated) toast.success(`${r.updated} template${r.updated === 1 ? " is" : "s are"} ${live ? "live" : "back to draft"}`);
+      setBroken(r.broken);
+      setPicked(new Set());
+      load();
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+  /** Draws the thumbnails again, e.g. for imports made while their pictures didn't load. */
+  async function bulkPreviews() {
+    setBulkBusy(true);
+    setBroken([]);
+    const ids = [...picked], bad: { id: string; title: string }[] = [];
+    try {
+      for (let i = 0; i < ids.length; i++) {
+        setBulkNote(`${i + 1} of ${ids.length}`);
+        await makeThumbnail(ids[i]).catch(() => bad.push({ id: ids[i], title: data?.items.find((t) => t.id === ids[i])?.title ?? ids[i] }));
+      }
+      if (ids.length > bad.length) toast.success(`${ids.length - bad.length} preview${ids.length - bad.length === 1 ? "" : "s"} made again`);
+      setBroken(bad);
+      setPicked(new Set());
+      load();
+    } finally {
+      setBulkNote("");
+      setBulkBusy(false);
+    }
+  }
+
   const fmtName = (k: string) => options.formats.find((f) => f.key === k)?.name ?? k;
 
   return (
@@ -166,6 +205,10 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
             <option key={x} value={x}>{TIER_INFO[x].label}</option>
           ))}
         </Select>
+        <Select aria-label="Templates per page" value={size} onChange={(e) => { setSize(e.target.value); setPage(1); }} className="!w-auto">
+          <option value="30">30 per page</option>
+          <option value="100">100 per page</option>
+        </Select>
         <span className="text-sm text-muted">{data ? `${data.total.toLocaleString("en-IN")} templates` : "Loading…"}</span>
         <Link href={ah("/admin/templates/import")} className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-line bg-white px-4 py-2.5 text-sm font-bold text-ink shadow-sm hover:bg-paper">
           <FileUp className="size-4" /> Import PSD / SVG
@@ -175,10 +218,22 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
         </button>
       </div>
 
+      {broken.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-200" role="alert">
+          <p className="font-bold">{broken.length} design{broken.length === 1 ? " has" : "s have"} a missing picture and stayed as {broken.length === 1 ? "it was" : "they were"}. Delete {broken.length === 1 ? "it" : "them"} and import the file{broken.length === 1 ? "" : "s"} again.</p>
+          <ul className="mt-1 max-h-40 list-disc overflow-auto pl-5">
+            {broken.map((b) => <li key={b.id}><Link href={ah(`/admin/templates/${b.id}/edit`)} className="underline">{b.title}</Link></li>)}
+          </ul>
+        </div>
+      )}
+
       {picked.size > 0 && (
         <div className="sticky top-2 z-30 mb-4 flex flex-wrap items-center gap-3 rounded-2xl bg-night px-4 py-3 text-white shadow-xl">
           <span className="text-sm font-bold">{picked.size} selected</span>
           <button onClick={() => setPicked(new Set(data?.items.map((t) => t.id)))} className="text-sm font-semibold text-white/70 underline-offset-2 hover:underline">Select all on page</button>
+          <button disabled={bulkBusy} onClick={() => bulkStatus(true)} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-sm font-bold text-white disabled:opacity-50">Make live</button>
+          <button disabled={bulkBusy} onClick={() => bulkStatus(false)} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold hover:bg-white/20 disabled:opacity-50">Back to draft</button>
+          <button disabled={bulkBusy} onClick={bulkPreviews} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold hover:bg-white/20 disabled:opacity-50">{bulkNote ? `Making previews ${bulkNote}` : "Remake previews"}</button>
           <span className="ml-auto flex items-center gap-2">
             <Layers3 className="size-4 text-sun" />
             <span className="text-sm text-white/80">Set tier</span>

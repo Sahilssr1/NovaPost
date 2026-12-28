@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, writeFile, unlink } from "node:fs/promises";
+import { mkdir, stat, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 
@@ -10,6 +10,8 @@ import { randomBytes } from "node:crypto";
 export interface StorageAdapter {
   put(key: string, data: Buffer, contentType: string): Promise<{ key: string; url: string }>;
   remove(key: string): Promise<void>;
+  /** True when the file is there and not empty. */
+  exists(key: string): Promise<boolean>;
 }
 
 class LocalStorage implements StorageAdapter {
@@ -21,6 +23,12 @@ class LocalStorage implements StorageAdapter {
     await mkdir(path.dirname(full), { recursive: true });
     await writeFile(full, data);
     return { key: safe, url: `/uploads/${safe}` };
+  }
+  async exists(key: string) {
+    const full = path.join(this.root, key);
+    if (!full.startsWith(this.root)) return false;
+    const info = await stat(full).catch(() => null);
+    return !!info?.isFile() && info.size > 0;
   }
   async remove(key: string) {
     const full = path.join(this.root, key);

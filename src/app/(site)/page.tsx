@@ -4,7 +4,9 @@ import { prisma } from "@/lib/db";
 import { indiaToday } from "@/lib/india-time";
 import { getT } from "@/lib/locale";
 import { getCurrentUser } from "@/lib/auth";
-import { templatesFor, templateCardSelect } from "@/lib/templates";
+import { templatesFor } from "@/lib/templates";
+import { dbText } from "@/lib/i18n-account";
+import { newestNow, searchHint, seasonName, trendingNow } from "@/lib/seasonal";
 import { getTestimonials } from "@/lib/settings";
 import { formatINR } from "@/lib/plans";
 import { ButtonLink } from "@/components/ui/Button";
@@ -50,8 +52,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     templatesFor({ kind: "STATIC", format: { in: ["instagram-post", "instagram-portrait", "instagram-story", "whatsapp-status"] } }, 5),
     templatesFor({ kind: "VIDEO" }, 5),
     templatesFor({ kind: "STATIC", format: { in: ["flyer", "visiting-card", "invitation", "banner"] } }, 5),
-    templatesFor({ isTrending: true, kind: "STATIC" }, 10),
-    templatesFor({ kind: "STATIC" }, 5, [{ publishedAt: "desc" }]),
+    trendingNow(10),
+    newestNow(5),
     templatesFor({ isPremium: false, kind: "STATIC", format: "instagram-story" }, 5),
     templatesFor({ kind: "VIDEO" }, 5),
     prisma.festival.findMany({
@@ -72,38 +74,42 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   ] satisfies ShowcaseTab[]).filter((x) => x.templates.length >= 3);
   const labels = { use: t("common.useTemplate"), free: t("common.free"), premium: t("common.premium") };
   const startHref = user ? "/create" : "/signup";
+  const hi = locale === "hi";
+  const L = (en: string, h: string) => (hi ? h : en);
+  const [season, searchText] = await Promise.all([seasonName(locale), searchHint(t("hero.search"), locale)]);
 
   return (
     <>
       {design === "classic" ? (
-        <ClassicHero t={t} locale={locale} showcase={showcase} startHref={startHref} />
+        <ClassicHero t={t} locale={locale} showcase={showcase} startHref={startHref} searchText={searchText} />
       ) : (
         <StoryLanding
           locale={locale}
           total={totalTemplates}
+          season={season}
           startHref={startHref}
-          labels={{ search: t("hero.search"), popular: t("hero.popular"), sub: t("hero.sub"), start: t("nav.start"), explore: t("hero.explore") }}
+          labels={{ search: searchText, popular: t("hero.popular"), sub: t("hero.sub"), start: t("nav.start"), explore: t("hero.explore") }}
         />
       )}
 
       {/* ── Quick create ─────────────────────────────────── */}
       <section className="mt-10 py-16 bg-[#EFEAFD] sm:rounded-t-[3rem]">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
-          <SectionHead eyebrow="Quick create" title={t("home.quick")} sub={t("home.quickSub")} />
+          <SectionHead eyebrow={L("Quick create", "तुरंत बनाएँ")} title={t("home.quick")} sub={t("home.quickSub")} />
           <QuickCreate locale={locale} previews={quickPreviews} />
         </div>
       </section>
 
       {/* ── Feature bento ────────────────────────────────── */}
       <section className="cv-auto mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
-        <SectionHead eyebrow="Built for Bharat" title="Everything your shop needs to look big online." sub="Not a design school. Just the tools a busy owner actually uses — every day, every festival." />
-        <FeatureBento locale={locale} resizeSample={resizeSample} />
+        <SectionHead eyebrow={L("Built for Bharat", "भारत के लिए बना")} title={L("Everything your shop needs to look big online.", "आपकी दुकान को ऑनलाइन बड़ा दिखाने के लिए सब कुछ।")} sub={L("Not a design school. Just the tools a busy owner actually uses — every day, every festival.", "डिज़ाइन सीखने की ज़रूरत नहीं। बस वही टूल जो एक व्यस्त दुकानदार हर दिन, हर त्योहार पर इस्तेमाल करता है।")} />
+        <FeatureBento locale={locale} resizeSample={resizeSample} upcoming={festivals.slice(0, 6).map((f) => (hi && f.nameHi ? f.nameHi : f.name))} />
       </section>
 
       {/* ── Trending ─────────────────────────────────────── */}
       <section className="cv-auto mt-20 py-20 bg-mint-soft">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
-          <SectionHead eyebrow="🔥 Trending this week" title={t("home.trending")} href="/templates" linkLabel={t("common.viewAll")} />
+          <SectionHead eyebrow={L("🔥 Trending this week", "🔥 इस हफ़्ते ट्रेंडिंग")} title={t("home.trending")} href="/templates" linkLabel={t("common.viewAll")} />
           <TemplateRow items={trending} labels={labels} />
         </div>
       </section>
@@ -111,7 +117,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* ── Festival calendar ────────────────────────────── */}
       <section className="cv-auto bg-[#FFE9D2] py-20">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
-          <SectionHead eyebrow="Festival calendar" title={t("home.festivals")} sub={t("home.festivalsSub")} href="/festivals" linkLabel="Full calendar" />
+          <SectionHead eyebrow={L("Festival calendar", "त्योहार कैलेंडर")} title={t("home.festivals")} sub={t("home.festivalsSub")} href="/festivals" linkLabel={L("Full calendar", "पूरा कैलेंडर")} />
           <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
             {festivals.map((f) => <FestivalCard key={f.id} f={f} locale={locale} />)}
           </div>
@@ -121,7 +127,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* ── Business categories ──────────────────────────── */}
       <section className="cv-auto py-20 bg-sun-soft">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
-          <SectionHead eyebrow="For every business" title={t("home.business")} sub={t("home.businessSub")} href="/business" linkLabel="All categories" />
+          <SectionHead eyebrow={L("For every business", "हर बिज़नेस के लिए")} title={t("home.business")} sub={t("home.businessSub")} href="/business" linkLabel={L("All categories", "सभी कैटेगरी")} />
           <BusinessGrid industries={industries} locale={locale} />
         </div>
       </section>
@@ -129,7 +135,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* ── Video ────────────────────────────────────────── */}
       <section className="cv-auto mx-auto mt-20 max-w-[1400px] px-3 sm:px-5">
         <div className="rounded-[2.5rem] bg-[linear-gradient(160deg,#160C3D,#2E1A72)] px-5 py-16 text-white sm:px-10">
-          <SectionHead eyebrow="Video & reels" title="Make it move." sub="Animated festival reels and promo videos. Edit like a poster, download as video." href="/templates?kind=VIDEO" linkLabel="All video templates" />
+          <SectionHead eyebrow={L("Video & reels", "वीडियो और रील")} title={L("Make it move.", "डिज़ाइन में जान डालें।")} sub={L("Animated festival reels and promo videos. Edit like a poster, download as video.", "त्योहारों की एनिमेटेड रील और प्रोमो वीडियो। पोस्टर की तरह एडिट करें, वीडियो में डाउनलोड करें।")} href="/templates?kind=VIDEO" linkLabel={L("All video templates", "सभी वीडियो टेम्पलेट")} />
           <div className="[&_p]:text-white [&_.text-muted]:!text-white/60">
             <TemplateRow items={video} labels={labels} />
           </div>
@@ -139,23 +145,23 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* ── New + free ───────────────────────────────────── */}
       <section className="cv-auto mx-auto grid max-w-[1320px] grid-cols-1 gap-16 px-4 pt-20 sm:px-6 [&>*]:min-w-0">
         <div>
-          <SectionHead eyebrow="Just added" title="New arrivals" href="/templates?sort=newest" linkLabel="See what's new" />
+          <SectionHead eyebrow={L("Just added", "अभी जोड़े गए")} title={L("New arrivals", "नए टेम्पलेट")} href="/templates?sort=newest" linkLabel={L("See what's new", "नया क्या है देखें")} />
           <TemplateRow items={newest} labels={labels} />
         </div>
         <div>
-          <SectionHead eyebrow="Everyday essentials" title="Stories & status designs" href="/templates?tier=ESSENTIALS" linkLabel="All Essentials templates" />
+          <SectionHead eyebrow={L("Everyday essentials", "रोज़ के काम के")} title={L("Stories & status designs", "स्टोरी और स्टेटस डिज़ाइन")} href="/templates?tier=ESSENTIALS" linkLabel={L("All Essentials templates", "सभी एसेंशियल टेम्पलेट")} />
           <TemplateRow items={free} labels={labels} />
         </div>
       </section>
 
       {/* ── How it works ─────────────────────────────────── */}
       <section className="cv-auto mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
-        <SectionHead eyebrow="How it works" title="Three steps. Two minutes. One great post." />
+        <SectionHead eyebrow={L("How it works", "कैसे काम करता है")} title={L("Three steps. Two minutes. One great post.", "तीन स्टेप। दो मिनट। एक शानदार पोस्ट।")} />
         <div className="grid gap-4 md:grid-cols-3">
           {[
-            { icon: <MousePointerClick className="size-7" />, title: "Pick a template", body: "Search by festival, business or occasion — or start with a blank canvas in the right size.", bg: "bg-brand-soft", fg: "text-brand" },
-            { icon: <Wand2 className="size-7" />, title: "Make it yours", body: "Tap any text to edit. Add your logo, phone and address in one click from your Brand Kit.", bg: "bg-coral-soft", fg: "text-coral" },
-            { icon: <Download className="size-7" />, title: "Download & share", body: "Export as PNG, JPG, PDF or video — ready for Instagram, WhatsApp, Facebook or print.", bg: "bg-mint-soft", fg: "text-[#0F7B5C]" },
+            { icon: <MousePointerClick className="size-7" />, title: L("Pick a template", "टेम्पलेट चुनें"), body: L("Search by festival, business or occasion — or start with a blank canvas in the right size.", "त्योहार, बिज़नेस या मौके से खोजें, या सही साइज़ के खाली कैनवास से शुरू करें।"), bg: "bg-brand-soft", fg: "text-brand" },
+            { icon: <Wand2 className="size-7" />, title: L("Make it yours", "अपना बनाएँ"), body: L("Tap any text to edit. Add your logo, phone and address in one click from your Brand Kit.", "किसी भी टेक्स्ट पर टैप करके बदलें। ब्रांड किट से लोगो, फ़ोन और पता एक क्लिक में जोड़ें।"), bg: "bg-coral-soft", fg: "text-coral" },
+            { icon: <Download className="size-7" />, title: L("Download & share", "डाउनलोड और शेयर करें"), body: L("Export as PNG, JPG, PDF or video — ready for Instagram, WhatsApp, Facebook or print.", "PNG, JPG, PDF या वीडियो में डाउनलोड करें: Instagram, WhatsApp, Facebook या प्रिंट के लिए तैयार।"), bg: "bg-mint-soft", fg: "text-[#0F7B5C]" },
           ].map((s, i) => (
             <Reveal key={s.title} delay={i * 0.1}>
               <div className="relative h-full rounded-3xl border border-line bg-white p-7">
@@ -172,7 +178,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* ── Testimonials (admin-managed; hidden until real ones exist) ── */}
       {testimonials.length > 0 && (
         <section className="cv-auto mx-auto max-w-[1320px] px-4 pt-24 sm:px-6">
-          <SectionHead eyebrow="Loved by businesses" title="What our customers say" />
+          <SectionHead eyebrow={L("Loved by businesses", "बिज़नेस की पसंद")} title={L("What our customers say", "हमारे ग्राहक क्या कहते हैं")} />
           <div className="grid gap-4 md:grid-cols-3">
             {testimonials.slice(0, 6).map((r) => (
               <figure key={r.name + r.quote.slice(0, 10)} className="rounded-3xl bg-white p-7 shadow-card ring-1 ring-ink/5">
@@ -188,15 +194,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       {/* ── Pricing teaser ───────────────────────────────── */}
       <section className="cv-auto mt-20 py-20 bg-[#EFEAFD]">
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
-          <SectionHead eyebrow="Pricing" title="Start free. Upgrade when you grow." href="/pricing" linkLabel="Compare plans" />
+          <SectionHead eyebrow={L("Pricing", "प्राइसिंग")} title={L("Start free. Upgrade when you grow.", "मुफ़्त शुरू करें। बढ़ने पर अपग्रेड करें।")} href="/pricing" linkLabel={L("Compare plans", "प्लान की तुलना करें")} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {plans.map((p) => (
               <Link key={p.id} href="/pricing" className={`rounded-3xl p-6 transition hover:-translate-y-1 ${p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white"}`}>
                 <p className="font-display text-xl font-bold">{p.name}</p>
-                <p className={`text-sm ${p.highlight ? "text-white/70" : "text-muted"}`}>{p.tagline}</p>
+                <p className={`text-sm ${p.highlight ? "text-white/70" : "text-muted"}`}>{p.tagline && dbText(p.tagline, locale)}</p>
                 <p className="mt-5 font-display text-4xl font-extrabold">
                   {p.priceMonthlyPaise ? formatINR(p.priceMonthlyPaise) : "₹0"}
-                  <span className={`text-base font-semibold ${p.highlight ? "text-white/70" : "text-muted"}`}>/mo</span>
+                  <span className={`text-base font-semibold ${p.highlight ? "text-white/70" : "text-muted"}`}>{L("/mo", "/महीना")}</span>
                 </p>
               </Link>
             ))}
@@ -218,7 +224,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <div className="relative overflow-hidden rounded-[2.5rem] bg-coral px-8 py-14 text-white sm:px-14">
           <div className="absolute -right-10 -top-16 size-72 rounded-full bg-sun/60 blur-2xl" aria-hidden />
           <div className="relative flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-            <h2 className="max-w-2xl font-display text-4xl font-extrabold leading-tight sm:text-5xl">Your next festival post is two minutes away.</h2>
+            <h2 className="max-w-2xl font-display text-4xl font-extrabold leading-tight sm:text-5xl">{L("Your next festival post is two minutes away.", "आपकी अगली त्योहार पोस्ट बस दो मिनट दूर है।")}</h2>
             <ButtonLink href={startHref} variant="dark" size="lg">{t("nav.start")} <ArrowRight className="size-5" /></ButtonLink>
           </div>
         </div>

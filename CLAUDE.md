@@ -65,6 +65,15 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   plus a thumbnail. Layers named Logo/Photo become replaceable placeholders; phone/website/email text gets brand roles.
   Bulk: pick or drop several files; one set of size/category/festival/industry/language/tier applies to all, titles come
   from file names (editable), files import one by one with their own status (failed ones can be retried).
+- **Admin template list, bulk bar:** Make live / Back to draft / Remake previews / Set tier (up to 100 per page). "Make live" checks
+  that every `/uploads/` picture of a design exists and holds back broken ones. `makeThumbnail` (`src/lib/design/import/thumbnail.ts`)
+  puts pictures and Google Fonts inside the SVG and fails if a picture is missing, so half-empty thumbnails are never saved.
+- **Season:** `src/lib/seasonal.ts` picks Trending, Just added, the hero chip and the search hint from the coming festivals (India
+  dates). Never write a festival name into the UI by hand. The library's default order also puts in-season designs first, and
+  `searchTemplates` hides last year's copy of a design when the coming year's copy exists.
+- **Template page** `/templates/[id]` (public): design + credit cost before login. `/create?template=ID` sends visitors there.
+- **Contact details** (`src/lib/business.ts`): SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_WHATSAPP, SOCIAL_* in `.env`; empty = hidden.
+- **Word spacing** is widened for the whole site in `globals.css` (the font's own space is too narrow).
 - **Editor Elements tab** (`LeftPanel.tsx`): Shapes (shapes, badges & labels from `src/lib/design/badges.ts` with editable
   text, festive motifs, QR) · Emoji (Noto, Fluent Flat) · Stickers (Fluent Emoji, Flat Color Icons) · Icons. Sets and
   licences live in `src/lib/icon-sets.ts` (only MIT/ISC/Apache, no CC BY/BY-SA). `src/lib/icons.ts` batches Iconify

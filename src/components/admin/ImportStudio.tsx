@@ -9,6 +9,7 @@ import { SearchSelect } from "@/components/ui/SearchSelect";
 import { TIERS, TIER_INFO, type Tier } from "@/lib/tiers";
 import { closestFormat, targetSize, uploadImportAsset, type ImportReport, type ReportItem } from "@/lib/design/import/common";
 import { TaxonomySelects, type TemplateOptions } from "./TemplatesManager";
+import { makeThumbnail } from "@/lib/design/import/thumbnail";
 import { useAdminHref } from "./useAdminHref";
 
 type Kind = "psd" | "svg";
@@ -28,35 +29,6 @@ const titleFromName = (name: string) =>
     .replace(/\b\p{Ll}/gu, (c) => c.toUpperCase())
     .slice(0, 120) || name.slice(0, 120);
 
-const toDataUrl = (b: Blob) => new Promise<string>((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result as string); r.onerror = rej; r.readAsDataURL(b); });
-
-/**
- * Draws the server preview with its pictures put inside (an SVG shown as an image can't load outside files)
- * and saves it as the template's thumbnail. Opening the template in the editor later replaces it with an exact one.
- */
-async function makeThumbnail(id: string): Promise<string | null> {
-  try {
-    let svg = await (await fetch(`/api/templates/${id}/preview?w=720`)).text();
-    const urls = [...new Set([...svg.matchAll(/href="(\/uploads\/[^"]+)"/g)].map((m) => m[1]))];
-    for (const u of urls) {
-      const data = await toDataUrl(await (await fetch(u)).blob());
-      svg = svg.split(`"${u}"`).join(`"${data}"`);
-    }
-    const src = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
-    const img = new Image();
-    await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = src; });
-    const c = document.createElement("canvas");
-    c.width = img.naturalWidth || 720;
-    c.height = img.naturalHeight || 720;
-    c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
-    URL.revokeObjectURL(src);
-    const dataUrl = c.toDataURL("image/jpeg", 0.85);
-    await api(`/api/admin/templates/${id}/thumbnail`, { method: "POST", json: { dataUrl } }).catch(() => null);
-    return dataUrl;
-  } catch {
-    return null;
-  }
-}
 type Done = { id: string; report: ImportReport; width: number; height: number; thumb: string | null };
 
 /** Reads the canvas size from a file without parsing all of it (PSD header / SVG viewBox). */
@@ -135,7 +107,10 @@ export function ImportStudio({ options }: { options: TemplateOptions }) {
       },
     });
     progress("Making the preview…", 1);
-    const thumb = await makeThumbnail(res.template.id);
+    const thumb = await makeThumbnail(res.template.id).catch((e: Error) => {
+      report.warnings.unshift(`Preview: ${e.message}`);
+      return null;
+    });
     return { id: res.template.id, report, width: doc.width, height: doc.height, thumb };
   }
 

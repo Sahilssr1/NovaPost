@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { formatIndia, indiaToday } from "@/lib/india-time";
 import type { CurrentUser } from "@/lib/auth";
 import { getT } from "@/lib/locale";
-import { templatesFor } from "@/lib/templates";
+import { trendingNow } from "@/lib/seasonal";
 import { FormatShortcuts } from "./FormatShortcuts";
 import { HeroSearch } from "@/components/marketing/HeroSearch";
 import { FestivalCard, TemplateRow } from "@/components/marketing/Sections";
@@ -27,7 +27,7 @@ export async function SignedInHome({ user }: { user: CurrentUser }) {
       where: { active: true, date: { gte: today } }, orderBy: { date: "asc" }, take: 4,
       include: { templates: { where: { status: "PUBLISHED", kind: "STATIC" }, take: 3, select: { id: true, title: true, width: true, height: true, thumbnailUrl: true, updatedAt: true } } },
     }),
-    templatesFor({ isTrending: true, kind: "STATIC" }, 10),
+    trendingNow(10),
   ]);
   const labels = { use: t("common.useTemplate"), free: t("common.free"), premium: t("common.premium") };
   const first = user.name.split(" ")[0];
@@ -67,7 +67,7 @@ export async function SignedInHome({ user }: { user: CurrentUser }) {
               <Link href="/festivals" className="rounded-full px-4 py-1.5 text-sm font-semibold text-white/85 ring-1 ring-white/25 hover:bg-white/10">{t("home.tabFestivals")}</Link>
             </div>
             <div className="mt-6 text-left">
-              <HeroSearch placeholder={t("home.searchAll")} popularLabel={t("hero.popular")} variant="light" />
+              <HeroSearch placeholder={t("home.searchAll")} popularLabel={t("hero.popular")} searchLabel={t("common.search")} variant="light" />
             </div>
           </div>
         </div>

@@ -8,9 +8,9 @@ import { thumbSrc } from "@/lib/thumbs";
 import { formatIndia } from "@/lib/india-time";
 
 const SUGGEST = [
-  "Diwali offer post", "Diwali wishes", "Good morning Hindi", "Restaurant menu offer", "Real estate new launch", "Admission open", "Eid Mubarak",
-  "Republic Day", "Holi wishes", "Gym membership", "Salon bridal package", "Jewellery wedding collection", "Birthday invitation", "Wedding invitation",
-  "We are hiring", "Grand opening", "YouTube thumbnail", "Visiting card", "Christmas", "New Year 2027", "Makar Sankranti", "Flash sale",
+  "Good morning Hindi", "Restaurant menu offer", "Real estate new launch", "Admission open", "Birthday invitation", "Grand opening", "Diwali offer post", "Diwali wishes", "Eid Mubarak",
+  "Republic Day", "Holi wishes", "Gym membership", "Salon bridal package", "Jewellery wedding collection", "Wedding invitation",
+  "We are hiring", "YouTube thumbnail", "Visiting card", "Christmas", "New Year", "Makar Sankranti", "Flash sale",
 ];
 
 type Tpl = { id: string; title: string; width: number; height: number; thumbnailUrl: string | null; updatedAt: string; tier?: string; festival?: { name: string } | null; category?: { name: string } | null };
@@ -21,7 +21,7 @@ type Row = { key: string; href: string };
 const norm = (s: string) => s.toLowerCase().normalize("NFKD").replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ").trim();
 const hit = (text: string, q: string) => q.split(" ").every((w) => norm(text).includes(w));
 
-export function HeroSearch({ placeholder, popularLabel, variant = "dark" }: { placeholder: string; popularLabel: string; variant?: "dark" | "light" }) {
+export function HeroSearch({ placeholder, popularLabel, searchLabel, variant = "dark" }: { placeholder: string; popularLabel: string; searchLabel: string; variant?: "dark" | "light" }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [focus, setFocus] = useState(false);
@@ -77,7 +77,7 @@ export function HeroSearch({ placeholder, popularLabel, variant = "dark" }: { pl
       })
       .slice(0, 3);
   }, [term, fests]);
-  const ideas = useMemo(() => (term ? SUGGEST.filter((s) => hit(s, term)).slice(0, 3) : SUGGEST.slice(0, 6)), [term]);
+  const ideas = useMemo(() => (term ? SUGGEST.filter((s) => hit(s, term)).slice(0, 3) : [...new Set([...(fests ?? []).map((f) => f.name)])].slice(0, 2).concat(SUGGEST.slice(0, 4))), [term, fests]);
   const templates = tpl && tpl.q === term ? tpl.items : [];
   const total = tpl && tpl.q === term ? tpl.total : 0;
   const allHref = `/templates?q=${encodeURIComponent(q.trim())}`;
@@ -248,7 +248,7 @@ export function HeroSearch({ placeholder, popularLabel, variant = "dark" }: { pl
           className={`h-[clamp(3rem,7svh,4rem)] w-full rounded-2xl border-0 bg-white pl-12 pr-[7.5rem] text-[15px] sm:pl-14 sm:pr-36 sm:text-base text-ink ${variant === "light" ? "shadow-[0_18px_40px_-24px_rgba(121,85,233,0.55)] ring-2 ring-brand/25 focus:ring-brand/60" : "shadow-[0_20px_50px_-20px_rgba(0,0,0,0.5)] ring-4 ring-white/20 focus:ring-sun/60"} outline-none placeholder:text-muted/80`}
         />
         <button className="absolute right-2 top-1/2 inline-flex h-[calc(100%-1rem)] -translate-y-1/2 items-center gap-1.5 rounded-xl bg-coral px-3.5 sm:px-5 font-bold text-white transition hover:brightness-95">
-          Search <ArrowRight className="size-4" />
+          {searchLabel} <ArrowRight className="size-4" />
         </button>
       </form>
       {list && createPortal(list, document.body)}

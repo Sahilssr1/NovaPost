@@ -56,6 +56,9 @@ export async function middleware(req: NextRequest) {
   if (PROTECTED.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
     const session = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
     if (!session) {
+      // a visitor who picks a template first sees it and its price; that page asks them to sign up
+      const template = pathname === "/create" ? req.nextUrl.searchParams.get("template") : null;
+      if (template && /^[\w-]{1,64}$/.test(template)) return NextResponse.redirect(publicUrl(req, `/templates/${template}`));
       return NextResponse.redirect(publicUrl(req, `/login?next=${encodeURIComponent(pathname + search)}`));
     }
     if (isAdminPath(pathname) && session.role !== "ADMIN" && session.role !== "EDITOR") {

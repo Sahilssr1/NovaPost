@@ -52,9 +52,25 @@ async function shapeFilter(ratio: number): Promise<Prisma.TemplateWhereInput> {
   return same.length ? { OR: same.map((s) => ({ width: s.width, height: s.height })) } : { id: { in: [] } };
 }
 
+/**
+ * Yearly festivals have a copy of the same design for each year. Once a festival is over, its copy is hidden when
+ * the same design (title and size) exists for a coming one, so search never shows a design twice.
+ */
+async function pastTwins(): Promise<string[]> {
+  const today = indiaToday();
+  const pick = { id: true, title: true, format: true } as const;
+  const past = await prisma.template.findMany({ where: { status: "PUBLISHED", festival: { is: { date: { lt: today } } } }, select: pick });
+  if (!past.length) return [];
+  const coming = await prisma.template.findMany({ where: { status: "PUBLISHED", festival: { is: { date: { gte: today } } }, title: { in: [...new Set(past.map((t) => t.title))] } }, select: pick });
+  const have = new Set(coming.map((t) => `${t.format}|${t.title}`));
+  return past.filter((t) => have.has(`${t.format}|${t.title}`)).map((t) => t.id);
+}
+
 export async function searchTemplates(query: TemplateQuery, userId?: string | null) {
   const where: Prisma.TemplateWhereInput = { status: "PUBLISHED" };
   const and: Prisma.TemplateWhereInput[] = [];
+  const twins = await pastTwins();
+  if (twins.length) and.push({ id: { notIn: twins } });
   if (query.q) {
     const terms = query.q.split(/\s+/).filter(Boolean).slice(0, 5);
     for (const term of terms) {
@@ -73,7 +89,11 @@ export async function searchTemplates(query: TemplateQuery, userId?: string | nu
   }
   if (query.category) and.push({ category: { slug: query.category } });
   if (query.industry) and.push({ industry: { slug: query.industry } });
-  if (query.festival) and.push({ festival: { slug: query.festival } });
+  if (query.festival) {
+    // "Christmas 2027" also shows the designs made for Christmas 2026: same festival, another year
+    const f = await prisma.festival.findUnique({ where: { slug: query.festival }, select: { name: true } });
+    and.push({ festival: f ? { name: f.name } : { slug: query.festival } });
+  }
   if (query.lang) and.push({ languageCode: query.lang });
   if (query.format) and.push({ format: query.format });
   if (query.kind) and.push({ kind: query.kind });
@@ -93,10 +113,19 @@ export async function searchTemplates(query: TemplateQuery, userId?: string | nu
     { id: "asc" },
   ];
 
-  const [total, items] = await Promise.all([
-    prisma.template.count({ where }),
-    prisma.template.findMany({ where, orderBy, skip: (query.page - 1) * query.pageSize, take: query.pageSize, select: templateCardSelect }),
-  ]);
+  const skip = (query.page - 1) * query.pageSize;
+  const list = (w: Prisma.TemplateWhereInput, from: number, take: number) => prisma.template.findMany({ where: w, orderBy, skip: from, take, select: templateCardSelect });
+  const total = await prisma.template.count({ where });
+  let items: TemplateCardData[];
+  if (query.sort === "trending" && !query.q && !query.festival) {
+    // browsing: everyday designs and festivals of the next weeks first, festivals that are far away or over last
+    const today = indiaToday();
+    const now: Prisma.TemplateWhereInput = { OR: [{ festivalId: null }, { festival: { is: { date: { gte: today, lte: new Date(today.getTime() + 45 * 86_400_000) } } } }] };
+    const first = { AND: [where, now] }, rest = { AND: [where, { NOT: now }] };
+    const inSeason = await prisma.template.count({ where: first });
+    items = skip < inSeason ? await list(first, skip, query.pageSize) : [];
+    if (items.length < query.pageSize) items = [...items, ...(await list(rest, Math.max(0, skip - inSeason), query.pageSize - items.length))];
+  } else items = await list(where, skip, query.pageSize);
 
   let favSet = new Set<string>();
   if (userId && items.length) {

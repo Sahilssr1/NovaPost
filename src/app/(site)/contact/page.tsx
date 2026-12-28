@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mail, MapPin, Phone } from "lucide-react";
+import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
 import { LegalPage, businessInfo } from "@/components/legal/LegalPage";
+import { socialLinks, whatsappLink } from "@/lib/business";
 
 export const metadata: Metadata = { title: "Contact us", description: "Get help with Kalavix: payments, credits, memberships and your account." };
 export const dynamic = "force-dynamic";
 
 export default function ContactPage() {
   const biz = businessInfo();
+  const wa = whatsappLink();
+  const social = socialLinks();
   const rows = [
     biz.email && { icon: Mail, label: "Email", value: <a href={`mailto:${biz.email}`}>{biz.email}</a> },
-    biz.phone && { icon: Phone, label: "Phone / WhatsApp", value: <a href={`tel:${biz.phone.replace(/\s/g, "")}`}>{biz.phone}</a> },
+    biz.phone && { icon: Phone, label: wa ? "Phone" : "Phone / WhatsApp", value: <a href={`tel:${biz.phone.replace(/\s/g, "")}`}>{biz.phone}</a> },
+    wa && { icon: MessageCircle, label: "WhatsApp", value: <a href={wa} target="_blank" rel="noopener noreferrer">Chat with us</a> },
     biz.address && { icon: MapPin, label: "Address", value: <span className="whitespace-pre-line">{biz.address}</span> },
   ].filter(Boolean) as { icon: typeof Mail; label: string; value: React.ReactNode }[];
   return (
@@ -28,6 +32,8 @@ export default function ContactPage() {
           </div>
         ))}
       </div>
+
+      {social.length > 0 && <p>Follow us: {social.map((s, i) => <span key={s.name}>{i > 0 && " · "}<a href={s.href} target="_blank" rel="noopener noreferrer">{s.name}</a></span>)}</p>}
 
       <section>
         <h2>About us</h2>

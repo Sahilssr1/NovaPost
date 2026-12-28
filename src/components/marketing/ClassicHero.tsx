@@ -9,7 +9,7 @@ import { Mandala } from "@/components/marketing/Mandala";
  * The original landing hero (deep violet, fanned card deck), kept as it was before the scroll story.
  * Shown when LANDING_DESIGN=classic in .env, or at /?design=classic. Git tag: landing-classic-2026-12-17.
  */
-export function ClassicHero({ t, locale, showcase, startHref }: { t: (k: MessageKey) => string; locale: "en" | "hi"; showcase: ShowcaseTab[]; startHref: string }) {
+export function ClassicHero({ t, locale, showcase, startHref, searchText }: { searchText: string; t: (k: MessageKey) => string; locale: "en" | "hi"; showcase: ShowcaseTab[]; startHref: string }) {
   return (
     <>
       {/* ── Hero: centred headline + category tabs + fanned card deck; exactly one screen tall ── */}
@@ -39,7 +39,7 @@ export function ClassicHero({ t, locale, showcase, startHref }: { t: (k: Message
               </h1>
               <p className="mt-[clamp(0.5rem,1.8svh,1.1rem)] line-clamp-3 max-w-2xl text-[clamp(0.9rem,2svh,1.15rem)] text-white/70 [text-wrap:pretty] sm:line-clamp-2">{t("hero.sub")}</p>
               <div className="mt-[clamp(0.7rem,2.4svh,1.5rem)] flex w-full max-w-2xl flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
-                <div className="min-w-0 flex-1"><HeroSearch placeholder={t("hero.search")} popularLabel={t("hero.popular")} variant="light" /></div>
+                <div className="min-w-0 flex-1"><HeroSearch placeholder={searchText} popularLabel={t("hero.popular")} searchLabel={t("common.search")} variant="light" /></div>
                 <ButtonLink href={startHref} variant="sun" className="!h-[clamp(3rem,7svh,4rem)] shrink-0 !rounded-2xl !px-6 max-sm:hidden">
                   <Wand2 className="size-5" /> {t("hero.create")}
                 </ButtonLink>

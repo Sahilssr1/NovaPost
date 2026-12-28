@@ -30,7 +30,7 @@ const COPY = {
     procSub: "Pick a template, add your logo and number, download for WhatsApp and Instagram.",
     introA: [["Every", true], ["festival,", false]] as [string, boolean][],
     introB: [["every", false], ["offer.", true]] as [string, boolean][],
-    tags: ["Diwali ready", "हिंदी + English", "2-minute posts"],
+    tags: ["Festival ready", "हिंदी + English", "2-minute posts"],
     cta: "Start free",
   },
   hi: {
@@ -170,7 +170,7 @@ function wheelPose(i: number, rot: number, d: Dims): Pose {
 }
 
 // ---------- component ----------
-export function StoryLanding({ locale, total, startHref, labels }: { locale: "en" | "hi"; total: number; startHref: string; labels: Labels }) {
+export function StoryLanding({ locale, total, startHref, labels, season }: { locale: "en" | "hi"; total: number; season: string | null; startHref: string; labels: Labels }) {
   const c = COPY[locale];
   const hi = locale === "hi";
   const deck = SHOWCASE; // 12 photo cards (showcase.ts); first 6 = the hero fan
@@ -278,6 +278,13 @@ export function StoryLanding({ locale, total, startHref, labels }: { locale: "en
       items = Array.from(trackEl.querySelectorAll<HTMLElement>("[data-m]")).map((el) => ({ el, left: el.getBoundingClientRect().left - tl, done: prev.get(el) ?? false }));
     };
 
+    // The headline used to need over 4 seconds. It now plays faster, and only once per visit: coming back shows it at once.
+    const SPEED = 1.8;
+    let played = false;
+    try {
+      played = sessionStorage.getItem("kx-intro") === "1";
+    } catch {}
+    const ahead = played ? 60 : 0;
     const t0 = performance.now();
     let last = t0, raf = 0;
     const cardPose: Pose[] = deck.map(() => [0, 0, 0, 1, 0]);
@@ -306,7 +313,7 @@ export function StoryLanding({ locale, total, startHref, labels }: { locale: "en
       raf = requestAnimationFrame(frame);
       const dt = Math.min(64, now - last);
       last = now;
-      const t = reduced ? 99 : (now - t0) / 1000;
+      const t = reduced ? 99 : ahead + ((now - t0) / 1000) * SPEED;
       if (!visible && introDone) return;
       const { W, H, cw } = d;
 
@@ -392,7 +399,12 @@ export function StoryLanding({ locale, total, startHref, labels }: { locale: "en
         const rest = heroRest.current!;
         const ri = reduced ? 1 : eOut(range(t, 0.9, 1.6));
         rest.style.setProperty("--intro", String(ri));
-        if (t > morphEnd) introDone = true;
+        if (t > morphEnd) {
+          introDone = true;
+          try {
+            sessionStorage.setItem("kx-intro", "1");
+          } catch {}
+        }
       }
 
       // hero scrolls away 1:1; its content fades before reaching the navbar
@@ -579,7 +591,7 @@ export function StoryLanding({ locale, total, startHref, labels }: { locale: "en
               <div ref={heroRest} className="kx-hero-rest">
                 <p className={`kx-sub ${hi ? "hindi" : ""}`}>{labels.sub}</p>
                 <div className="pointer-events-auto mt-[clamp(0.8rem,2.4svh,1.5rem)] flex w-full max-w-2xl flex-col items-stretch gap-2.5 sm:flex-row sm:items-center">
-                  <div className="min-w-0 flex-1"><HeroSearch placeholder={labels.search} popularLabel={labels.popular} variant="light" /></div>
+                  <div className="min-w-0 flex-1"><HeroSearch placeholder={labels.search} popularLabel={labels.popular} searchLabel={hi ? "खोजें" : "Search"} variant="light" /></div>
                   <Link href={startHref} className="kx-pill h-[clamp(3rem,7svh,4rem)] shrink-0 !rounded-2xl !px-6 max-sm:hidden">
                     {labels.start} <ArrowRight className="size-4" />
                   </Link>
@@ -628,7 +640,7 @@ export function StoryLanding({ locale, total, startHref, labels }: { locale: "en
             <div className="kx-intro">
               <div className="kx-intro-row">{c.introA.map(([w, g], i) => mword(i, w, g))}</div>
               <div className="kx-intro-row">{c.introB.map(([w, g], i) => mword(i, w, g))}</div>
-              <span data-m className="kx-tag kx-tag-sm kx-stk" style={{ background: "#FFD447", top: "-0.95em", left: 0, position: "absolute", "--r": "-6deg" } as React.CSSProperties}>{c.tags[0]}</span>
+              <span data-m className="kx-tag kx-tag-sm kx-stk" style={{ background: "#FFD447", top: "-0.95em", left: 0, position: "absolute", "--r": "-6deg" } as React.CSSProperties}>{season ? (hi ? `${season} के लिए तैयार` : `${season} ready`) : c.tags[0]}</span>
               <span data-m className="kx-tag kx-tag-sm kx-stk" style={{ background: "#B9EBD5", top: "-1.1em", left: "4.2em", position: "absolute", "--r": "-4deg" } as React.CSSProperties}>{c.tags[1]}</span>
               <span data-m className="kx-tag kx-tag-sm kx-stk" style={{ background: "#FFD9B8", bottom: "-1em", left: "0.6em", position: "absolute", "--r": "4deg" } as React.CSSProperties}>{c.tags[2]}</span>
             </div>

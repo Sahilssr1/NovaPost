@@ -8,6 +8,9 @@ import { CreditPacks, PricingTable } from "@/components/billing/PricingTable";
 import { FAQ } from "@/components/marketing/Sections";
 import { accountText } from "@/lib/i18n-account";
 import { getLocale } from "@/lib/locale";
+import Link from "next/link";
+import { Check } from "lucide-react";
+import { Rich } from "@/components/ui/Rich";
 
 export const metadata: Metadata = { title: "Pricing", description: "Start free with 20 credits. Recharge from ₹19 or pick a membership with monthly credits. No subscription needed." };
 export const dynamic = "force-dynamic";
@@ -59,6 +62,16 @@ export default async function PricingPage() {
         locale={locale}
       />
       <p className="mt-4 text-center text-xs text-muted">{t("price.note")}</p>
+
+      <section className="mx-auto mt-10 max-w-4xl rounded-3xl border border-line bg-white p-6 sm:p-8">
+        <h2 className="font-display text-xl font-bold">{t("price.know")}</h2>
+        <ul className="mt-4 grid gap-x-8 gap-y-3 text-sm text-muted sm:grid-cols-2">
+          {(["price.knowTax", "price.knowRenew", "price.knowCancel", "price.knowExpire", "price.knowMark"] as const).map((k) => (
+            <li key={k} className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-[#0F7B5C]" /><span className="[&_b]:text-ink"><Rich text={t(k)} /></span></li>
+          ))}
+        </ul>
+        <Link href="/refund-policy" className="mt-4 inline-block text-sm font-bold text-brand hover:underline">{t("price.knowMore")}</Link>
+      </section>
 
       <section id="credits" className="mt-20 scroll-mt-24 rounded-[2.5rem] bg-[#FFF6D1] px-4 py-14 sm:px-10">
         <div className="mx-auto mb-8 max-w-2xl text-center">

@@ -26,6 +26,7 @@ const ACTIONS: Record<string, string> = {
   "template.delete": "deleted a template",
   "template.variants": "made template variants",
   "template.bulk.tier": "changed tiers in bulk",
+  "template.bulk.status": "published or unpublished templates in bulk",
   "payment.paid": "paid",
   "payment.failed": "had a payment fail",
   "admin.settings.update": "changed site settings",

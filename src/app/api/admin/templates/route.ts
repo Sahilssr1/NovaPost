@@ -16,16 +16,17 @@ export const GET = handler(async (req: Request) => {
   const status = sp.get("status") || undefined;
   const tier = sp.get("tier");
   const page = Math.max(1, Number(sp.get("page")) || 1);
+  const size = Math.min(100, Math.max(1, Number(sp.get("size")) || 30));
   const where: Prisma.TemplateWhereInput = { ...(q ? { OR: [{ title: { contains: q } }, { slug: { contains: q } }] } : {}), ...(status ? { status } : {}), ...(isTier(tier) ? { tier } : {}) };
   const [total, items] = await Promise.all([
     prisma.template.count({ where }),
     prisma.template.findMany({
-      where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * 30, take: 30,
+      where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * size, take: size,
       select: { id: true, slug: true, title: true, format: true, kind: true, status: true, isPremium: true, tier: true, isFeatured: true, isTrending: true, useCount: true, thumbnailUrl: true, updatedAt: true, width: true, height: true, variantOfId: true,
         category: { select: { name: true } }, festival: { select: { name: true } }, industry: { select: { name: true } }, languageCode: true },
     }),
   ]);
-  return ok({ total, page, pages: Math.max(1, Math.ceil(total / 30)), items });
+  return ok({ total, page, pages: Math.max(1, Math.ceil(total / size)), items });
 });
 
 export const POST = handler(async (req: Request) => {

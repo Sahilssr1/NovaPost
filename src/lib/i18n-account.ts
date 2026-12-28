@@ -27,6 +27,13 @@ const en = {
   "price.recharge": "Recharge credits",
   "price.rechargeSub": "No membership needed. Bought credits never expire.",
   "price.packsSoon": "Credit packs are coming soon.",
+  "price.know": "Good to know before you pay",
+  "price.knowTax": "**No extra charges.** The price you see is the full amount. Applicable taxes are included and nothing is added at checkout.",
+  "price.knowRenew": "**No auto-renewal.** A membership is a one-time payment for 1 month or 1 year. We never charge you again on our own; we email you before it ends.",
+  "price.knowCancel": "**Nothing to cancel.** If you don't renew, your account simply goes back to Free when the period ends. Your designs stay.",
+  "price.knowExpire": "**Credits you buy never expire.** Monthly plan credits are used first and start fresh on the 1st of each month.",
+  "price.knowMark": "**No watermark** on any download, on the Free plan too.",
+  "price.knowMore": "Refund & Cancellation Policy",
   "price.costNote": "Browsing, editing and saving are free. When more than one price applies to a download, only the highest counts. Downloading the same design again within {h} hours is free.",
 
   // What a download costs
@@ -264,6 +271,13 @@ const hi: Record<AccountKey, string> = {
   "price.recharge": "क्रेडिट रिचार्ज करें",
   "price.rechargeSub": "मेंबरशिप ज़रूरी नहीं। ख़रीदे हुए क्रेडिट कभी एक्सपायर नहीं होते।",
   "price.packsSoon": "क्रेडिट पैक जल्द आ रहे हैं।",
+  "price.know": "पेमेंट से पहले जान लें",
+  "price.knowTax": "**कोई अलग चार्ज नहीं।** जो कीमत दिख रही है, वही पूरी रकम है। लागू टैक्स इसमें शामिल हैं और पेमेंट के समय कुछ नहीं जुड़ता।",
+  "price.knowRenew": "**ऑटो-रिन्यूअल नहीं।** मेंबरशिप 1 महीने या 1 साल का एक बार का पेमेंट है। हम अपने आप दोबारा पैसे नहीं काटते; खत्म होने से पहले ईमेल भेजते हैं।",
+  "price.knowCancel": "**कैंसिल करने की ज़रूरत नहीं।** रिन्यू न करने पर समय पूरा होते ही अकाउंट Free प्लान पर आ जाता है। आपके डिज़ाइन बने रहते हैं।",
+  "price.knowExpire": "**खरीदे हुए क्रेडिट कभी खत्म नहीं होते।** प्लान के क्रेडिट पहले इस्तेमाल होते हैं और हर महीने की 1 तारीख को नए मिलते हैं।",
+  "price.knowMark": "**वॉटरमार्क नहीं**, किसी भी डाउनलोड पर, Free प्लान पर भी नहीं।",
+  "price.knowMore": "रिफ़ंड और कैंसिलेशन पॉलिसी",
   "price.costNote": "टेम्पलेट देखना, एडिट करना और सेव करना फ़्री है। अगर एक डाउनलोड पर एक से ज़्यादा कीमतें लागू हों, तो सिर्फ़ सबसे ज़्यादा वाली गिनी जाती है। {h} घंटे के अंदर वही डिज़ाइन दोबारा डाउनलोड करना फ़्री है।",
 
   "cost.title": "डाउनलोड में कितने क्रेडिट लगते हैं",
