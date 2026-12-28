@@ -103,6 +103,14 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Hindi:** short labels in `src/lib/i18n.ts`; Pricing, Credits, Subscription, Settings and Downloads texts in
   `src/lib/i18n-account.ts` (`accountText(locale)`, bold words with `<Rich />`). Plan texts, credit history and server messages are
   stored in English and shown through `dbText`; when you change one in `prisma/catalog.ts` or a message, add its Hindi there.
+- **Monthly plan credits** renew at midnight in India on the 1st (`indiaMonth`, `indiaMonthStart` in `src/lib/india-time.ts`).
+- **Saving part of a record** (PATCH routes): use `parsePatch(req, schema)` from `src/lib/http.ts`, never `schema.partial()`.
+  Zod 4 fills in defaults there, so saving one field would reset the others (tags, colours, tier…). Wrap the data in `clearEmptied` so emptied fields are removed.
+- **Limits per internet address:** mobile customers in India share addresses, so keep `clientIp` limits high and put tight
+  limits on the email or user. A finished sign-up is given back (`giveBack` in `src/lib/rate-limit.ts`).
+- **Google accounts have no password** until they set one: `hasOwnPassword` (reads the activity log) and `sendPasswordLink` in
+  `src/lib/password-reset.ts`. It always goes through an emailed link.
+- **Prisma stays on 6** for now (7 needs a rewrite of the setup). `npm audit` still lists its build tool; visitors can't reach it.
 - **Festival dates:** the seed never changes festivals that exist. Correct a date in `prisma/catalog.ts` and add it to
   `prisma/festival-dates.ts` (run once on the server; it skips dates an admin changed).
 - **Plan-ending reminders** (`src/lib/reminders.ts`): hourly timer from `src/instrumentation-node.ts` (production only),

@@ -95,6 +95,7 @@ export const isEntity = (k: string): k is EntityKey => k in ENTITIES;
 
 export function normalise(entity: EntityKey, data: Record<string, unknown>) {
   if ("slug" in ENTITIES[entity].schema.shape && !data.slug && "name" in data && typeof data.name === "string") data.slug = slugify(data.name);
+  if ("slug" in data && !data.slug) delete data.slug; // every item needs one: keep the saved slug
   // plans: keep the old premiumTemplates flag in step with the included tier
   if (entity === "plans" && data.limits && typeof data.limits === "object") {
     const l = data.limits as Record<string, unknown>;

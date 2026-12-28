@@ -7,6 +7,7 @@ import { DeleteAccount } from "@/components/dashboard/DeleteAccount";
 import { formatIndia } from "@/lib/india-time";
 import { accountText, dateLocale } from "@/lib/i18n-account";
 import { getLocale } from "@/lib/locale";
+import { hasOwnPassword } from "@/lib/password-reset";
 
 export const metadata: Metadata = { title: "Settings" };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ export default async function SettingsPage() {
   const user = await requireUser("/dashboard/settings");
   const locale = await getLocale();
   const t = accountText(locale);
-  const [profile, row, ent, designs, downloads, kits, uploads] = await Promise.all([
+  const [profile, row, ent, designs, downloads, kits, uploads, hasPassword] = await Promise.all([
     prisma.userProfile.findUnique({ where: { userId: user.id } }),
     prisma.user.findUnique({ where: { id: user.id }, select: { createdAt: true, credits: true, planCredits: true } }),
     getEntitlements(user.id),
@@ -23,6 +24,7 @@ export default async function SettingsPage() {
     prisma.download.count({ where: { userId: user.id } }),
     prisma.brandKit.count({ where: { userId: user.id } }),
     prisma.upload.count({ where: { userId: user.id } }),
+    hasOwnPassword(user.id),
   ]);
   const since = row?.createdAt ? formatIndia(row.createdAt, { month: "short", year: "numeric" }, dateLocale(locale)) : "";
   return (
@@ -40,6 +42,7 @@ export default async function SettingsPage() {
           downloads,
           kits,
         }}
+        hasPassword={hasPassword}
         locale={locale}
       />
       <DeleteAccount staff={user.role !== "USER"} counts={{ designs, uploads, credits: (row?.credits ?? 0) + (row?.planCredits ?? 0) }} locale={locale} />

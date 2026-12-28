@@ -8,9 +8,9 @@ import { TemplateLibrary } from "@/components/templates/TemplateLibrary";
 export const metadata: Metadata = { title: "Templates", description: "Search ready-to-edit festival posts, business promotions, invitations, stories and reels." };
 export const dynamic = "force-dynamic";
 
-export default async function TemplatesPage() {
-  const [{ locale, t }, user] = await Promise.all([getT(), getCurrentUser()]);
-  const facets = await getFacets(locale);
+export default async function TemplatesPage({ searchParams }: { searchParams: Promise<{ festival?: string | string[] }> }) {
+  const [{ locale, t }, user, { festival }] = await Promise.all([getT(), getCurrentUser(), searchParams]);
+  const facets = await getFacets(locale, typeof festival === "string" ? festival : undefined);
   return (
     <div className="pb-10 pt-8">
       <div className="mx-auto mb-8 max-w-[1320px] px-4 sm:px-6">

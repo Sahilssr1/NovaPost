@@ -16,6 +16,15 @@ export const indiaToday = (now: Date | number = Date.now()) => new Date(dayNumbe
 /** Whole days from today to this date, by the calendar in India: 0 = today, 1 = tomorrow. */
 export const indiaDaysUntil = (d: Date | string | number, now: Date | number = Date.now()) => dayNumber(d) - dayNumber(now);
 
+/** The month it is in India, as "YYYY-MM". */
+export const indiaMonth = (now: Date | number = Date.now()) => new Date(new Date(now).getTime() + OFFSET).toISOString().slice(0, 7);
+
+/** The moment this month began in India (midnight on the 1st); `add` moves by whole months, 1 = next month. */
+export const indiaMonthStart = (add = 0, now: Date | number = Date.now()) => {
+  const d = new Date(new Date(now).getTime() + OFFSET);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + add, 1) - OFFSET);
+};
+
 /** Formats a date (and time, if asked for) as seen in India. */
 export const formatIndia = (d: Date | string | number, options: Intl.DateTimeFormatOptions, locale = "en-IN") =>
   new Intl.DateTimeFormat(locale, { ...options, timeZone: INDIA_TZ }).format(new Date(d));

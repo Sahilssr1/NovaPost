@@ -53,7 +53,7 @@ export const applySchema = z.object({
     .trim()
     .toUpperCase()
     .refine((v) => PAN_RE.test(v), "Enter your 10-character PAN, like ABCDE1234F"),
-  agree: z.literal(true, { errorMap: () => ({ message: "Please accept the creator terms" }) }),
+  agree: z.literal(true, { error: "Please accept the creator terms" }),
 });
 
 export const submitSchema = z.object({
@@ -65,5 +65,5 @@ export const submitSchema = z.object({
   industryId: z.string().max(64).nullable().optional(),
   languageCode: z.string().max(8).default("en"),
   tags: z.array(z.string().trim().toLowerCase().min(1).max(30)).max(12).default([]),
-  original: z.literal(true, { errorMap: () => ({ message: "Confirm the design is your own work" }) }),
+  original: z.literal(true, { error: "Confirm the design is your own work" }),
 });

@@ -23,7 +23,7 @@ export async function GET(req: Request) {
     return res;
   };
   if (!googleConfigured()) return fail("google_off");
-  if (!rateLimit(`google:${clientIp(req)}`, 20, 15 * 60 * 1000).ok) return fail("google_busy");
+  if (!rateLimit(`google:${clientIp(req)}`, 150, 15 * 60 * 1000).ok) return fail("google_busy");
 
   const url = new URL(req.url);
   if (url.searchParams.get("error")) return fail("google_cancelled"); // closed the chooser / said no

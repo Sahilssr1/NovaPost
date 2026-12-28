@@ -11,7 +11,7 @@ const EXPIRED = "This reset link has expired or was already used. Please request
 
 export const POST = handler(async (req: Request) => {
   const body = await parseBody(req, z.object({ token: z.string().min(20).max(200), password: passwordSchema }));
-  if (!rateLimit(`reset:${clientIp(req)}`, 20, 60 * 60 * 1000).ok) throw new HttpError(429, "Too many attempts. Please try again later.");
+  if (!rateLimit(`reset:${clientIp(req)}`, 100, 60 * 60 * 1000).ok) throw new HttpError(429, "Too many attempts. Please try again later.");
 
   const row = await prisma.passwordReset.findUnique({
     where: { tokenHash: hashResetToken(body.token) },

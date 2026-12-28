@@ -6,7 +6,7 @@ import { getCreditConfig, getWallet } from "@/lib/credits";
 import { getEntitlements } from "@/lib/plans";
 import { razorpayConfigured } from "@/lib/razorpay";
 import { includedTier, tierRank } from "@/lib/tiers";
-import { INDIA_TZ, formatIndia, indiaDaysUntil } from "@/lib/india-time";
+import { formatIndia, indiaDaysUntil, indiaMonthStart } from "@/lib/india-time";
 import { accountText, dateLocale, dbText, type AccountKey } from "@/lib/i18n-account";
 import { getLocale } from "@/lib/locale";
 import { ButtonLink } from "@/components/ui/Button";
@@ -58,18 +58,14 @@ export default async function CreditsPage() {
   ];
 
   // this month at a glance
-  const monthStart = new Date(new Date().toLocaleString("en-US", { timeZone: INDIA_TZ }));
-  monthStart.setDate(1);
-  monthStart.setHours(0, 0, 0, 0);
+  const monthStart = indiaMonthStart();
   const thisMonth = history.filter((h) => h.createdAt >= monthStart);
   const used = thisMonth.filter((h) => h.delta < 0).reduce((s, h) => s - h.delta, 0);
   const downloads = thisMonth.filter((h) => h.reason === "DOWNLOAD").length;
   const added = thisMonth.filter((h) => h.delta > 0 && h.reason !== "MONTHLY").reduce((s, h) => s + h.delta, 0);
 
   const planPct = wallet.monthlyCredits > 0 ? Math.min(100, Math.round((wallet.planCredits / wallet.monthlyCredits) * 100)) : 0;
-  const nextReset = new Date(monthStart);
-  nextReset.setMonth(nextReset.getMonth() + 1);
-  const resetLabel = nextReset.toLocaleDateString(dateLocale(locale), { day: "numeric", month: "short" });
+  const resetLabel = formatIndia(indiaMonthStart(1), { day: "numeric", month: "short" }, dateLocale(locale));
   const ownShare = wallet.total > 0 ? Math.round((wallet.credits / wallet.total) * 100) : 0;
 
   const groups: { label: string; items: typeof history }[] = [];

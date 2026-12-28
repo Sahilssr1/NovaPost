@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
-import { HttpError, apiAdmin, apiStaff, handler, ok, parseBody } from "@/lib/http";
+import { HttpError, apiAdmin, apiStaff, handler, ok, parseBody, parsePatch } from "@/lib/http";
 import { templateMetaSchema, tierFields } from "@/lib/admin-templates";
 import { designDocSchema } from "@/lib/design/types";
 import { logActivity } from "@/lib/activity";
@@ -19,7 +19,7 @@ export const GET = handler(async (_req: Request, { params }: Ctx) => {
 export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const user = await apiStaff();
   const id = (await params).id;
-  const body = await parseBody(req, templateMetaSchema.partial().extend({ design: designDocSchema.optional() }));
+  const body = await parsePatch(req, templateMetaSchema.extend({ design: designDocSchema.optional() }));
   const existing = await prisma.template.findUnique({ where: { id } });
   if (!existing) throw new HttpError(404, "Template not found");
   const { tags, design, tier, isPremium, ...meta } = body;

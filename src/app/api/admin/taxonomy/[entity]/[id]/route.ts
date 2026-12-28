@@ -1,6 +1,7 @@
-import { HttpError, apiAdmin, handler, ok, parseBody } from "@/lib/http";
+import { HttpError, apiAdmin, handler, ok, parsePatch } from "@/lib/http";
 import { ENTITIES, isEntity, normalise } from "@/lib/admin-entities";
 import { logActivity } from "@/lib/activity";
+import { clearEmptied } from "@/lib/validation";
 
 type Ctx = { params: Promise<{ entity: string; id: string }> };
 
@@ -9,7 +10,7 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const { entity, id } = await params;
   if (!isEntity(entity)) throw new HttpError(404, "Unknown entity");
   const cfg = ENTITIES[entity];
-  const data = normalise(entity, (await parseBody(req, cfg.schema.partial())) as Record<string, unknown>);
+  const data = clearEmptied(normalise(entity, (await parsePatch(req, cfg.schema)) as Record<string, unknown>));
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const item = await (cfg.delegate() as any).update({ where: { [cfg.idField]: id }, data });

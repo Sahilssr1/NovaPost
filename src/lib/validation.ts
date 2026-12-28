@@ -1,5 +1,22 @@
 import { z } from "zod";
 
+/**
+ * Checks a partial save (PATCH): every field is optional, and only the fields that were sent come back.
+ * Never use `schema.partial().parse()` for this: it also fills in the defaults of the fields that were
+ * not sent, so saving one field would reset the others.
+ */
+export function parsePartial<S extends z.ZodObject>(schema: S, json: unknown): Partial<z.output<S>> {
+  const data = schema.partial().parse(json) as Record<string, unknown>;
+  return Object.fromEntries(Object.entries(data).filter(([k]) => k in (json as object))) as Partial<z.output<S>>;
+}
+
+/**
+ * For data from `parsePartial`: a field that was sent empty becomes null, so the saved value is removed.
+ * (Prisma skips `undefined`, which would silently keep the old phone number, logo, …)
+ */
+export const clearEmptied = <T extends object>(data: T) =>
+  Object.fromEntries(Object.entries(data).map(([k, v]) => [k, v === undefined ? null : v])) as { [K in keyof T]: undefined extends T[K] ? Exclude<T[K], undefined> | null : T[K] };
+
 export const emailSchema = z.string().trim().toLowerCase().email("Enter a valid email address").max(200);
 export const passwordSchema = z
   .string()

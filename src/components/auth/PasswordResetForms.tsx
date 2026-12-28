@@ -47,7 +47,7 @@ export function ForgotPasswordForm() {
           </p>
         </div>
         <p className="rounded-xl bg-paper px-4 py-3 text-left text-xs text-muted">
-          Didn&apos;t get it? Check your Spam or Promotions folder, and make sure the email is the one you signed up with. Signed up with Google? Just use <strong>Continue with Google</strong> on the login page.
+          Didn&apos;t get it? Check your Spam or Promotions folder, and make sure the email is the one you signed up with. Signed up with Google? You can also just use <strong>Continue with Google</strong> on the login page.
         </p>
         <div className="flex flex-wrap justify-center gap-2">
           <Button type="button" variant="outline" onClick={() => setSent(false)}>Try another email</Button>

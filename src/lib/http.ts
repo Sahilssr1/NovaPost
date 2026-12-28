@@ -1,7 +1,8 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { ZodError, type ZodTypeAny, type output } from "zod";
+import { ZodError, type ZodObject, type ZodTypeAny, type output } from "zod";
 import { getCurrentUser, type CurrentUser } from "./auth";
+import { parsePartial } from "./validation";
 
 export class HttpError extends Error {
   constructor(public status: number, message: string, public code?: string, public extra?: Record<string, unknown>) {
@@ -29,14 +30,21 @@ export function handler<A extends unknown[]>(fn: (...args: A) => Promise<Respons
   };
 }
 
-export async function parseBody<S extends ZodTypeAny>(req: Request, schema: S): Promise<output<S>> {
-  let json: unknown;
+async function readJson(req: Request): Promise<unknown> {
   try {
-    json = await req.json();
+    return await req.json();
   } catch {
     throw new HttpError(400, "Invalid JSON body");
   }
-  return schema.parse(json);
+}
+
+export async function parseBody<S extends ZodTypeAny>(req: Request, schema: S): Promise<output<S>> {
+  return schema.parse(await readJson(req));
+}
+
+/** For PATCH routes: fields that were not sent are left out, never filled with defaults. */
+export async function parsePatch<S extends ZodObject>(req: Request, schema: S): Promise<Partial<output<S>>> {
+  return parsePartial(schema, await readJson(req));
 }
 
 export async function apiUser(): Promise<CurrentUser> {

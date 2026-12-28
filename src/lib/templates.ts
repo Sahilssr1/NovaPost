@@ -122,12 +122,17 @@ export async function upcomingFestivals(limit = 12) {
   });
 }
 
-export async function getFacets(locale: "en" | "hi" = "en") {
+/** Filter lists. Festivals that are over are left out, except `keepFestival`: the one an older link or bookmark asks for. */
+export async function getFacets(locale: "en" | "hi" = "en", keepFestival?: string) {
   const { FORMATS } = await import("./design/formats");
+  const today = indiaToday();
   const [categories, industries, festivals, languages] = await Promise.all([
     prisma.category.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     prisma.industry.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
-    prisma.festival.findMany({ where: { active: true, templates: { some: { status: "PUBLISHED" } } }, orderBy: { date: "asc" } }),
+    prisma.festival.findMany({
+      where: { active: true, templates: { some: { status: "PUBLISHED" } }, OR: [{ date: { gte: today } }, { endDate: { gte: today } }, ...(keepFestival ? [{ slug: keepFestival }] : [])] },
+      orderBy: { date: "asc" },
+    }),
     prisma.language.findMany({ where: { active: true } }),
   ]);
   const hi = locale === "hi";

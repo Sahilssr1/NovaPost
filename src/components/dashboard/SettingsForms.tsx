@@ -7,6 +7,7 @@ import { api, cn } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
+import { Rich } from "@/components/ui/Rich";
 import { accountText, dbText, type AccountKey } from "@/lib/i18n-account";
 import type { Locale } from "@/lib/i18n";
 import { ThemePicker } from "./ThemePicker";
@@ -66,7 +67,7 @@ const STRENGTH: { label: AccountKey; bar: string }[] = [
   { label: "pw.strong", bar: "bg-[#12B76A]" },
 ];
 
-export function SettingsForms({ user, meta, locale }: { user: U; meta: Meta; locale: Locale }) {
+export function SettingsForms({ user, meta, hasPassword, locale }: { user: U; meta: Meta; hasPassword: boolean; locale: Locale }) {
   const t = accountText(locale);
   const [p, setP] = useState(user);
   const [saved, setSaved] = useState(user);
@@ -75,6 +76,7 @@ export function SettingsForms({ user, meta, locale }: { user: U; meta: Meta; loc
   const [showPw, setShowPw] = useState(false);
   const [pwBusy, setPwBusy] = useState(false);
   const [pwError, setPwError] = useState("");
+  const [linkSent, setLinkSent] = useState(false);
   const toast = useToast();
   const router = useRouter();
 
@@ -116,6 +118,19 @@ export function SettingsForms({ user, meta, locale }: { user: U; meta: Meta; loc
       // the reason the new password was refused, e.g. "Include at least one number"
       const why = (err as { data?: { issues?: { fieldErrors?: { next?: string[] } } } }).data?.issues?.fieldErrors?.next?.[0];
       setPwError(dbText(why ?? (err as Error).message, locale));
+    } finally {
+      setPwBusy(false);
+    }
+  };
+  /** Accounts made with Google have no password yet: email a link to set one. */
+  const emailPasswordLink = async () => {
+    setPwError("");
+    setPwBusy(true);
+    try {
+      await api("/api/account/password/link", { method: "POST" });
+      setLinkSent(true);
+    } catch (err) {
+      setPwError(dbText((err as Error).message, locale));
     } finally {
       setPwBusy(false);
     }
@@ -260,7 +275,15 @@ export function SettingsForms({ user, meta, locale }: { user: U; meta: Meta; loc
           </Card>
 
           {/* Security */}
-          <Card icon={ShieldCheck} title={t("set.password")} sub={t("set.passwordSub")}>
+          <Card icon={ShieldCheck} title={t("set.password")} sub={t(hasPassword ? "set.passwordSub" : "set.pwNone")}>
+            {!hasPassword ? (
+            <div className="space-y-4">
+              <p className="text-sm text-muted">{t("set.pwGoogle")}</p>
+              {linkSent && <p className="rounded-xl bg-mint-soft px-4 py-3 text-sm font-medium text-[#0F6B4F]" role="status"><Rich text={t("set.pwLinkSent", { email: user.email })} /></p>}
+              {pwError && <p className="text-sm font-medium text-coral" role="alert">{pwError}</p>}
+              <Button type="button" onClick={emailPasswordLink} loading={pwBusy} variant={linkSent ? "outline" : "dark"}>{t(linkSent ? "set.pwLinkAgain" : "set.pwLink")}</Button>
+            </div>
+            ) : (
             <form onSubmit={changePassword} className="space-y-4">
               <Row label={t("set.pwCurrent")} icon={Lock}>
                 <Input type={showPw ? "text" : "password"} value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} required autoComplete="current-password" />
@@ -287,6 +310,7 @@ export function SettingsForms({ user, meta, locale }: { user: U; meta: Meta; loc
               {pwError && <p className="text-sm font-medium text-coral">{pwError}</p>}
               <Button type="submit" loading={pwBusy} variant="dark">{t("set.pwUpdate")}</Button>
             </form>
+            )}
           </Card>
         </div>
       </div>

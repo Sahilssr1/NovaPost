@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
+import { indiaMonthStart } from "./india-time";
 
 export type PlanLimits = {
   monthlyCredits?: number; // download credits each month
@@ -35,10 +36,7 @@ export async function getEntitlements(userId: string): Promise<Entitlements> {
 }
 
 export async function aiCreditsUsedThisMonth(userId: string) {
-  const start = new Date();
-  start.setUTCDate(1);
-  start.setUTCHours(0, 0, 0, 0);
-  return prisma.activityLog.count({ where: { userId, action: { startsWith: "ai." }, createdAt: { gte: start } } });
+  return prisma.activityLog.count({ where: { userId, action: { startsWith: "ai." }, createdAt: { gte: indiaMonthStart() } } });
 }
 
 export const formatINR = (paise: number) =>

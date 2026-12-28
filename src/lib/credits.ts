@@ -4,6 +4,7 @@ import { prisma } from "./db";
 import { getEntitlements } from "./plans";
 import { HttpError } from "./http";
 import { tierRank, type Tier } from "./tiers";
+import { indiaMonth } from "./india-time";
 
 /**
  * Credits wallet.
@@ -64,8 +65,6 @@ export function downloadCost(cfg: CreditConfig, k: DownloadKind, inc: Included =
 /** Used until an admin sets "Download credits per month" on the plan. */
 const DEFAULT_MONTHLY: Record<string, number> = { FREE: 0, LITE: 200, PLUS: 500, PRO: 1500, PREMIUM: 4000, STARTER: 100, AGENCY: 1000 };
 
-const period = (d = new Date()) => d.toISOString().slice(0, 7);
-
 export type Wallet = { credits: number; planCredits: number; total: number; monthlyCredits: number; planName: string; period: string };
 
 /**
@@ -76,7 +75,7 @@ export async function getWallet(userId: string): Promise<Wallet> {
   const [cfg, ent] = await Promise.all([getCreditConfig(), getEntitlements(userId)]);
   const set = (ent.limits as { monthlyCredits?: number }).monthlyCredits;
   const monthly = Math.max(0, Number(set ?? DEFAULT_MONTHLY[ent.planCode] ?? 0));
-  const now = period();
+  const now = indiaMonth(); // plan credits renew at midnight in India on the 1st
   return prisma.$transaction(async (tx) => {
     let u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { credits: true, planCredits: true, planCreditsPeriod: true, creditsInitialised: true } });
     if (!u.creditsInitialised) {

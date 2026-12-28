@@ -1,7 +1,8 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/db";
-import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
+import { HttpError, apiUser, handler, ok, parsePatch } from "@/lib/http";
 import { brandKitSchema } from "@/lib/brand";
+import { clearEmptied } from "@/lib/validation";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -14,11 +15,11 @@ async function owned(userId: string, id: string) {
 export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const user = await apiUser();
   const kit = await owned(user.id, (await params).id);
-  const body = await parseBody(req, brandKitSchema.partial());
+  const body = await parsePatch(req, brandKitSchema);
   if (body.isDefault) await prisma.brandKit.updateMany({ where: { userId: user.id }, data: { isDefault: false } });
   const updated = await prisma.brandKit.update({
     where: { id: kit.id },
-    data: { ...body, fonts: body.fonts as Prisma.InputJsonValue | undefined, socials: body.socials as Prisma.InputJsonValue | undefined, colors: body.colors },
+    data: { ...(clearEmptied(body) as Prisma.BrandKitUpdateInput), fonts: body.fonts as Prisma.InputJsonValue | undefined, socials: body.socials as Prisma.InputJsonValue | undefined, colors: body.colors },
   });
   return ok({ kit: updated });
 });
