@@ -2,12 +2,13 @@ import "server-only";
 import { appUrl } from "./site-url";
 import { escapeHtml, sendMail } from "./mail";
 import { brandedEmail, emailButton } from "./email-brand";
+import { firstName } from "./person-name";
 
 /** Sent once, right after a new account is created (email code or Google). Never throws. */
 export async function sendWelcomeEmail({ email, name, credits }: { email: string; name: string; credits: number }) {
   try {
     const site = appUrl();
-    const first = name.split(/\s+/)[0] || "there";
+    const first = firstName(name);
     const support = process.env.SUPPORT_EMAIL || "support@kalavix.in";
     const creditLine = credits > 0 ? `You have <b style="color:#101828">${credits} free credits</b> to download your first designs.` : "You can start designing right away.";
     const step = (n: number, title: string, text: string) => `<tr>

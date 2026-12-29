@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NO_LINK_MESSAGE, hasLink } from "./person-name";
 
 /**
  * Checks a partial save (PATCH): every field is optional, and only the fields that were sent come back.
@@ -25,8 +26,10 @@ export const passwordSchema = z
   .regex(/[A-Za-z]/, "Include at least one letter")
   .regex(/[0-9]/, "Include at least one number");
 
+export const nameSchema = z.string().trim().min(2, "Enter your name").max(80).refine((v) => !hasLink(v), NO_LINK_MESSAGE);
+
 export const signupSchema = z.object({
-  name: z.string().trim().min(2, "Enter your name").max(80),
+  name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
 });

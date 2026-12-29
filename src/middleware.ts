@@ -28,9 +28,16 @@ export async function middleware(req: NextRequest) {
     const origin = req.headers.get("origin");
     let originHost: string | null = null;
     try { originHost = origin ? new URL(origin).host : null; } catch { originHost = "invalid"; }
-    if (originHost && originHost !== host) {
+    // no Origin: browsers still say when a request was started by another website
+    if ((originHost && originHost !== host) || (!originHost && req.headers.get("sec-fetch-site") === "cross-site")) {
       return NextResponse.json({ error: "Cross-origin request blocked" }, { status: 403 });
     }
+  }
+
+  // The admin panel's API answers only on the admin address, where staff have a login of their own. A login on the main
+  // site, even an admin's, can't be used for it.
+  if (ADMIN_HOST && !isAdminHost(host) && pathname.startsWith("/api/admin/")) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
   // ── Admin subdomain: admin.kalavix.in/templates shows /admin/templates ──

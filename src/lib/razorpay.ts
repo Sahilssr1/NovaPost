@@ -3,8 +3,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db";
 import { HttpError } from "./http";
 import { logActivity } from "./activity";
-import { addPurchasedCredits } from "./credits";
-import { addInterval } from "./plan-dates";
+import { addPurchasedCredits, takeBackCredits } from "./credits";
+import { addInterval, subtractInterval } from "./plan-dates";
+import { formatINR } from "./plans";
+import { mailTeam } from "./creators";
 
 /**
  * Razorpay integration (Orders API + Checkout). Orders are created server-side
@@ -59,7 +61,7 @@ export async function markPaymentPaid(orderId: string, paymentId: string) {
   return prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({ where: { razorpayOrderId: orderId } });
     if (!payment) throw new HttpError(404, "Payment not found");
-    const flipped = await tx.payment.updateMany({ where: { id: payment.id, status: { not: "PAID" } }, data: { status: "PAID", razorpayPaymentId: paymentId } });
+    const flipped = await tx.payment.updateMany({ where: { id: payment.id, status: { notIn: ["PAID", "REFUNDED"] } }, data: { status: "PAID", razorpayPaymentId: paymentId } });
     if (flipped.count === 0) return { alreadyProcessed: true, payment };
 
     if (payment.packId) {
@@ -87,7 +89,53 @@ export async function markPaymentPaid(orderId: string, paymentId: string) {
 
 export async function markPaymentFailed(orderId: string, reason: string) {
   const p = await prisma.payment.findUnique({ where: { razorpayOrderId: orderId } });
-  if (!p || p.status === "PAID") return;
+  if (!p || p.status === "PAID" || p.status === "REFUNDED") return;
   await prisma.payment.update({ where: { id: p.id }, data: { status: "FAILED", failureReason: reason.slice(0, 300) } });
   await logActivity(p.userId, "payment.failed", "payment", p.id, { reason });
+}
+
+/**
+ * A refund made in the Razorpay dashboard (webhook `refund.processed`). A full refund takes back what the payment gave:
+ * the credits that are still there, or the paid month/year. For a partial refund the team decides, so it only gets an email.
+ * Safe to call more than once for the same payment.
+ */
+export async function markPaymentRefunded(p: { id: string; order_id?: string | null; amount: number; amount_refunded?: number }) {
+  const payment = await prisma.payment.findFirst({ where: { OR: [{ razorpayPaymentId: p.id }, ...(p.order_id ? [{ razorpayOrderId: p.order_id }] : [])] } });
+  if (!payment || payment.status === "REFUNDED") return { ignored: true };
+  const refunded = p.amount_refunded ?? 0;
+  if (refunded < payment.amountPaise) {
+    await logActivity(payment.userId, "payment.refund.partial", "payment", payment.id, { refundedPaise: refunded });
+    await mailTeam("Part of a payment was refunded", "Part of a payment was refunded", [`Payment ${p.id}: ${formatINR(refunded)} of ${formatINR(payment.amountPaise)} was refunded.`, "The customer still has everything they paid for. Change their credits or plan yourself if needed."], "Admin → Users");
+    return { partial: true };
+  }
+  const taken = await prisma.$transaction(async (tx) => {
+    const flipped = await tx.payment.updateMany({ where: { id: payment.id, status: "PAID" }, data: { status: "REFUNDED" } });
+    if (!flipped.count) {
+      // it never counted as paid here, so there is nothing to take back; it must not be counted later either
+      await tx.payment.updateMany({ where: { id: payment.id }, data: { status: "REFUNDED", razorpayPaymentId: p.id } });
+      return null;
+    }
+    let what: string;
+    if (payment.packId) {
+      const n = await takeBackCredits(tx, payment.userId, payment.credits);
+      what = n === payment.credits ? `${n} credits were taken back.` : `${n} of ${payment.credits} credits were taken back; the rest was already used.`;
+    } else {
+      const now = new Date();
+      const sub = await tx.subscription.findFirst({ where: { userId: payment.userId, planId: payment.planId ?? "", status: "ACTIVE", currentPeriodEnd: { gt: now } }, orderBy: { currentPeriodEnd: "desc" } });
+      if (!sub) what = "The plan had already ended.";
+      else {
+        const end = subtractInterval(sub.currentPeriodEnd, payment.interval);
+        // the only paid period: months differ in length, so a few days either way still mean "the start"
+        const over = end <= now || end.getTime() - sub.currentPeriodStart.getTime() < 5 * 86_400_000;
+        await tx.subscription.update({ where: { id: sub.id }, data: over ? { status: "CANCELLED" } : { currentPeriodEnd: end } });
+        if (over) await tx.user.update({ where: { id: payment.userId }, data: { planCreditsPeriod: null } }); // the plan's credits go with the next wallet read
+        what = over ? "The plan was ended." : "The plan was shortened by the refunded period.";
+      }
+    }
+    await tx.activityLog.create({ data: { userId: payment.userId, action: "payment.refunded", entityType: "payment", entityId: payment.id, meta: { amountPaise: payment.amountPaise } } });
+    return what;
+  });
+  if (taken)
+    await mailTeam("A payment was refunded", "A payment was refunded", [`Payment ${p.id}: ${formatINR(payment.amountPaise)} was refunded in full. ${taken}`, "If this customer downloaded creators' designs, use “Refunded a customer?” so the creators aren't paid for them."], "Admin → Creator payouts");
+  return { refunded: true };
 }

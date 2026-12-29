@@ -7,7 +7,9 @@ import { logActivity } from "./activity";
 import { escapeHtml, sendMail } from "./mail";
 import { brandedEmail } from "./email-brand";
 import { sendWelcomeEmail } from "./welcome-email";
-import { welcomeUsed } from "./welcome-credits";
+import { welcomeKey, welcomeUsed } from "./welcome-credits";
+import { firstName } from "./person-name";
+import { withLock } from "./lock";
 
 /** Sign-up with an email code: the account is only created once the 6-digit code from the email is entered. */
 export const CODE_TTL_MINUTES = 15;
@@ -31,7 +33,7 @@ export function codeMatches(email: string, code: string, hash: string) {
  * "Copy code" card at the top (Gmail decides that itself; it also needs SPF/DKIM to pass for kalavix.in).
  */
 export async function sendSignupCode(email: string, name: string, code: string) {
-  const first = name.split(/\s+/)[0] || "there";
+  const first = firstName(name);
   const html = brandedEmail({
     to: email,
     body: `<p style="margin:0;font-size:22px;font-weight:bold;color:#101828">Dear ${escapeHtml(first)},</p>
@@ -51,7 +53,7 @@ export async function sendSignupCode(email: string, name: string, code: string) 
 
 /** Creates the account (with the starter brand kit and welcome credits) and logs the browser in. */
 export async function createAccount(input: { email: string; name: string; passwordHash: string }) {
-  const user = await prisma.user.create({
+  const user = await withLock(welcomeKey(input.email), async () => prisma.user.create({
     data: {
       email: input.email,
       name: input.name,
@@ -60,7 +62,7 @@ export async function createAccount(input: { email: string; name: string; passwo
       profile: { create: {} },
       brandKits: { create: { name: "My Brand", isDefault: true, colors: ["#7955E9", "#FF6B4A", "#FFD447"], fonts: { heading: "Bricolage Grotesque", body: "Poppins" }, socials: {} } },
     },
-  });
+  }));
   const wallet = await getWallet(user.id).catch(() => null); // welcome credits right away
   void sendWelcomeEmail({ email: user.email, name: user.name, credits: wallet?.total ?? 0 }); // in the background
   await startSession(user);

@@ -5,6 +5,7 @@ import { chargeDownload, downloadCost, getCreditConfig, getWallet } from "@/lib/
 import { getEntitlements } from "@/lib/plans";
 import { includedTier } from "@/lib/tiers";
 import { pricedTemplate } from "@/lib/template-price";
+import { designHash } from "@/lib/design/hash";
 import { recordCreatorEarning } from "@/lib/creators";
 
 export const GET = handler(async () => {
@@ -37,25 +38,28 @@ export const POST = handler(async (req: Request) => {
 
   const [cfg, ent] = await Promise.all([getCreditConfig(), getEntitlements(user.id)]);
   const included = { tier: includedTier(ent.limits), hdUpTo: Number(ent.limits.maxExportScale) || 1 };
-  const { templateId, tier } = await pricedTemplate(design);
+  const { templateId, tier } = await pricedTemplate(design, user.id);
   const price = downloadCost(cfg, { format: body.format, scale, tier, transparent }, included);
 
-  // Same design, format and size again soon after is free (failed or repeated downloads), unless it costs more now
-  // than what was paid (a Premium template was added since)
+  // Same design, format and size again soon after is free (failed or repeated downloads), as long as nothing in it was
+  // changed: otherwise one design could be turned into poster after poster for a single credit
+  const contentHash = designHash(design.data);
   const since = new Date(Date.now() - cfg.freeRedownloadHours * 3600_000);
   const recent = cfg.freeRedownloadHours > 0
-    ? await prisma.download.findFirst({ where: { userId: user.id, designId: design.id, format: body.format, scale, transparent, createdAt: { gte: since }, credits: { gte: Math.max(1, price.cost) } }, select: { id: true } })
+    ? await prisma.download.findFirst({ where: { userId: user.id, designId: design.id, format: body.format, scale, transparent, createdAt: { gte: since }, credits: { gte: Math.max(1, price.cost) }, OR: [{ contentHash }, { contentHash: null }] }, select: { id: true } })
     : null;
   const cost = recent ? 0 : price.cost;
   const label = recent ? "Free re-download" : price.label;
 
   if (body.dryRun) {
     const wallet = await getWallet(user.id);
-    return ok({ cost, label, free: !!recent, wallet, enough: wallet.total >= cost });
+    // tells the Download window why a design that was downloaded a moment ago costs credits again
+    const changed = !recent && cfg.freeRedownloadHours > 0 && !!(await prisma.download.count({ where: { userId: user.id, designId: design.id, format: body.format, scale, transparent, createdAt: { gte: since }, credits: { gte: 1 }, NOT: { contentHash } } }));
+    return ok({ cost, label, free: !!recent, changed, wallet, enough: wallet.total >= cost });
   }
 
   const r = await chargeDownload(user.id, cost, `${label} · ${design.title}`.slice(0, 120), (tx) =>
-    tx.download.create({ data: { userId: user.id, designId: design.id, templateId, format: body.format, scale, transparent, credits: cost } }),
+    tx.download.create({ data: { userId: user.id, designId: design.id, templateId, format: body.format, scale, transparent, credits: cost, contentHash } }),
   );
   // the template's creator earns from paid downloads (src/lib/creators.ts has the rules)
   if (cost > 0 && templateId) await recordCreatorEarning(r.downloadId, r);

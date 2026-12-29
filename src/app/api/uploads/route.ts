@@ -3,6 +3,7 @@ import { HttpError, apiUser, handler, ok } from "@/lib/http";
 import { getEntitlements } from "@/lib/plans";
 import { imageSize, newKey, sanitizeSvg, sniffImage, storage, ALLOWED_IMAGE_TYPES } from "@/lib/storage";
 import { rateLimit } from "@/lib/rate-limit";
+import { withLock } from "@/lib/lock";
 
 const MAX_BYTES = 10 * 1024 * 1024;
 
@@ -25,15 +26,17 @@ export const POST = handler(async (req: Request) => {
   if (!mime || !ALLOWED_IMAGE_TYPES[mime]) throw new HttpError(415, "Only PNG, JPG, WebP, GIF and SVG images are supported.");
   if (mime === "image/svg+xml") buf = Buffer.from(sanitizeSvg(buf.toString("utf8")));
 
-  const ent = await getEntitlements(user.id);
-  const used = await prisma.upload.aggregate({ where: { userId: user.id }, _sum: { size: true } });
-  if ((used._sum.size ?? 0) + buf.length > ent.limits.uploadsMb * 1024 * 1024)
-    throw new HttpError(402, `Your ${ent.planName} plan includes ${ent.limits.uploadsMb} MB of uploads. Delete some files or upgrade.`, "LIMIT_UPLOADS");
-
-  const { key, url } = await storage.put(newKey(`users/${user.id}`, ALLOWED_IMAGE_TYPES[mime]), buf, mime);
   const dims = imageSize(buf, mime);
-  const upload = await prisma.upload.create({
-    data: { userId: user.id, name: file.name.slice(0, 120) || "image", url, storageKey: key, mime, size: buf.length, width: dims?.width, height: dims?.height },
+  // one at a time per account, so uploads sent together can't all pass the space check
+  const upload = await withLock(`uploads:${user.id}`, async () => {
+    const ent = await getEntitlements(user.id);
+    const used = await prisma.upload.aggregate({ where: { userId: user.id }, _sum: { size: true } });
+    if ((used._sum.size ?? 0) + buf.length > ent.limits.uploadsMb * 1024 * 1024)
+      throw new HttpError(402, `Your ${ent.planName} plan includes ${ent.limits.uploadsMb} MB of uploads. Delete some files or upgrade.`, "LIMIT_UPLOADS");
+    const { key, url } = await storage.put(newKey(`users/${user.id}`, ALLOWED_IMAGE_TYPES[mime]), buf, mime);
+    return prisma.upload.create({
+      data: { userId: user.id, name: file.name.slice(0, 120) || "image", url, storageKey: key, mime, size: buf.length, width: dims?.width, height: dims?.height },
+    });
   });
   return ok({ upload }, { status: 201 });
 });

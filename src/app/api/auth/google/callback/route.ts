@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { sendWelcomeEmail } from "@/lib/welcome-email";
 import { getWallet } from "@/lib/credits";
-import { welcomeUsed } from "@/lib/welcome-credits";
+import { welcomeKey, welcomeUsed } from "@/lib/welcome-credits";
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
@@ -9,6 +9,8 @@ import { prisma } from "@/lib/db";
 import { hashPassword, sessionCookie } from "@/lib/auth";
 import { getFlags } from "@/lib/settings";
 import { logActivity } from "@/lib/activity";
+import { cleanName } from "@/lib/person-name";
+import { withLock } from "@/lib/lock";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { GOOGLE_STATE_COOKIE, appUrl, googleConfigured, googleRedirectUri, safeNext } from "@/lib/google";
 
@@ -71,16 +73,17 @@ export async function GET(req: Request) {
   if (user && user.status !== "ACTIVE") return fail("suspended");
   if (!user) {
     if (!(await getFlags()).signupsOpen) return fail("signups_closed");
-    user = await prisma.user.create({
+    const passwordHash = await hashPassword(randomBytes(32).toString("base64url")); // unusable; they sign in with Google
+    user = await withLock(welcomeKey(email), async () => prisma.user.create({
       data: {
         email,
-        name: name.slice(0, 80),
-        passwordHash: await hashPassword(randomBytes(32).toString("base64url")), // unusable; they sign in with Google
+        name: cleanName(name, email.split("@")[0]),
+        passwordHash,
         creditsInitialised: await welcomeUsed(email), // true = no welcome credits this time
         profile: { create: {} },
         brandKits: { create: { name: "My Brand", isDefault: true, colors: ["#7955E9", "#FF6B4A", "#FFD447"], fonts: { heading: "Bricolage Grotesque", body: "Poppins" }, socials: {} } },
       },
-    });
+    }));
     isNew = true;
   }
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });

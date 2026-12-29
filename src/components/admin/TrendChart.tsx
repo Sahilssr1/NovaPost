@@ -31,7 +31,7 @@ const short = (n: number, money?: boolean) => {
   return money ? `₹${s}` : s;
 };
 
-export function TrendChart({ days }: { days: Row[] }) {
+export function TrendChart({ days, money }: { days: Row[]; money: boolean }) {
   const [tabId, setTabId] = useState("templates");
   const [hover, setHover] = useState<number | null>(null);
   const tab = TABS.find((t) => t.id === tabId)!;
@@ -50,7 +50,7 @@ export function TrendChart({ days }: { days: Row[] }) {
     <div>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div role="tablist" aria-label="Chart" className="flex max-w-full gap-1 overflow-x-auto rounded-full bg-paper p-1 scrollbar-none">
-          {TABS.map((t) => (
+          {TABS.filter((t) => money || !t.money).map((t) => (
             <button
               key={t.id}
               role="tab"

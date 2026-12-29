@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowDownToLine, Building2, Clapperboard, Coins, Crown, Gem, Gift, Image as ImageIcon, Layers, RefreshCw, ShieldCheck, Sparkles, Wand2 } from "lucide-react";
+import { ArrowDownToLine, Building2, Clapperboard, Coins, Crown, Gem, Gift, Image as ImageIcon, Layers, RefreshCw, ShieldCheck, Sparkles, Undo2, Wand2 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getCreditConfig, getWallet } from "@/lib/credits";
@@ -22,6 +22,7 @@ const REASON: Record<string, { label: AccountKey; icon: typeof Coins; tone: stri
   DOWNLOAD: { label: "reason.download", icon: ArrowDownToLine, tone: "bg-coral-soft text-[#C2392F]" },
   MONTHLY: { label: "reason.monthly", icon: RefreshCw, tone: "bg-brand-soft text-brand-deep" },
   RECHARGE: { label: "reason.recharge", icon: Coins, tone: "bg-sun-soft text-[#8A5A00]" },
+  REFUND: { label: "reason.refund", icon: Undo2, tone: "bg-paper text-muted" },
   ADMIN: { label: "reason.admin", icon: ShieldCheck, tone: "bg-paper text-muted" },
 };
 
@@ -60,9 +61,10 @@ export default async function CreditsPage() {
   // this month at a glance
   const monthStart = indiaMonthStart();
   const thisMonth = history.filter((h) => h.createdAt >= monthStart);
-  const used = thisMonth.filter((h) => h.delta < 0).reduce((s, h) => s - h.delta, 0);
+  const used = thisMonth.filter((h) => h.delta < 0 && h.reason !== "REFUND").reduce((s, h) => s - h.delta, 0);
   const downloads = thisMonth.filter((h) => h.reason === "DOWNLOAD").length;
-  const added = thisMonth.filter((h) => h.delta > 0 && h.reason !== "MONTHLY").reduce((s, h) => s + h.delta, 0);
+  // credits taken back after a refund weren't used: they come off what was added
+  const added = Math.max(0, thisMonth.filter((h) => (h.delta > 0 && h.reason !== "MONTHLY") || h.reason === "REFUND").reduce((s, h) => s + h.delta, 0));
 
   const planPct = wallet.monthlyCredits > 0 ? Math.min(100, Math.round((wallet.planCredits / wallet.monthlyCredits) * 100)) : 0;
   const resetLabel = formatIndia(indiaMonthStart(1), { day: "numeric", month: "short" }, dateLocale(locale));

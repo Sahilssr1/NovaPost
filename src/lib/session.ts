@@ -22,6 +22,7 @@ export async function signSession(payload: Omit<SessionPayload, "v">): Promise<s
   return new SignJWT({ ...payload, v: 1 })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
+    .setJti(crypto.randomUUID()) // two logins in the same second must not get the same token: logging out ends one token
     .setExpirationTime(`${SESSION_TTL_SECONDS}s`)
     .sign(secret());
 }

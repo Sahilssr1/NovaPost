@@ -12,7 +12,8 @@ const istKey = (d: Date) => new Date(d.getTime() + IST).toISOString().slice(0, 1
 
 export type DayRow = { day: string; published: number; created: number; imported: number; signups: number; downloads: number; revenuePaise: number };
 
-export async function getAdminStats() {
+/** `full`: for admins. Editors get the same page without money and without customers' names and emails. */
+export async function getAdminStats(full: boolean) {
   const now = Date.now();
   const today = istDayStart(now);
   const yesterday = new Date(today.getTime() - DAY);
@@ -37,7 +38,7 @@ export async function getAdminStats() {
     prisma.subscription.groupBy({ by: ["planId"], where: { status: "ACTIVE", currentPeriodEnd: { gt: new Date(now) } }, _count: true }),
     prisma.template.findMany({ orderBy: { useCount: "desc" }, take: 6, select: { id: true, title: true, useCount: true, format: true, thumbnailUrl: true, updatedAt: true } }),
     prisma.download.groupBy({ by: ["format"], _count: true }),
-    prisma.activityLog.findMany({ where: { action: { not: WELCOME_USED } }, orderBy: { createdAt: "desc" }, take: 8, include: { user: { select: { name: true, email: true } } } }),
+    prisma.activityLog.findMany({ where: { action: full ? { not: WELCOME_USED } : { startsWith: "template." } }, orderBy: { createdAt: "desc" }, take: 8, include: { user: { select: { name: true } } } }),
     prisma.template.findMany({
       where: { status: "PUBLISHED", publishedAt: { not: null } },
       orderBy: { publishedAt: "desc" },
@@ -81,7 +82,7 @@ export async function getAdminStats() {
   for (const t of publishedRows) bump(t.publishedAt, (r) => r.published++);
   for (const u of recentUsers) bump(u.createdAt, (r) => r.signups++);
   for (const d of recentDownloads) bump(d.createdAt, (r) => r.downloads++);
-  for (const p of recentPayments) bump(p.createdAt, (r) => (r.revenuePaise += p.amountPaise));
+  if (full) for (const p of recentPayments) bump(p.createdAt, (r) => (r.revenuePaise += p.amountPaise));
 
   const todayRow = days[days.length - 1];
   const yesterdayRow = days[days.length - 2];
@@ -92,8 +93,8 @@ export async function getAdminStats() {
     yesterday: yesterdayRow,
     todayDate: today,
     yesterdayDate: yesterday,
-    totals: { users, users30, templates, drafts, archived, pendingReview, designs, downloads30, importedTotal, revenuePaise: revenue._sum.amountPaise ?? 0 },
-    activeSubs: activeSubs.map((s) => ({ plan: plans.find((p) => p.id === s.planId)?.name ?? "?", count: s._count })),
+    totals: { users, users30, templates, drafts, archived, pendingReview, designs, downloads30, importedTotal, revenuePaise: full ? (revenue._sum.amountPaise ?? 0) : 0 },
+    activeSubs: !full ? [] : activeSubs.map((s) => ({ plan: plans.find((p) => p.id === s.planId)?.name ?? "?", count: s._count })),
     topTemplates,
     recentlyPublished,
     liveByTier: liveByTier.map((t) => ({ tier: t.tier, count: t._count })),
@@ -101,7 +102,7 @@ export async function getAdminStats() {
     downloadsByFormat: downloadsByFormat.map((d) => ({ format: d.format, count: d._count })).sort((a, b) => b.count - a.count),
     days,
     recentActivity,
-    newUsers,
+    newUsers: full ? newUsers : [],
     month: { start: monthStart, key: istKey(monthStart).slice(0, 7), todayKey: istKey(today) },
     festivals: festivals.map((f) => ({ id: f.id, name: f.name, day: istKey(f.date), tentative: f.isTentative, live: f._count.templates })),
   };

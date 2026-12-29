@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NO_LINK_MESSAGE, hasLink } from "./person-name";
 import { TIERS, type Tier } from "./tiers";
 
 /** Creator programme settings (Admin → Creators). Amounts are in paise. Shared by server and browser. */
@@ -40,8 +41,10 @@ export function rupees(paise: number) {
 
 export const CREATOR_STATUSES = ["PENDING", "APPROVED", "REJECTED", "SUSPENDED"] as const;
 
+export const displayNameSchema = z.string().trim().min(2, "Enter the name buyers will see").max(60).refine((v) => !hasLink(v), NO_LINK_MESSAGE);
+
 export const applySchema = z.object({
-  displayName: z.string().trim().min(2, "Enter the name buyers will see").max(60),
+  displayName: displayNameSchema,
   bio: z.string().trim().max(300).optional().default(""),
   portfolioUrl: z
     .string()

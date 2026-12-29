@@ -4,7 +4,38 @@ import { prisma } from "./db";
 import { HttpError } from "./http";
 import { getEntitlements } from "./plans";
 import { storage } from "./storage";
+import { rateLimit } from "./rate-limit";
+import { withLock } from "./lock";
 import type { DesignDoc } from "./design/types";
+
+/* ---------- limits that keep one account from filling the server's disk ---------- */
+
+const MB = 1024 * 1024;
+/** One design. Real ones are far smaller: pictures are kept as separate files. */
+const MAX_DESIGN_BYTES = 5 * MB;
+/** All designs of one account together, with their old versions and the Trash (a bigger upload space on a plan counts here too). */
+const MIN_SPACE_MB = 200;
+const NEW_PER_HOUR = 300;
+/** The Trash keeps this many designs; older ones are removed for good. */
+export const TRASH_MAX = 200;
+
+/** Changes to one account's list of designs happen one after another, so limits can't be passed by sending many at once. */
+const designsLock = <T>(userId: string, fn: () => Promise<T>) => withLock(`designs:${userId}`, fn);
+
+function sizeOf(data: DesignDoc) {
+  const bytes = Buffer.byteLength(JSON.stringify(data));
+  if (bytes > MAX_DESIGN_BYTES) throw new HttpError(413, "This design is too big to save. Remove some pages or elements, or split it into two designs.", "DESIGN_TOO_BIG");
+  return bytes;
+}
+
+async function assertSpace(userId: string, adding: number) {
+  const [{ used }] = await prisma.$queryRaw<{ used: bigint | number }[]>`
+    SELECT COALESCE((SELECT SUM(octet_length(data)) FROM Design WHERE userId = ${userId}), 0)
+         + COALESCE((SELECT SUM(octet_length(v.data)) FROM DesignVersion v JOIN Design d ON d.id = v.designId WHERE d.userId = ${userId}), 0) AS used`;
+  const { limits } = await getEntitlements(userId);
+  if (Number(used) + adding > Math.max(MIN_SPACE_MB, limits.uploadsMb) * MB)
+    throw new HttpError(402, "Your designs take up too much space. Empty your Trash or delete some old designs, then try again.", "LIMIT_SPACE");
+}
 
 export async function assertCanCreateDesign(userId: string) {
   const ent = await getEntitlements(userId);
@@ -22,17 +53,22 @@ export async function getOwnedDesign(userId: string, id: string, trashed = false
 }
 
 export async function createDesign(userId: string, input: { title: string; format: string; data: DesignDoc; templateId?: string }) {
-  await assertCanCreateDesign(userId);
-  return prisma.design.create({
-    data: {
-      userId,
-      title: input.title.slice(0, 120),
-      format: input.format,
-      width: input.data.width,
-      height: input.data.height,
-      data: input.data as unknown as Prisma.InputJsonValue,
-      templateId: input.templateId,
-    },
+  const bytes = sizeOf(input.data);
+  if (!rateLimit(`new-design:${userId}`, NEW_PER_HOUR, 60 * 60 * 1000).ok) throw new HttpError(429, "You've made a lot of designs in a short time. Please try again in a while.");
+  return designsLock(userId, async () => {
+    await assertCanCreateDesign(userId);
+    await assertSpace(userId, bytes);
+    return prisma.design.create({
+      data: {
+        userId,
+        title: input.title.slice(0, 120),
+        format: input.format,
+        width: input.data.width,
+        height: input.data.height,
+        data: input.data as unknown as Prisma.InputJsonValue,
+        templateId: input.templateId,
+      },
+    });
   });
 }
 
@@ -45,6 +81,8 @@ const KEEP_VERSIONS = 20;
  */
 export async function saveDesign(userId: string, id: string, patch: { title?: string; data?: DesignDoc }, keepCurrent = false) {
   const existing = await getOwnedDesign(userId, id);
+  // small designs can't fill anything, so an ordinary save doesn't have to add everything up
+  if (patch.data && sizeOf(patch.data) > MB / 4) await assertSpace(userId, sizeOf(patch.data));
   const nextVersion = patch.data ? existing.version + 1 : existing.version;
   const updated = await prisma.design.update({
     where: { id },
@@ -73,12 +111,15 @@ export async function trashDesign(userId: string, id: string) {
   const d = await getOwnedDesign(userId, id);
   // keep updatedAt, so a restored design goes back to its old place in the list
   await prisma.design.update({ where: { id: d.id }, data: { deletedAt: new Date(), updatedAt: d.updatedAt } });
+  await deleteForGood(await prisma.design.findMany({ where: { userId, deletedAt: { not: null } }, orderBy: { deletedAt: "desc" }, skip: TRASH_MAX, take: 50, select: { id: true, thumbnailUrl: true } }));
 }
 
 export async function restoreDesign(userId: string, id: string) {
-  const d = await getOwnedDesign(userId, id, true);
-  await assertCanCreateDesign(userId); // the plan's design limit also applies to restored designs
-  await prisma.design.update({ where: { id: d.id }, data: { deletedAt: null, updatedAt: d.updatedAt } });
+  await designsLock(userId, async () => {
+    const d = await getOwnedDesign(userId, id, true);
+    await assertCanCreateDesign(userId); // the plan's design limit also applies to restored designs
+    await prisma.design.update({ where: { id: d.id }, data: { deletedAt: null, updatedAt: d.updatedAt } });
+  });
 }
 
 async function deleteForGood(designs: { id: string; thumbnailUrl: string | null }[]) {

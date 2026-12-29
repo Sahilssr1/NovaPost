@@ -42,7 +42,7 @@ export default async function TermsPage() {
           <li>Kalavix has a free plan and paid plans. Prices and limits are shown on the <Link href="/pricing">Pricing</Link> page and include applicable taxes unless stated.</li>
           <li>Payments are processed by Razorpay. A paid plan runs for the period you bought (monthly or yearly).</li>
           <li>Refunds and cancellations follow our <Link href="/refund-policy">Refund & Cancellation Policy</Link>. For a payment problem, contact us at <Contact />.</li>
-          <li>Credits are used for downloads, have no cash value and can’t be transferred. The free welcome credits are given once per email address.</li>
+          <li>Credits are used for downloads, have no cash value and can’t be transferred. The free welcome credits are given once per person: another address of the same mailbox, such as name+shop@gmail.com, doesn’t get them again.</li>
           <li>We may change prices in future; changes won’t affect a period you have already paid for.</li>
         </ul>
       </section>

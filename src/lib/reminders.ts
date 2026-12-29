@@ -2,6 +2,7 @@ import "server-only";
 import { prisma } from "./db";
 import { appUrl } from "./site-url";
 import { emailLayout, escapeHtml, mailConfigured, sendMail } from "./mail";
+import { firstName } from "./person-name";
 
 /** Plans don't renew on their own, so we email once, a few days before a plan ends. */
 export const REMIND_DAYS_BEFORE = 3;
@@ -25,7 +26,7 @@ export async function sendPlanReminders(now = new Date()) {
     // a newer plan bought since then means there's nothing to remind about
     const newer = await prisma.subscription.findFirst({ where: { userId: s.userId, status: "ACTIVE", currentPeriodEnd: { gt: s.currentPeriodEnd } }, select: { id: true } });
     if (!newer) {
-      const first = s.user.name.split(/\s+/)[0] || "there";
+      const first = firstName(s.user.name);
       const url = `${appUrl()}/dashboard/subscription`;
       const days = Math.max(1, Math.ceil((s.currentPeriodEnd.getTime() - now.getTime()) / DAY));
       const when = fmtDate(s.currentPeriodEnd);

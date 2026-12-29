@@ -11,5 +11,5 @@ export async function GET(req: Request) {
   if (!svg) return new Response("Icon not found", { status: 404 });
   const safeColor = COLOR_RE.test(color) ? color : "#000000";
   const sized = svg.replace(/currentColor/g, safeColor).replace(/\swidth="[^"]*"/, ' width="256"').replace(/\sheight="[^"]*"/, ' height="256"');
-  return new Response(sized, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=604800, immutable" } });
+  return new Response(sized, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=604800, immutable", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" } });
 }

@@ -1,9 +1,9 @@
 import { prisma } from "@/lib/db";
-import { markPaymentFailed, markPaymentPaid, verifyWebhookSignature } from "@/lib/razorpay";
+import { markPaymentFailed, markPaymentPaid, markPaymentRefunded, verifyWebhookSignature } from "@/lib/razorpay";
 
-type RazorpayEvent = { event: string; payload?: { payment?: { entity?: { id: string; order_id: string; error_description?: string } } } };
+type RazorpayEvent = { event: string; payload?: { payment?: { entity?: { id: string; order_id: string; amount: number; amount_refunded?: number; error_description?: string } } } };
 
-/** Razorpay webhook: configure in Dashboard → Webhooks with events payment.captured and payment.failed. */
+/** Razorpay webhook: configure in Dashboard → Webhooks with events payment.captured, payment.failed and refund.processed. */
 export async function POST(req: Request) {
   const raw = await req.text(); // raw body is required for signature verification
   if (!verifyWebhookSignature(raw, req.headers.get("x-razorpay-signature"))) return new Response("Invalid signature", { status: 400 });
@@ -20,7 +20,11 @@ export async function POST(req: Request) {
   }
   const p = evt.payload?.payment?.entity;
   try {
-    if (p?.order_id && (evt.event === "payment.captured" || evt.event === "order.paid")) await markPaymentPaid(p.order_id, p.id);
+    if (p?.id && evt.event === "refund.processed") await markPaymentRefunded(p);
+    // a payment we don't know (another website on the same Razorpay account) isn't ours: say OK, or Razorpay keeps
+    // sending it and in the end switches the webhook off
+    else if (p?.order_id && !(await prisma.payment.count({ where: { razorpayOrderId: p.order_id } }))) console.warn(`[webhook] ${evt.event} for an unknown order, ignored`);
+    else if (p?.order_id && (evt.event === "payment.captured" || evt.event === "order.paid")) await markPaymentPaid(p.order_id, p.id);
     else if (p?.order_id && evt.event === "payment.failed") await markPaymentFailed(p.order_id, p.error_description ?? "Payment failed");
   } catch (e) {
     console.error("webhook processing failed", e);

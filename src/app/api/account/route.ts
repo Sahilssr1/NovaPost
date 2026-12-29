@@ -4,11 +4,12 @@ import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
 import { clearSessionHeaders } from "@/lib/auth";
 import { deleteAccount } from "@/lib/account-delete";
 import { rateLimit } from "@/lib/rate-limit";
+import { nameSchema } from "@/lib/validation";
 
 export const PATCH = handler(async (req: Request) => {
   const user = await apiUser();
   const body = await parseBody(req, z.object({
-    name: z.string().trim().min(2).max(80).optional(),
+    name: nameSchema.optional(),
     locale: z.enum(["en", "hi"]).optional(),
     phone: z.string().trim().max(20).optional(),
     company: z.string().trim().max(80).optional(),

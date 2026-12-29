@@ -29,7 +29,7 @@ export function CancelSubButton({ id, label }: { id: string; label: string }) {
         Cancel
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title="Cancel this subscription?">
-        <p className="text-sm text-muted">{label} ends now and the user goes back to the Free plan. No refund is made automatically — refund in the Razorpay dashboard if needed.</p>
+        <p className="text-sm text-muted">{label} ends now and the user goes back to the Free plan. No money is sent back by this. To refund, use the Razorpay dashboard: a full refund there also ends the plan here.</p>
         <div className="mt-5 flex justify-end gap-2">
           <button onClick={() => setOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-paper">
             Keep it

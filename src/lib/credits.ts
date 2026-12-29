@@ -139,6 +139,16 @@ export async function adjustCredits(userId: string, delta: number, note: string,
   });
 }
 
+/** Takes the credits of a refunded recharge back, as far as they are still there (inside the refund transaction). */
+export async function takeBackCredits(tx: Prisma.TransactionClient, userId: string, credits: number) {
+  const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { credits: true, planCredits: true } });
+  const taken = Math.max(0, Math.min(credits, u.credits));
+  if (!taken) return 0;
+  await tx.user.update({ where: { id: userId }, data: { credits: { decrement: taken } } });
+  await tx.creditTxn.create({ data: { userId, delta: -taken, reason: "REFUND", note: `Refund: ${taken} credits`, balance: u.credits + u.planCredits - taken } });
+  return taken;
+}
+
 /** Adds bought credits (inside the payment transaction). */
 export async function addPurchasedCredits(tx: Prisma.TransactionClient, userId: string, credits: number, note: string) {
   const u = await tx.user.update({ where: { id: userId }, data: { credits: { increment: credits } }, select: { credits: true, planCredits: true } });

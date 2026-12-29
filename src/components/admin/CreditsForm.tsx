@@ -15,7 +15,7 @@ const ROWS: { key: keyof Config; label: string; hint: string }[] = [
   { key: "corporate", label: "Corporate template", hint: "Free for plans that include Corporate" },
   { key: "transparent", label: "Transparent PNG", hint: "PNG without background" },
   { key: "video", label: "Video download", hint: "Animated WebM" },
-  { key: "freeRedownloadHours", label: "Free re-download window (hours)", hint: "Same design, format and size again is free. 0 = off" },
+  { key: "freeRedownloadHours", label: "Free re-download window (hours)", hint: "Same unchanged design, format and size again is free. 0 = off" },
 ];
 
 export function CreditsForm({ initial }: { initial: Config }) {

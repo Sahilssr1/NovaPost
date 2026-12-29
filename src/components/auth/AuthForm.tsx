@@ -6,6 +6,7 @@ import { Eye, EyeOff, MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { api, ApiError, cn } from "@/lib/client";
+import { safeNext } from "@/lib/safe-next";
 
 const GOOGLE_ERRORS: Record<string, string> = {
   google_cancelled: "Google sign-in was cancelled. Try again, or use your email below.",
@@ -33,8 +34,8 @@ function GoogleG() {
 export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: "login" | "signup"; google?: boolean; home?: string }) {
   const router = useRouter();
   const sp = useSearchParams();
-  const next = sp.get("next");
-  const safeNext = next && next.startsWith("/") && !next.startsWith("//") ? next : home;
+  const asked = sp.get("next"); // only used through safeNext, so a link can't send anyone to another website
+  const next = safeNext(asked, home);
   const [form, setForm] = useState({ name: "", email: "", password: "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(() => GOOGLE_ERRORS[sp.get("error") ?? ""] ?? null);
@@ -56,7 +57,7 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
         setLoading(false);
         return;
       }
-      router.push(safeNext);
+      router.push(next);
       router.refresh();
     } catch (err) {
       const e2 = err as ApiError;
@@ -73,7 +74,7 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
         email={pending}
         resend={() => api(`/api/auth/signup`, { method: "POST", json: form })}
         back={() => setPending(null)}
-        done={() => window.location.assign(safeNext)}
+        done={() => window.location.assign(next)}
       />
     );
 
@@ -82,7 +83,7 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
       {google && (
         <>
           <a
-            href={`/api/auth/google${next ? `?next=${encodeURIComponent(safeNext)}` : ""}`}
+            href={`/api/auth/google${asked ? `?next=${encodeURIComponent(next)}` : ""}`}
             onClick={() => setLeaving(true)}
             aria-busy={leaving}
             className={`flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white text-[15px] font-semibold text-ink shadow-sm transition hover:border-ink/30 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${leaving ? "pointer-events-none opacity-60" : ""}`}
@@ -133,9 +134,9 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
       )}
       <p className="text-center text-sm text-muted">
         {mode === "login" ? (
-          <>New to Kalavix? <Link href={`/signup${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-bold text-brand">Create an account</Link></>
+          <>New to Kalavix? <Link href={`/signup${asked ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-bold text-brand">Create an account</Link></>
         ) : (
-          <>Already have an account? <Link href={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-bold text-brand">Log in</Link></>
+          <>Already have an account? <Link href={`/login${asked ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-bold text-brand">Log in</Link></>
         )}
       </p>
     </form>

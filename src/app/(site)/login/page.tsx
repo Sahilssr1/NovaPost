@@ -6,6 +6,7 @@ import { AuthShell } from "@/components/auth/AuthShell";
 import { googleConfigured } from "@/lib/google";
 import { headers } from "next/headers";
 import { isAdminHost } from "@/lib/admin-host";
+import { safeNext } from "@/lib/safe-next";
 
 export const metadata = { title: "Log in" };
 
@@ -14,8 +15,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   // On admin.kalavix.in there is no /dashboard: the admin Overview is "/".
   const home = isAdminHost(h.get("x-forwarded-host") ?? h.get("host")) ? "/" : "/dashboard";
   if (await getCurrentUser()) {
-    const next = (await searchParams).next;
-    redirect(next && next.startsWith("/") && !next.startsWith("//") ? next : home);
+    redirect(safeNext((await searchParams).next, home));
   }
   return (
     <AuthShell title="Welcome back" sub="Log in to continue designing.">

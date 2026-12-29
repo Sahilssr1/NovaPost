@@ -396,7 +396,7 @@ function PagesBar() {
 
 /* ---------------- export ---------------- */
 
-type Quote = { cost: number; label: string; free: boolean; enough: boolean; wallet: { total: number; planCredits: number; credits: number } };
+type Quote = { cost: number; label: string; free: boolean; changed: boolean; enough: boolean; wallet: { total: number; planCredits: number; credits: number } };
 
 function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { open: boolean; onClose: () => void; designId: string; mode: "design" | "template"; title: string; beforeExport: () => Promise<void> }) {
   const doc = useEditor((s) => s.doc);
@@ -549,7 +549,7 @@ function ExportModal({ open, onClose, designId, mode, title, beforeExport }: { o
               <>
                 <span>
                   <span className="block font-semibold">{quote.free ? "Free re-download" : `${quote.cost} credit${quote.cost === 1 ? "" : "s"}`}</span>
-                  <span className="block text-xs text-muted">{quote.free ? "You downloaded this recently" : quote.label}</span>
+                  <span className="block text-xs text-muted">{quote.free ? "You downloaded this recently" : quote.changed ? `${quote.label} · changed since your last download` : quote.label}</span>
                 </span>
                 <CreditPill total={quote.wallet.total} />
               </>

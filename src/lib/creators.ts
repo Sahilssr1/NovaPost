@@ -23,7 +23,7 @@ export async function setCreatorConfig(next: CreatorConfig) {
 /**
  * What the credits of one download were worth, in paise, from what this customer really paid:
  * - plan credits: the plan's price for a month ÷ its monthly credits (₹999 for 4,000 credits = 25 paise each),
- * - other credits: all their recharges ÷ all credits they got outside the plan, so free welcome and gift credits count as ₹0.
+ * - other credits: all their recharges ÷ all credits they got outside the plan (less refunded ones), so free welcome and gift credits count as ₹0.
  */
 export async function creditsValuePaise(userId: string, fromPlan: number, fromWallet: number): Promise<number> {
   let value = 0;
@@ -38,7 +38,7 @@ export async function creditsValuePaise(userId: string, fromPlan: number, fromWa
   if (fromWallet > 0) {
     const [paid, got] = await Promise.all([
       prisma.payment.aggregate({ where: { userId, packId: { not: null }, status: "PAID" }, _sum: { amountPaise: true } }),
-      prisma.creditTxn.aggregate({ where: { userId, delta: { gt: 0 }, reason: { not: "MONTHLY" } }, _sum: { delta: true } }),
+      prisma.creditTxn.aggregate({ where: { userId, OR: [{ delta: { gt: 0 }, reason: { not: "MONTHLY" } }, { reason: "REFUND" }] }, _sum: { delta: true } }),
     ]);
     if (got._sum.delta) value += (fromWallet * (paid._sum.amountPaise ?? 0)) / got._sum.delta;
   }

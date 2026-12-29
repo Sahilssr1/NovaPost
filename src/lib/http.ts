@@ -3,12 +3,9 @@ import { NextResponse } from "next/server";
 import { ZodError, type ZodObject, type ZodTypeAny, type output } from "zod";
 import { getCurrentUser, type CurrentUser } from "./auth";
 import { parsePartial } from "./validation";
+import { HttpError } from "./http-error";
 
-export class HttpError extends Error {
-  constructor(public status: number, message: string, public code?: string, public extra?: Record<string, unknown>) {
-    super(message);
-  }
-}
+export { HttpError };
 
 export const ok = <T>(data: T, init?: ResponseInit) => NextResponse.json(data, init);
 

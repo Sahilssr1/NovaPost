@@ -89,6 +89,7 @@ export function StatusPill({ status }: { status: string }) {
     CANCELLED: "bg-coral-soft text-[#C2392F]",
     SUSPENDED: "bg-coral-soft text-[#C2392F]",
     FAILED: "bg-coral-soft text-[#C2392F]",
+    REFUNDED: "bg-ink/5 text-muted",
     APPROVED: "bg-mint-soft text-[#0F6B4F]",
     PENDING: "bg-sun-soft text-[#7A5B00]",
     PENDING_REVIEW: "bg-sun-soft text-[#7A5B00]",

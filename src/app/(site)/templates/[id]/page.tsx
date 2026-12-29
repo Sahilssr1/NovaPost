@@ -40,8 +40,8 @@ export default async function TemplatePreviewPage({ params }: Props) {
   // designs sent in by a creator carry their name (not after they deleted their account)
   const creator = t.submittedAt && t.createdBy?.status !== "DELETED" ? t.createdBy?.creatorProfile?.displayName : null;
   const points = hi
-    ? ["टेक्स्ट, रंग और फ़ोटो सब बदल सकते हैं", "डिज़ाइन बनाना मुफ़्त है, क्रेडिट सिर्फ़ डाउनलोड पर लगते हैं", "डाउनलोड पर कोई वॉटरमार्क नहीं", `${prices.freeRedownloadHours} घंटे में वही डाउनलोड दोबारा मुफ़्त`]
-    : ["Change all the text, colours and photos", "Editing is free: credits are used only when you download", "No watermark on downloads", `The same download again within ${prices.freeRedownloadHours} hours is free`];
+    ? ["टेक्स्ट, रंग और फ़ोटो सब बदल सकते हैं", "डिज़ाइन बनाना मुफ़्त है, क्रेडिट सिर्फ़ डाउनलोड पर लगते हैं", "डाउनलोड पर कोई वॉटरमार्क नहीं", `${prices.freeRedownloadHours} घंटे में बिना बदले वही डाउनलोड दोबारा मुफ़्त`]
+    : ["Change all the text, colours and photos", "Editing is free: credits are used only when you download", "No watermark on downloads", `The same download again within ${prices.freeRedownloadHours} hours is free, if nothing was changed`];
   return (
     <div className="mx-auto max-w-[1320px] px-4 pb-16 pt-8 sm:px-6">
       <Link href="/templates" className="text-sm font-semibold text-muted hover:text-ink">← {hi ? "सभी टेम्पलेट" : "All templates"}</Link>

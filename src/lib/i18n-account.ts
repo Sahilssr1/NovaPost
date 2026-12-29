@@ -34,7 +34,7 @@ const en = {
   "price.knowExpire": "**Credits you buy never expire.** Monthly plan credits are used first and start fresh on the 1st of each month.",
   "price.knowMark": "**No watermark** on any download, on the Free plan too.",
   "price.knowMore": "Refund & Cancellation Policy",
-  "price.costNote": "Browsing, editing and saving are free. When more than one price applies to a download, only the highest counts. Downloading the same design again within {h} hours is free.",
+  "price.costNote": "Browsing, editing and saving are free. When more than one price applies to a download, only the highest counts. Downloading the same design again within {h} hours is free, as long as it wasn't changed.",
 
   // What a download costs
   "cost.title": "What a download costs",
@@ -123,7 +123,7 @@ const en = {
   "cr.used": "Used this month",
   "cr.downloads": "Downloads",
   "cr.added": "Added",
-  "cr.costNote": "Only the highest price counts. The same download again within {h} hours is free.",
+  "cr.costNote": "Only the highest price counts. The same download again within {h} hours is free, as long as the design wasn't changed.",
   "cr.included": "Included in your plan",
   "cr.quick": "Quick recharge",
   "cr.quickSub": "One-time payment · credits never expire · UPI, cards & netbanking",
@@ -138,6 +138,7 @@ const en = {
   "reason.download": "Download",
   "reason.monthly": "Monthly plan credits",
   "reason.recharge": "Recharge",
+  "reason.refund": "Refund",
   "reason.admin": "Adjusted by Kalavix",
 
   // Subscription page
@@ -167,6 +168,7 @@ const en = {
   "sub.pending": "Pending",
   "sub.paid": "Paid",
   "sub.failed": "Failed",
+  "sub.refunded": "Refunded",
 
   // Settings
   "set.title": "Settings",
@@ -278,7 +280,7 @@ const hi: Record<AccountKey, string> = {
   "price.knowExpire": "**खरीदे हुए क्रेडिट कभी खत्म नहीं होते।** प्लान के क्रेडिट पहले इस्तेमाल होते हैं और हर महीने की 1 तारीख को नए मिलते हैं।",
   "price.knowMark": "**वॉटरमार्क नहीं**, किसी भी डाउनलोड पर, Free प्लान पर भी नहीं।",
   "price.knowMore": "रिफ़ंड और कैंसिलेशन पॉलिसी",
-  "price.costNote": "टेम्पलेट देखना, एडिट करना और सेव करना फ़्री है। अगर एक डाउनलोड पर एक से ज़्यादा कीमतें लागू हों, तो सिर्फ़ सबसे ज़्यादा वाली गिनी जाती है। {h} घंटे के अंदर वही डिज़ाइन दोबारा डाउनलोड करना फ़्री है।",
+  "price.costNote": "टेम्पलेट देखना, एडिट करना और सेव करना फ़्री है। अगर एक डाउनलोड पर एक से ज़्यादा कीमतें लागू हों, तो सिर्फ़ सबसे ज़्यादा वाली गिनी जाती है। {h} घंटे के अंदर वही डिज़ाइन बिना बदले दोबारा डाउनलोड करना फ़्री है।",
 
   "cost.title": "डाउनलोड में कितने क्रेडिट लगते हैं",
   "cost.standard": "स्टैंडर्ड डाउनलोड",
@@ -363,7 +365,7 @@ const hi: Record<AccountKey, string> = {
   "cr.used": "इस महीने ख़र्च",
   "cr.downloads": "डाउनलोड",
   "cr.added": "जोड़े गए",
-  "cr.costNote": "सिर्फ़ सबसे ज़्यादा वाली कीमत गिनी जाती है। {h} घंटे के अंदर वही डाउनलोड दोबारा फ़्री है।",
+  "cr.costNote": "सिर्फ़ सबसे ज़्यादा वाली कीमत गिनी जाती है। {h} घंटे के अंदर वही डाउनलोड दोबारा फ़्री है, अगर डिज़ाइन बदला न हो।",
   "cr.included": "आपके प्लान में शामिल",
   "cr.quick": "झटपट रिचार्ज",
   "cr.quickSub": "एक बार का पेमेंट · क्रेडिट कभी एक्सपायर नहीं होते · UPI, कार्ड और नेटबैंकिंग",
@@ -378,6 +380,7 @@ const hi: Record<AccountKey, string> = {
   "reason.download": "डाउनलोड",
   "reason.monthly": "प्लान के मंथली क्रेडिट",
   "reason.recharge": "रिचार्ज",
+  "reason.refund": "रिफ़ंड",
   "reason.admin": "Kalavix ने बदले",
 
   "sub.title": "सब्सक्रिप्शन",
@@ -406,6 +409,7 @@ const hi: Record<AccountKey, string> = {
   "sub.pending": "बाकी",
   "sub.paid": "हो गया",
   "sub.failed": "फ़ेल",
+  "sub.refunded": "रिफ़ंड हुआ",
 
   "set.title": "सेटिंग्स",
   "set.sub": "आपकी प्रोफ़ाइल, थीम, भाषा और सुरक्षा।",
@@ -547,6 +551,9 @@ const HI_EXACT: Record<string, string> = {
   "We've already sent you 3 links in the last hour. Please check your inbox and spam folder.": "पिछले एक घंटे में हम आपको 3 लिंक भेज चुके हैं। कृपया अपना इनबॉक्स और स्पैम फ़ोल्डर देखें।",
   "We couldn't send the email just now. Please try again in a minute.": "अभी ईमेल नहीं भेजा जा सका। कृपया एक मिनट बाद फिर कोशिश करें।",
   "Too many attempts. Please try again later.": "बहुत बार कोशिश हो चुकी है। कृपया थोड़ी देर बाद फिर कोशिश करें।",
+  "Enter a name without a web address": "नाम में वेबसाइट का पता न लिखें",
+  "Enter your name": "अपना नाम लिखें",
+  "Too many people are logging in right now. Please try again in a few seconds.": "अभी बहुत लोग लॉग इन कर रहे हैं। कृपया कुछ सेकंड बाद फिर कोशिश करें।",
   "Too many payment attempts. Try again later.": "पेमेंट की बहुत कोशिशें हो चुकी हैं। थोड़ी देर बाद फिर कोशिश करें।",
   "Couldn't load Razorpay checkout. Check your internet connection.": "Razorpay का पेमेंट पेज नहीं खुला। अपना इंटरनेट देखें।",
   "Payment verification failed. If money was deducted, it will be confirmed automatically or refunded by Razorpay.": "पेमेंट की पुष्टि नहीं हो पाई। अगर पैसे कट गए हैं, तो पेमेंट अपने आप पक्का हो जाएगा या Razorpay पैसे वापस कर देगा।",
@@ -566,6 +573,7 @@ const HI_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^HD up to (\d+)× included$/, (m) => `${m[1]}× तक HD शामिल`],
   [/^Recharge anytime from (₹[\d,]+)$/, (m) => `${m[1]} से कभी भी रिचार्ज करें`],
   [/^Recharge: ([\d,]+) credits$/, (m) => `रिचार्ज: ${m[1]} क्रेडिट`],
+  [/^Refund: ([\d,]+) credits$/, (m) => `रिफ़ंड: ${m[1]} क्रेडिट`],
   [/^(.+) plan: ([\d,]+) credits for (\d{4}-\d{2})$/, (m) => `${m[1]} प्लान: ${formatIndia(`${m[3]}-15T12:00:00Z`, { month: "long", year: "numeric" }, "hi-IN")} के ${m[2]} क्रेडिट`],
   [/^(Standard download|HD download|Premium template|Exclusive template|Corporate template|Transparent PNG|Video download)( · .*)?$/, (m) => hi[DOWNLOAD_LABELS[m[1]]] + (m[2] ?? "")],
 ];

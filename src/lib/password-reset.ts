@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { prisma } from "./db";
 import { appUrl } from "./site-url";
 import { emailLayout, escapeHtml, sendMail } from "./mail";
+import { firstName } from "./person-name";
 
 export const RESET_TTL_MINUTES = 30;
 export const newResetToken = () => randomBytes(32).toString("base64url");
@@ -32,7 +33,7 @@ export async function sendPasswordLink(user: { id: string; name: string; email: 
   ]);
 
   const url = `${appUrl()}/reset-password?token=${token}`;
-  const name = user.name.split(/\s+/)[0] || "there";
+  const name = firstName(user.name);
   const why = first
     ? "You asked to add a password to your Kalavix account. After that you can log in with your email and password, or with Google as before."
     : "We got a request to reset the password for your Kalavix account.";

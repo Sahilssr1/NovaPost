@@ -1,7 +1,19 @@
 import "server-only";
-import { copyFile, mkdir, stat, writeFile, unlink } from "node:fs/promises";
+import { copyFile, mkdir, stat, statfs, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
+import { HttpError } from "./http-error";
+import { cleanSvg } from "./svg-clean";
+
+/** New pictures are refused when less than this is free: a full disk would stop the database and everything else on the server. */
+const KEEP_FREE_BYTES = 1024 ** 3;
+
+async function assertDiskSpace(dir: string) {
+  const d = await statfs(dir).catch(() => null);
+  if (!d || d.bavail * d.bsize > KEEP_FREE_BYTES) return;
+  console.error(`[storage] the server's disk is almost full: ${Math.round((d.bavail * d.bsize) / 1024 ** 2)} MB left`);
+  throw new HttpError(507, "We can't store new pictures right now. Please try again later.");
+}
 
 /**
  * Object storage adapter. Local disk (public/uploads) for development;
@@ -21,8 +33,9 @@ class LocalStorage implements StorageAdapter {
   async put(key: string, data: Buffer) {
     const safe = key.replace(/\.\.+/g, "").replace(/^\/+/, "");
     const full = path.join(this.root, safe);
-    if (!full.startsWith(this.root)) throw new Error("Invalid storage key");
+    if (!full.startsWith(this.root + path.sep)) throw new Error("Invalid storage key");
     await mkdir(path.dirname(full), { recursive: true });
+    await assertDiskSpace(path.dirname(full));
     await writeFile(full, data);
     return { key: safe, url: `/uploads/${safe}` };
   }
@@ -73,13 +86,11 @@ export function sniffImage(buf: Buffer): string | null {
   return null;
 }
 
-/** Strips scripts / event handlers / external refs from uploaded SVG. */
+/** The safe version of an uploaded SVG (see svg-clean.ts). A file that isn't a proper drawing is refused. */
 export function sanitizeSvg(svg: string): string {
-  return svg
-    .replace(/<script[\s\S]*?<\/script>/gi, "")
-    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, "")
-    .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/(href|xlink:href)\s*=\s*("|')\s*(javascript:|https?:|\/\/)[^"']*\2/gi, "");
+  const clean = cleanSvg(svg);
+  if (!clean) throw new HttpError(422, "This SVG file can't be read. Save it again from your design app, or upload it as PNG.");
+  return clean;
 }
 
 /** Reads width/height from PNG/JPEG/GIF/WebP headers (no native deps). */

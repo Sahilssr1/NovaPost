@@ -1,10 +1,10 @@
 import "server-only";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import bcrypt from "bcryptjs";
 import { prisma } from "./db";
 import { SESSION_TTL_SECONDS, sessionCookieName, signSession, verifySession } from "./session";
 import { isAdminHost } from "./admin-host";
+import { isRevoked } from "./revoked";
 
 export type CurrentUser = { id: string; email: string; name: string; role: "USER" | "EDITOR" | "ADMIN"; locale: string };
 
@@ -20,8 +20,7 @@ export async function onAdminHost(): Promise<boolean> {
   return isAdminHost(h.get("x-forwarded-host") ?? h.get("host"));
 }
 
-export const hashPassword = (pw: string) => bcrypt.hash(pw, 12);
-export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
+export { hashPassword, verifyPassword } from "./password";
 
 /** Name, value and options of a fresh session cookie (for responses built by hand, e.g. redirects). */
 export async function sessionCookie(user: { id: string; role: string; name: string }, admin = false) {
@@ -59,10 +58,14 @@ export function clearSessionHeaders(admin = false): string[] {
 
 /** Reads the session cookie and re-checks the user in the DB (role/suspension changes apply immediately). */
 export async function getCurrentUser(): Promise<CurrentUser | null> {
-  const session = await verifySession((await cookies()).get(sessionCookieName(await onAdminHost()))?.value);
-  if (!session) return null;
-  const user = await prisma.user.findUnique({ where: { id: session.sub }, select: { id: true, email: true, name: true, role: true, status: true, locale: true, sessionsValidAfter: true } });
-  if (!user || user.status !== "ACTIVE") return null;
+  const token = (await cookies()).get(sessionCookieName(await onAdminHost()))?.value;
+  const session = await verifySession(token);
+  if (!token || !session) return null;
+  const [user, revoked] = await Promise.all([
+    prisma.user.findUnique({ where: { id: session.sub }, select: { id: true, email: true, name: true, role: true, status: true, locale: true, sessionsValidAfter: true } }),
+    isRevoked(token),
+  ]);
+  if (!user || user.status !== "ACTIVE" || revoked) return null;
   // logged out by a password reset/change on another device
   if (user.sessionsValidAfter && (session.iat ?? 0) * 1000 < user.sessionsValidAfter.getTime()) return null;
   return { id: user.id, email: user.email, name: user.name, role: user.role as CurrentUser["role"], locale: user.locale };

@@ -37,8 +37,10 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - Video download = video price (5); same download again within 24 h is free.
 - **Payments:** Razorpay orders → `/api/payments/verify` + webhook `/api/payments/webhook`; `markPaymentPaid`
   handles plans and packs. Live keys only on the server; local dev uses `rzp_test_` keys in `.env.local`.
+- **Refunds:** a full refund in Razorpay (`refund.processed` webhook, must be ticked in the dashboard) ends the plan time or takes
+  the credits back (`markPaymentRefunded`), never below zero. A part refund changes nothing. PAID/REFUNDED never flip back.
 - **Sessions:** 30-day JWT cookie, re-checked against the DB on each request; `User.sessionsValidAfter`
-  signs out other devices after a password reset/change (`restartSessions`).
+  signs out other devices after a password reset/change (`restartSessions`). Logging out ends that one login (`RevokedSession`).
 - **Email:** SMTP via `src/lib/mail.ts` (`SMTP_*`, `MAIL_FROM`). Without SMTP, dev prints emails to the console.
 - **Theme:** light/dark/system, stored per device in localStorage (`kx-theme`). Dark mode is done mostly by
   overrides in `src/app/globals.css` (`.dark .bg-white` etc.); new colours may need a dark override there.
@@ -107,11 +109,15 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   `indiaDaysUntil`, `formatIndia`) for dates people see, not `setHours(0)` / `getDate()` / `toLocaleDateString()`.
 - **Download price** = highest tier used in the design (`src/lib/template-price.ts`): `design.templateId` (kept by copies, pass
   `sourceId` when creating one) and `page.templateId` (set when a template is added in the editor, never in admin templates).
+  A paid template copied without that note is recognised by its parts (`src/lib/template-match.ts`); free templates stay free.
+- **Repeat downloads** within 24 hours are free only if the design looks the same (`Download.contentHash`, `src/lib/design/hash.ts`).
+- **Space per account** (`src/lib/designs.ts`): 5 MB per design, at least 200 MB in all including Trash (keeps the newest 200) and
+  earlier versions. `withLock` (`src/lib/lock.ts`) makes "count, then create" safe; use it for every new limit.
 - **Changing plans:** same plan = time added after the end date; another plan starts at once and the old plan's days are lost
   (PricingTable warns before paying).
 - **Delete my account** (Settings, `src/lib/account-delete.ts`): removes designs/uploads/kits/profile, keeps payment
   records anonymised (user row → "Deleted user", status DELETED). Staff and creators with unpaid earnings are blocked.
-- **Welcome credits are given once per email** (`src/lib/welcome-credits.ts`): deleting an account leaves a keyed hash of the
+- **Welcome credits are given once per mailbox** (`name+1@` and Gmail dots count as the same, `src/lib/welcome-credits.ts`): deleting an account leaves a keyed hash of the
   email in the activity log; every place that creates a user must set `creditsInitialised: await welcomeUsed(email)`.
 - **Hindi:** short labels in `src/lib/i18n.ts`; Pricing, Credits, Subscription, Settings and Downloads texts in
   `src/lib/i18n-account.ts` (`accountText(locale)`, bold words with `<Rich />`). Plan texts, credit history and server messages are
@@ -164,6 +170,14 @@ Env-only change: just `docker compose up -d app`.
 - Never commit `.env`, `.env.local`, keys or customer data (`.env*.local` is git-ignored). The repo is public.
 - Never put personal data in URLs. Validate input with zod; rate-limit auth endpoints (`src/lib/rate-limit.ts`).
 - Check new npm packages with `npm audit --omit=dev` and prefer current versions.
+- **Uploaded pictures** are always sent by `/api/files` (rewrite in `next.config.ts`) with a policy that runs nothing. SVG goes
+  through `cleanSvg` (`src/lib/svg-clean.ts`, allow-list); never add tags or attributes there that can load or run something.
+- **Headers** set in `next.config.ts` replace the ones a route sends, so `/api/*` sets its own Content-Security-Policy.
+- **Passwords:** use `hashPassword` / `verifyPassword` (`src/lib/password.ts`, a separate thread), never bcrypt directly: it would
+  freeze the site. `bcryptjs` stays in `serverExternalPackages`.
+- **`/api/admin/*`** answers 404 on the main site when `ADMIN_HOST` is set. Editors get no money figures and no customer names
+  (`getAdminStats(full)`).
+- **Names** go through `nameSchema` / `cleanName` (no web links, they end up in emails). **`?next=`** goes through `safeNext`.
 
 ## Roadmap (agreed next steps)
 Done recently: credit packs + memberships, refund/contact pages, credits redesign, template tiers, dark mode,

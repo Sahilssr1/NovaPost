@@ -65,8 +65,8 @@ const ENOUGH = 3;
 
 export default async function AdminOverview() {
   const user = await requireAdmin();
-  const [s, todo] = await Promise.all([getAdminStats(), creatorTodo()]);
-  const full = user.role === "ADMIN";
+  const full = user.role === "ADMIN"; // editors see no money and no customers
+  const [s, todo] = await Promise.all([getAdminStats(full), creatorTodo()]);
   const { href } = await adminLinks();
   const t = s.totals;
   const today = s.today, yest = s.yesterday;
@@ -148,10 +148,10 @@ export default async function AdminOverview() {
             </div>
           </section>
 
-          <div className="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div className={`grid gap-2.5 sm:gap-4 ${full ? "grid-cols-3" : "grid-cols-2"}`}>
             <SmallToday icon={UserPlus} tint="bg-coral-soft text-[#C2392F]" label="Sign-ups today" value={today.signups.toLocaleString("en-IN")} prev={yest.signups} diff={today.signups - yest.signups} />
             <SmallToday icon={Download} tint="bg-sun-soft text-[#7A5B00]" label="Downloads today" value={today.downloads.toLocaleString("en-IN")} prev={yest.downloads} diff={today.downloads - yest.downloads} />
-            <SmallToday icon={IndianRupee} tint="bg-mint-soft text-[#0F6B4F]" label="Revenue today" value={formatINR(today.revenuePaise)} prev={formatINR(yest.revenuePaise)} diff={today.revenuePaise - yest.revenuePaise} />
+            {full && <SmallToday icon={IndianRupee} tint="bg-mint-soft text-[#0F6B4F]" label="Revenue today" value={formatINR(today.revenuePaise)} prev={formatINR(yest.revenuePaise)} diff={today.revenuePaise - yest.revenuePaise} />}
           </div>
         </div>
 
@@ -189,17 +189,17 @@ export default async function AdminOverview() {
       </div>
 
       {/* totals */}
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-4 xl:grid-cols-4">
+      <div className={`mt-4 grid grid-cols-2 gap-2.5 sm:gap-4 ${full ? "xl:grid-cols-4" : "lg:grid-cols-3 [&>*:first-child]:max-lg:col-span-2"}`}>
         <Total icon={LayoutTemplate} label="Live templates" value={t.templates.toLocaleString("en-IN")} note={`${t.drafts} drafts · ${t.pendingReview} in review · ${t.importedTotal} imported`} />
         <Total icon={Users} label="Users" value={t.users.toLocaleString("en-IN")} note={`+${t.users30} in the last 30 days`} />
         <Total icon={Palette} label="Designs made" value={t.designs.toLocaleString("en-IN")} note={`${t.downloads30.toLocaleString("en-IN")} downloads in 30 days`} />
-        <Total icon={Crown} label="Revenue (all time)" value={formatINR(t.revenuePaise)} note={s.activeSubs.length ? s.activeSubs.map((a) => `${a.count} ${a.plan}`).join(" · ") : "No active paid plans"} />
+        {full && <Total icon={Crown} label="Revenue (all time)" value={formatINR(t.revenuePaise)} note={s.activeSubs.length ? s.activeSubs.map((a) => `${a.count} ${a.plan}`).join(" · ") : "No active paid plans"} />}
       </div>
 
       {/* chart + library */}
       <div className="mt-4 grid gap-4 lg:grid-cols-3">
         <Card title="Last 14 days" className="lg:col-span-2">
-          <TrendChart days={s.days} />
+          <TrendChart days={s.days} money={full} />
         </Card>
         <Card title="Live library" action={<Link href={href("/admin/templates")} className="text-xs font-semibold text-brand hover:underline">Manage →</Link>}>
           <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-muted">By tier</p>
@@ -311,7 +311,7 @@ export default async function AdminOverview() {
           )}
         </Card>
         <div className="space-y-4">
-          <Card title="New users">
+          {full && <Card title="New users">
             {s.newUsers.length === 0 ? (
               <Empty>No users yet.</Empty>
             ) : (
@@ -326,7 +326,7 @@ export default async function AdminOverview() {
                 </p>
               </>
             )}
-          </Card>
+          </Card>}
           <Card title="Downloads by type">
             {s.downloadsByFormat.length === 0 ? (
               <Empty>No downloads yet.</Empty>

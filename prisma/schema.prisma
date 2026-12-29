@@ -268,6 +268,14 @@ model DesignVersion {
   @@unique([designId, version])
 }
 
+/// Logins that were ended with "Log out" before they ran out. The id is a hash of the login cookie, never the cookie itself.
+model RevokedSession {
+  id        String   @id
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
 model BrandKit {
   id           String   @id @default(cuid())
   userId       String
@@ -324,6 +332,8 @@ model Download {
   scale       Float    @default(1)
   transparent Boolean  @default(false)
   credits     Int      @default(0) // credits charged (0 = free re-download)
+  // what the design looked like (src/lib/design/hash.ts): only the same design is free again within 24 hours
+  contentHash String?
   createdAt   DateTime @default(now())
 
   @@index([userId, createdAt])
@@ -335,7 +345,7 @@ model CreditTxn {
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   delta      Int // + added, - spent
-  reason     String // SIGNUP_BONUS | DOWNLOAD | ADMIN | RECHARGE | MONTHLY
+  reason     String // SIGNUP_BONUS | DOWNLOAD | ADMIN | RECHARGE | MONTHLY | REFUND
   note       String?
   downloadId String?
   balance    Int // total (credits + planCredits) after this entry
@@ -412,7 +422,7 @@ model Payment {
   currency          String      @default("INR")
   razorpayOrderId   String      @unique
   razorpayPaymentId String?     @unique
-  status            String      @default("CREATED") // CREATED | PAID | FAILED
+  status            String      @default("CREATED") // CREATED | PAID | FAILED | REFUNDED
   failureReason     String?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt

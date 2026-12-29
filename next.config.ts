@@ -1,5 +1,8 @@
 import type { NextConfig } from "next";
 
+/** Same as in src/app/api/files. */
+const PICTURE_POLICY = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:; sandbox";
+
 const nextConfig: NextConfig = {
   // Self-contained server bundle for the Docker image (see Dockerfile).
   output: "standalone",
@@ -12,14 +15,38 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "pixabay.com" },
     ],
   },
-  // Files users upload after the server starts aren't known to the static file server,
-  // so anything missing under /uploads is served by /api/files instead. This must be an
-  // "afterFiles" rewrite (checked before dynamic routes): as a "fallback" rewrite, any
-  // catch-all page (e.g. a [...slug] 404 page) would answer first and new uploads would 404.
+  // Uploaded pictures always go through /api/files, which sends the headers that stop an SVG from running code.
+  // This must stay a "beforeFiles" rewrite: otherwise Next's static file server answers first for every file that was
+  // there when the server started, without those headers.
   async rewrites() {
-    return { beforeFiles: [], afterFiles: [{ source: "/uploads/:path*", destination: "/api/files/:path*" }], fallback: [] };
+    return { beforeFiles: [{ source: "/uploads/:path*", destination: "/api/files/:path*" }], afterFiles: [], fallback: [] };
   },
-  experimental: { serverActions: { bodySizeLimit: "12mb" } },
+  // Protection the browser adds when we ask for it. No script-src here: Razorpay, Google sign-in and Analytics load their own scripts.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      // Headers set here replace the ones a route sends itself, so this one leaves out the addresses that send pictures
+      // with a stricter policy of their own (/api/files, the preview pictures)…
+      { source: "/((?!api/|uploads/).*)", headers: [{ key: "Content-Security-Policy", value: "frame-ancestors 'self'; object-src 'none'; base-uri 'self'" }] },
+      // …and uploaded pictures always get the strict one: opened on its own, an SVG can't run or load anything.
+      { source: "/uploads/:path*", headers: [{ key: "Content-Security-Policy", value: PICTURE_POLICY }] },
+    ];
+  },
+  // used from its own thread (src/lib/password.ts), so it must stay a real package in the server bundle
+  serverExternalPackages: ["bcryptjs"],
+  experimental: {
+    serverActions: { bodySizeLimit: "12mb" },
+    // the middleware cuts request bodies at 10 MB by default; the importer sends layers of up to 14 MB
+    middlewareClientMaxBodySize: "16mb",
+  },
   // konva's node build pulls in "canvas"; we only ever render it in the browser
   webpack: (config) => {
     config.externals = [...(config.externals || []), { canvas: "commonjs canvas" }];

@@ -1,7 +1,9 @@
 import { purgeOldTrash } from "./lib/designs";
 import { sendPlanReminders } from "./lib/reminders";
+import { forgetOldRevoked } from "./lib/revoked";
 
 const run = () => {
+  forgetOldRevoked().catch((e) => console.error("[jobs] clearing old log-outs failed:", (e as Error).message));
   purgeOldTrash()
     .then((n) => n && console.info(`[jobs] old designs removed from Trash: ${n}`))
     .catch((e) => console.error("[jobs] emptying Trash failed:", (e as Error).message));

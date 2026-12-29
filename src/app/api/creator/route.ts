@@ -3,7 +3,7 @@ import { prisma } from "@/lib/db";
 import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
 import { logActivity } from "@/lib/activity";
-import { applySchema, maskPan, UPI_RE } from "@/lib/creator-rules";
+import { applySchema, displayNameSchema, maskPan, UPI_RE } from "@/lib/creator-rules";
 import { creatorBalances, getCreatorConfig, mailTeam } from "@/lib/creators";
 
 /** The signed-in user's creator profile (PAN masked) and balances. */
@@ -41,7 +41,7 @@ export const PATCH = handler(async (req: Request) => {
   const body = await parseBody(
     req,
     z.object({
-      displayName: z.string().trim().min(2).max(60).optional(),
+      displayName: displayNameSchema.optional(),
       bio: z.string().trim().max(300).optional(),
       portfolioUrl: z.string().trim().max(300).refine((v) => !v || /^https?:\/\/[^\s/]+\.[^\s]+$/i.test(v), "Enter a full link starting with https://").optional(),
       upiId: z.string().trim().max(120).refine((v) => UPI_RE.test(v), "Enter a UPI ID like yourname@okaxis").optional(),

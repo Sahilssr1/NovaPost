@@ -13,7 +13,7 @@ import { getLocale } from "@/lib/locale";
 export const metadata: Metadata = { title: "Subscription" };
 export const dynamic = "force-dynamic";
 
-const STATUS: Record<string, string> = { PAID: "bg-mint-soft text-[#0F6B4F]", CREATED: "bg-sun-soft text-[#7A5B00]", FAILED: "bg-coral-soft text-[#C2392F]" };
+const STATUS: Record<string, string> = { PAID: "bg-mint-soft text-[#0F6B4F]", CREATED: "bg-sun-soft text-[#7A5B00]", FAILED: "bg-coral-soft text-[#C2392F]", REFUNDED: "bg-paper text-muted" };
 
 export default async function SubscriptionPage() {
   const user = await requireUser("/dashboard/subscription");
@@ -111,7 +111,7 @@ export default async function SubscriptionPage() {
                   <td className="px-5 py-3">{formatIndia(p.createdAt, { day: "numeric", month: "short", year: "numeric" }, dateLocale(locale))}</td>
                   <td className="px-5 py-3">{p.plan ? `${p.plan.name} · ${t(p.interval === "YEARLY" ? "plan.yearly" : "plan.monthly")}` : t("sub.recharge", { n: p.credits })}</td>
                   <td className="px-5 py-3 tabular-nums">{formatINR(p.amountPaise)}</td>
-                  <td className="px-5 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[p.status] ?? "bg-paper"}`}>{t(p.status === "CREATED" ? "sub.pending" : p.status === "PAID" ? "sub.paid" : "sub.failed")}</span></td>
+                  <td className="px-5 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[p.status] ?? "bg-paper"}`}>{t(p.status === "CREATED" ? "sub.pending" : p.status === "PAID" ? "sub.paid" : p.status === "REFUNDED" ? "sub.refunded" : "sub.failed")}</span></td>
                   <td className="px-5 py-3 font-mono text-xs text-muted">{p.razorpayPaymentId ?? p.razorpayOrderId}</td>
                 </tr>
               ))}

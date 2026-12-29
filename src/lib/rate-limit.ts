@@ -5,9 +5,15 @@
  * must be high. Put the tight limits on the email or the user instead.
  */
 const buckets = new Map<string, { count: number; reset: number }>();
+let cleaned = 0;
 
 export function rateLimit(key: string, limit: number, windowMs: number): { ok: boolean; retryAfter: number } {
   const now = Date.now();
+  // forget what has run out, so the list can't grow without end
+  if (buckets.size > 2000 && now - cleaned > 60_000) {
+    cleaned = now;
+    for (const [k, v] of buckets) if (v.reset < now) buckets.delete(k);
+  }
   const b = buckets.get(key);
   if (!b || b.reset < now) {
     buckets.set(key, { count: 1, reset: now + windowMs });
