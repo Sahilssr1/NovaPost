@@ -4,6 +4,7 @@ import { Check, ChevronDown, Loader2, Search, X } from "lucide-react";
 import { FONTS } from "@/lib/design/fonts";
 import { fetchFontList, FONT_CATEGORY_LABEL, loadFontPreview, type FontListItem } from "@/lib/design/google-fonts";
 import { cn } from "@/lib/client";
+import { Chip } from "./controls";
 
 /** The Google font list (loads once per visit). */
 export function useFontList() {
@@ -34,9 +35,32 @@ const FILTERS: { key: Filter; label: string }[] = [
 ];
 const PAGE = 60;
 
-/** Searchable picker over every Google Font, our picks first. Each name is shown in its own font. */
+/** Button with the current font that opens the list below it (right panel). */
 export function FontPicker({ value, onChange }: { value: string; onChange: (family: string, item?: FontListItem) => void }) {
   const [open, setOpen] = useState(false);
+  return (
+    <div onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
+      <button
+        type="button"
+        aria-label="Font"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-white px-2.5 py-2 text-left text-sm hover:border-brand"
+      >
+        <span className="truncate" style={{ fontFamily: `"${value}"` }}>{value}</span>
+        <ChevronDown className={cn("size-4 shrink-0 text-muted transition", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="mt-1.5 overflow-hidden rounded-xl border border-line bg-white shadow-lg">
+          <FontList value={value} onPick={(f, item) => { onChange(f, item); setOpen(false); }} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Searchable list of every Google Font, our picks first. Each name is shown in its own font. */
+export function FontList({ value, onPick }: { value: string; onPick: (family: string, item?: FontListItem) => void }) {
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [limit, setLimit] = useState(PAGE);
@@ -67,40 +91,26 @@ export function FontPicker({ value, onChange }: { value: string; onChange: (fami
 
   useEffect(() => setLimit(PAGE), [q, filter]);
   useEffect(() => {
-    if (open) searchRef.current?.focus();
-  }, [open]);
+    // not on phones: the keyboard would cover the list
+    if (!window.matchMedia("(pointer: coarse)").matches) searchRef.current?.focus({ preventScroll: true });
+  }, []);
 
   // load the little "name only" preview file for rows as they scroll into view
   useEffect(() => {
     const root = listRef.current;
-    if (!open || !root) return;
+    if (!root) return;
     const io = new IntersectionObserver(
       (entries) => entries.forEach((e) => e.isIntersecting && loadFontPreview((e.target as HTMLElement).dataset.family!)),
       { root, rootMargin: "120px" },
     );
     root.querySelectorAll<HTMLElement>("[data-family]").forEach((el) => io.observe(el));
     return () => io.disconnect();
-  }, [open, shown, limit]);
+  }, [shown, limit]);
 
-  const pick = (x: FontListItem) => {
-    onChange(x.f, x);
-    setOpen(false);
-  };
+  const pick = (x: FontListItem) => onPick(x.f, x);
 
   return (
     <div>
-      <button
-        type="button"
-        aria-label="Font"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-        className="flex w-full items-center justify-between gap-2 rounded-lg border border-line bg-white px-2.5 py-2 text-left text-sm hover:border-brand"
-      >
-        <span className="truncate" style={{ fontFamily: `"${value}"` }}>{value}</span>
-        <ChevronDown className={cn("size-4 shrink-0 text-muted transition", open && "rotate-180")} />
-      </button>
-      {open && (
-        <div className="mt-1.5 overflow-hidden rounded-xl border border-line bg-white shadow-lg" onKeyDown={(e) => e.key === "Escape" && setOpen(false)}>
           <div className="border-b border-line p-2">
             <label className="flex items-center gap-2 rounded-lg bg-paper px-2.5 py-1.5">
               <Search className="size-3.5 shrink-0 text-muted" />
@@ -119,14 +129,7 @@ export function FontPicker({ value, onChange }: { value: string; onChange: (fami
             </label>
             <div className="mt-2 flex gap-1 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  onClick={() => setFilter(f.key)}
-                  className={cn("shrink-0 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-semibold transition", filter === f.key ? "bg-brand text-white" : "bg-ink/5 text-ink/70 hover:bg-ink/10")}
-                >
-                  {f.label}
-                </button>
+                <Chip key={f.key} active={filter === f.key} onClick={() => setFilter(f.key)} className="px-2.5 text-[11px]">{f.label}</Chip>
               ))}
             </div>
           </div>
@@ -171,8 +174,6 @@ export function FontPicker({ value, onChange }: { value: string; onChange: (fami
           <p className="border-t border-line px-3 py-1.5 text-[10px] text-muted">
             {shown.length.toLocaleString("en-IN")} fonts · all free Google Fonts (open licences, fine for business use)
           </p>
-        </div>
-      )}
     </div>
   );
 }

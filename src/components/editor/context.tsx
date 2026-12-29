@@ -29,6 +29,11 @@ export type EditorCtxValue = {
   /** when set, choosing an image in Uploads/Photos replaces this element's src */
   replaceTarget: string | null;
   setReplaceTarget: (id: string | null) => void;
+  /** opens the panel with all settings (it is hidden on phones and tablets) */
+  openProps: () => void;
+  /** opens Photos and searches for this */
+  openPhotos: (query: string) => void;
+  photoQuery: string;
 };
 
 export const EditorCtx = createContext<EditorCtxValue | null>(null);

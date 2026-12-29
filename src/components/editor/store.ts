@@ -30,6 +30,12 @@ type State = {
   dirty: number; // increments on each change; autosave compares
   playTime: number | null; // ms, during animation preview / video export
   exporting: boolean;
+  /** what the pointer is doing on the page right now (the toolbar hides meanwhile) */
+  gesture: "move" | "resize" | "rotate" | null;
+  /** small label next to the pointer while resizing / turning ("320 × 200", "45°") */
+  hud: { text: string; x: number; y: number } | null;
+  /** element under the mouse */
+  hoverId: string | null;
 };
 
 type Actions = {
@@ -38,11 +44,18 @@ type Actions = {
   load: (doc: DesignDoc, id: string) => void;
   setPage: (i: number) => void;
   select: (ids: string[], additive?: boolean) => void;
+  /** one element inside a group, without the rest of its group */
+  selectOnly: (id: string) => void;
   setZoom: (z: number) => void;
   setFitZoom: (z: number) => void;
   setEditingText: (id: string | null) => void;
   setAdjustingImage: (id: string | null) => void;
   setGuides: (g: Guide[]) => void;
+  setGesture: (g: State["gesture"]) => void;
+  setHud: (h: State["hud"]) => void;
+  setHover: (id: string | null) => void;
+  /** changes made in `fn` join the last undo step if that was the same kind (`key`) a moment ago: nudges, + and − taps, dragging in a colour box */
+  merging: (key: string, fn: () => void) => void;
   setPlayTime: (t: number | null) => void;
   setExporting: (v: boolean) => void;
   /** replace the doc with history */
@@ -70,10 +83,34 @@ type Actions = {
 const mapPage = (d: DesignDoc, i: number, fn: (p: DesignPage) => DesignPage): DesignDoc => ({ ...d, pages: d.pages.map((p, k) => (k === i ? fn(p) : p)) });
 
 export const useEditor = create<State & Actions>((set, get) => {
+  let mergeKey: string | null = null;
+  let lastMerge: { key: string; at: number; doc: DesignDoc } | null = null;
   const push = (next: DesignDoc, extra: Partial<State> = {}) => {
     const { doc, past, pending } = get();
     const base = pending ?? doc;
-    set({ doc: next, past: [...past, base].slice(-HISTORY_LIMIT), future: [], pending: null, dirty: get().dirty + 1, ...extra });
+    // the same small change again: the first one's undo step already goes back to before both
+    const join = !!mergeKey && lastMerge?.key === mergeKey && lastMerge.doc === base && Date.now() - lastMerge.at < 900;
+    lastMerge = mergeKey ? { key: mergeKey, at: Date.now(), doc: next } : null;
+    set({ doc: next, past: join ? past : [...past, base].slice(-HISTORY_LIMIT), future: [], pending: null, dirty: get().dirty + 1, ...extra });
+  };
+  /** the selection without elements that no longer exist (after undo / redo) */
+  const stillThere = (d: DesignDoc, pageIndex: number) => {
+    const ids = new Set(d.pages[pageIndex]?.elements.map((e) => e.id));
+    return get().selected.filter((id) => ids.has(id));
+  };
+  /** copies with their own ids; a copied group stays a group, a single part of one doesn't */
+  const copiesOf = (src: DesignElement[], by: number): DesignElement[] => {
+    const gmap = new Map<string, string>();
+    const size = new Map<string, number>();
+    for (const e of src) if (e.groupId) size.set(e.groupId, (size.get(e.groupId) ?? 0) + 1);
+    return src.map((e) => ({
+      ...structuredClone(e),
+      id: nanoid(10),
+      x: e.x + by,
+      y: e.y + by,
+      locked: false,
+      groupId: e.groupId && size.get(e.groupId)! > 1 ? (gmap.get(e.groupId) ?? gmap.set(e.groupId, nanoid(8)).get(e.groupId)) : undefined,
+    }));
   };
   const page = () => get().doc.pages[get().pageIndex];
   /** include all members of any selected group */
@@ -98,10 +135,13 @@ export const useEditor = create<State & Actions>((set, get) => {
     dirty: 0,
     playTime: null,
     exporting: false,
+    gesture: null,
+    hud: null,
+    hoverId: null,
 
     docId: "",
-    load: (doc, docId) => set({ doc, docId, past: [], future: [], pending: null, selected: [], pageIndex: 0, dirty: 0 }),
-    setPage: (i) => set({ pageIndex: Math.max(0, Math.min(i, get().doc.pages.length - 1)), selected: [], editingTextId: null, adjustingImageId: null }),
+    load: (doc, docId) => set({ doc, docId, past: [], future: [], pending: null, selected: [], pageIndex: 0, dirty: 0, editingTextId: null, adjustingImageId: null, playTime: null, gesture: null, hud: null, hoverId: null, guides: [] }),
+    setPage: (i) => set({ pageIndex: Math.max(0, Math.min(i, get().doc.pages.length - 1)), selected: [], editingTextId: null, adjustingImageId: null, hoverId: null }),
     select: (ids, additive) => {
       const next = expand(ids);
       if (additive) {
@@ -111,15 +151,31 @@ export const useEditor = create<State & Actions>((set, get) => {
         set({ selected: [...cur] });
       } else set({ selected: next });
     },
+    selectOnly: (id) => set({ selected: [id] }),
     setZoom: (z) => set({ zoom: Math.max(0.05, Math.min(4, z)) }),
     setFitZoom: (z) => set({ fitZoom: z }),
     setEditingText: (id) => set({ editingTextId: id }),
     setAdjustingImage: (id) => set({ adjustingImageId: id }),
-    setGuides: (g) => set({ guides: g }),
+    setGuides: (g) => {
+      const cur = get().guides;
+      if (cur.length === g.length && cur.every((x, i) => x.orientation === g[i].orientation && x.pos === g[i].pos)) return;
+      set({ guides: g });
+    },
+    setGesture: (g) => get().gesture !== g && set({ gesture: g }),
+    setHud: (h) => (h || get().hud) && set({ hud: h }),
+    setHover: (id) => get().hoverId !== id && set({ hoverId: id }),
+    merging: (key, fn) => {
+      mergeKey = `${key}|${get().pageIndex}|${get().selected.join()}`;
+      try {
+        fn();
+      } finally {
+        mergeKey = null;
+      }
+    },
     setPlayTime: (t) => set({ playTime: t }),
     setExporting: (v) => set({ exporting: v }),
 
-    commitDoc: (fn) => push(fn(get().pending ? get().doc : get().doc)),
+    commitDoc: (fn) => push(fn(get().doc)),
     preview: (fn) => {
       const { pending, doc } = get();
       set({ pending: pending ?? doc, doc: fn(doc) });
@@ -153,21 +209,19 @@ export const useEditor = create<State & Actions>((set, get) => {
       const ids = get().selected;
       const src = page().elements.filter((e) => ids.includes(e.id));
       if (!src.length) return;
-      const gmap = new Map<string, string>();
-      const copies = src.map((e) => ({ ...structuredClone(e), id: nanoid(10), x: e.x + 24, y: e.y + 24, locked: false, groupId: e.groupId ? (gmap.get(e.groupId) ?? gmap.set(e.groupId, nanoid(8)).get(e.groupId)) : undefined }));
-      get().addElements(copies as DesignElement[]);
+      get().addElements(copiesOf(src, Math.round(Math.min(get().doc.width, get().doc.height) * 0.025)));
     },
     copy: () => {
       const ids = get().selected;
+      if (!ids.length) return; // keep what was copied before
       set({ clipboard: structuredClone(page().elements.filter((e) => ids.includes(e.id))) });
     },
     paste: () => {
       const clip = get().clipboard;
       if (!clip.length) return;
-      const gmap = new Map<string, string>();
-      const copies = clip.map((e) => ({ ...structuredClone(e), id: nanoid(10), x: e.x + 24, y: e.y + 24, groupId: e.groupId ? (gmap.get(e.groupId) ?? gmap.set(e.groupId, nanoid(8)).get(e.groupId)) : undefined }));
-      set({ clipboard: copies as DesignElement[] });
-      get().addElements(copies as DesignElement[]);
+      const copies = copiesOf(clip, Math.round(Math.min(get().doc.width, get().doc.height) * 0.025));
+      set({ clipboard: copies });
+      get().addElements(copies);
     },
     reorder: (dir) => {
       const ids = new Set(get().selected);
@@ -229,13 +283,15 @@ export const useEditor = create<State & Actions>((set, get) => {
       const { past, doc, future } = get();
       if (!past.length) return;
       const prev = past[past.length - 1];
-      set({ doc: prev, past: past.slice(0, -1), future: [doc, ...future], pending: null, dirty: get().dirty + 1, pageIndex: Math.min(get().pageIndex, prev.pages.length - 1), editingTextId: null, adjustingImageId: null });
+      const pageIndex = Math.min(get().pageIndex, prev.pages.length - 1);
+      set({ doc: prev, past: past.slice(0, -1), future: [doc, ...future], pending: null, dirty: get().dirty + 1, pageIndex, selected: stillThere(prev, pageIndex), editingTextId: null, adjustingImageId: null });
     },
     redo: () => {
       const { past, doc, future } = get();
       if (!future.length) return;
       const next = future[0];
-      set({ doc: next, past: [...past, doc], future: future.slice(1), pending: null, dirty: get().dirty + 1, pageIndex: Math.min(get().pageIndex, next.pages.length - 1), editingTextId: null, adjustingImageId: null });
+      const pageIndex = Math.min(get().pageIndex, next.pages.length - 1);
+      set({ doc: next, past: [...past, doc], future: future.slice(1), pending: null, dirty: get().dirty + 1, pageIndex, selected: stillThere(next, pageIndex), editingTextId: null, adjustingImageId: null });
     },
   };
 });

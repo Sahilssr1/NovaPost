@@ -51,6 +51,7 @@ export function Editor(props: EditorProps) {
   const [tab, setTab] = useState<LeftTab | null>(() => (typeof window !== "undefined" && window.innerWidth < 768 ? null : "templates"));
   const [propsOpen, setPropsOpen] = useState(false);
   const [replaceTarget, setReplaceTarget] = useState<string | null>(null);
+  const [photoQuery, setPhotoQuery] = useState("");
   const [kits, setKits] = useState<BrandKit[]>([]);
   const [activeKitId, setActiveKitId] = useState<string | null>(null);
   const [ai, setAi] = useState<AiStatus | null>(null);
@@ -109,8 +110,14 @@ export function Editor(props: EditorProps) {
       openTab: setTab,
       replaceTarget,
       setReplaceTarget,
+      openProps: () => setPropsOpen(true),
+      openPhotos: (query: string) => {
+        setPhotoQuery(query);
+        setTab("photos");
+      },
+      photoQuery,
     }),
-    [props.id, props.mode, title, kits, activeKit, reloadKits, ai, tab, replaceTarget],
+    [photoQuery, props.id, props.mode, title, kits, activeKit, reloadKits, ai, tab, replaceTarget],
   );
 
   const { state: save, saveNow, saveAll, unsaved, refreshThumb } = useAutosave(props.id, props.mode);
@@ -244,6 +251,13 @@ function TopBar({ backHref, unsaved, saveAll, title, onRename, save, onSave, onE
   const st = useEditor.getState;
   const animated = hasAnimations(doc);
   const raf = useRef(0);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(raf.current);
+      useEditor.getState().setPlayTime(null);
+    },
+    [],
+  );
 
   const togglePlay = () => {
     if (playTime != null) {
@@ -321,23 +335,37 @@ function TopBar({ backHref, unsaved, saveAll, title, onRename, save, onSave, onE
 
 /** Opens the properties drawer on screens where it is hidden (< 1024px). */
 function EditFab({ onOpen }: { onOpen: () => void }) {
-  const selected = useEditor((s) => s.selected);
+  // with something selected, the toolbar has its own "All settings" button
+  const none = useEditor((s) => !s.selected.length && s.playTime == null);
+  if (!none) return null;
   return (
     <button
       type="button"
       onClick={onOpen}
       className="absolute bottom-[146px] right-3 z-20 flex items-center gap-1.5 rounded-full bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-xl md:bottom-[104px] lg:hidden"
     >
-      <SlidersHorizontal className="size-4" /> {selected.length ? "Edit" : "Page"}
+      <SlidersHorizontal className="size-4" /> Page
     </button>
   );
 }
 
 /* ---------------- pages ---------------- */
 
+/** Page pictures: only the pages that changed are drawn again. */
+const pagePics = new WeakMap<DesignDoc["pages"][number], { size: string; src: string }>();
+function pagePic(doc: DesignDoc, i: number): string {
+  const size = `${doc.width}x${doc.height}`;
+  const had = pagePics.get(doc.pages[i]);
+  if (had?.size === size) return had.src;
+  const src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(designToSvg(doc, { page: i, maxWidth: 120 }))}`;
+  pagePics.set(doc.pages[i], { size, src });
+  return src;
+}
+
 function PagesBar() {
   const toast = useToast();
-  const doc = useEditor((s) => s.doc);
+  // while something is being dragged the pictures wait until it is let go
+  const doc = useEditor((s) => s.pending ?? s.doc);
   const pageIndex = useEditor((s) => s.pageIndex);
   const st = useEditor.getState;
   // keep the open page and its buttons in view when there are many pages
@@ -357,7 +385,7 @@ function PagesBar() {
       },
     },
   ].filter((a) => a.show);
-  const thumbs = useMemo(() => doc.pages.map((_, i) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(designToSvg(doc, { page: i, maxWidth: 120 }))}`), [doc]);
+  const thumbs = doc.pages.map((_, i) => pagePic(doc, i));
   return (
     <div className="flex h-[76px] shrink-0 items-center gap-2 overflow-x-auto border-t border-line bg-white px-3 md:h-[92px]" aria-label="Pages">
       {doc.pages.map((p, i) => (
@@ -639,7 +667,10 @@ function useShortcuts(save: () => void) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const t = e.target as HTMLElement;
-      if (t.closest("input, textarea, select, [contenteditable=true], dialog[open]")) return;
+      // sliders, switches and checkboxes keep the focus after a click: only their own keys belong to them
+      const plain = t.closest<HTMLInputElement>("input[type=range], input[type=checkbox], input[type=color]");
+      if (plain ? !(e.ctrlKey || e.metaKey || ["Delete", "Backspace", "Escape"].includes(e.key)) : t.closest("input, textarea, select, [contenteditable=true]")) return;
+      if (t.closest("dialog[open]")) return;
       const s = useEditor.getState();
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
@@ -655,7 +686,7 @@ function useShortcuts(save: () => void) {
       if (mod && k === "d") return e.preventDefault(), s.duplicateSelected();
       if (mod && k === "a") {
         e.preventDefault();
-        return s.select(s.doc.pages[s.pageIndex].elements.filter((el) => !el.hidden).map((el) => el.id));
+        return s.select(s.doc.pages[s.pageIndex].elements.filter((el) => !el.hidden && !el.locked).map((el) => el.id));
       }
       if (mod && k === "g") return e.preventDefault(), e.shiftKey ? s.ungroup() : s.group();
       if (mod && e.key === "]") return e.preventDefault(), s.reorder(e.shiftKey ? "front" : "forward");
@@ -674,7 +705,7 @@ function useShortcuts(save: () => void) {
         e.preventDefault();
         const step = e.shiftKey ? 10 : 1;
         const [dx, dy] = arrows[k];
-        s.updateElements(s.selected, (el) => (el.locked ? {} : { x: el.x + dx * step, y: el.y + dy * step }));
+        s.merging("nudge", () => s.updateElements(s.selected, (el) => (el.locked ? {} : { x: el.x + dx * step, y: el.y + dy * step })));
       }
     };
     window.addEventListener("keydown", onKey);

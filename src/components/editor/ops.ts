@@ -260,19 +260,3 @@ export { resizeDoc } from "@/lib/design/resize";
 
 /* ---------- alignment ---------- */
 
-export function alignBox(el: DesignElement, doc: DesignDoc, how: "left" | "hcenter" | "right" | "top" | "vcenter" | "bottom"): Partial<DesignElement> {
-  switch (how) {
-    case "left":
-      return { x: 0 };
-    case "hcenter":
-      return { x: (doc.width - el.width) / 2 };
-    case "right":
-      return { x: doc.width - el.width };
-    case "top":
-      return { y: 0 };
-    case "vcenter":
-      return { y: (doc.height - el.height) / 2 };
-    case "bottom":
-      return { y: doc.height - el.height };
-  }
-}

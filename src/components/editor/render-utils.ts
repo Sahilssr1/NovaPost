@@ -267,6 +267,7 @@ export function fitText(el: TextElement): number {
 export function textBlockHeight(el: TextElement, fontSize: number) {
   return measure(el, fontSize).height;
 }
+export const textLineCount = (el: TextElement) => measure(el, el.fontSize).lines;
 
 /** Measures plain strings for curved text. */
 let ruler: CanvasRenderingContext2D | null = null;
@@ -290,8 +291,26 @@ export function curvedText(el: TextElement) {
   return { ...arc, size };
 }
 
-/** `patch`, plus the box that fits the result, for curved text (the middle of the text stays where it is). */
-export function withCurveBox(el: TextElement, patch: Partial<TextElement>): Partial<TextElement> {
+/** Changes after which a text may need a taller or lower box. */
+const REFLOWS = ["text", "fontFamily", "fontSize", "fontWeight", "italic", "uppercase", "lineHeight", "letterSpacing", "autoFit"] as const;
+
+/** `patch`, plus the height that fits the lines: a box that was as tall as its text stays so, a taller one only grows. */
+function withLinesBox(el: TextElement, patch: Partial<TextElement>): Partial<TextElement> {
+  const next = { ...el, ...patch };
+  if (next.autoFit || "height" in patch || !REFLOWS.some((k) => k in patch && patch[k] !== el[k])) return patch;
+  const before = textBlockHeight(el, el.fontSize), need = textBlockHeight(next, next.fontSize);
+  const hugs = !el.autoFit && Math.abs(el.height - before) <= Math.max(2, el.fontSize * 0.15);
+  const h = Math.round((hugs ? need : Math.max(el.height, need)) * 100) / 100;
+  const d = h - el.height;
+  if (Math.abs(d) < 0.5) return patch;
+  // text at the top grows down, in the middle to both sides, at the bottom up (along the text's own angle)
+  const up = d * (next.verticalAlign === "middle" ? 0.5 : next.verticalAlign === "bottom" ? 1 : 0);
+  const a = (next.rotation * Math.PI) / 180;
+  return { ...patch, height: h, x: next.x + up * Math.sin(a), y: next.y - up * Math.cos(a) };
+}
+
+/** `patch`, plus the box that fits the result. For curved text the middle of the text stays where it is. */
+export function withTextBox(el: TextElement, patch: Partial<TextElement>): Partial<TextElement> {
   const next = { ...el, ...patch };
   const was = isCurved(el);
   let w: number, h: number;
@@ -305,7 +324,7 @@ export function withCurveBox(el: TextElement, patch: Partial<TextElement>): Part
     const lines = (next.uppercase ? next.text.toUpperCase() : next.text).split("\n");
     w = Math.max(...lines.map((l) => m(l) + next.letterSpacing * l.length)) * 1.02 + 2;
     h = lines.length * next.fontSize * next.lineHeight;
-  } else return patch;
+  } else return withLinesBox(el, patch);
   w = Math.max(4, Math.round(w * 10) / 10);
   h = Math.max(4, Math.round(h * 10) / 10);
   const a = (el.rotation * Math.PI) / 180;

@@ -1,6 +1,6 @@
 "use client";
 import { useEditor } from "./store";
-import { editorRuntime } from "./Canvas";
+import { editorRuntime } from "./runtime";
 import { docDuration, nextFrame, preloadPage } from "./render-utils";
 
 export type ExportFormat = "PNG" | "JPG" | "PDF" | "MP4" | "WEBM";

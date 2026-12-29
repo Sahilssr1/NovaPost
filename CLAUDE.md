@@ -80,10 +80,18 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Template page** `/templates/[id]` (public): design + credit cost before login. `/create?template=ID` sends visitors there.
 - **Contact details** (`src/lib/business.ts`): SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_WHATSAPP, SOCIAL_* in `.env`; empty = hidden.
 - **Word spacing** is widened for the whole site in `globals.css` (the font's own space is too narrow).
-- **Editor Elements tab** (`LeftPanel.tsx`): Shapes (shapes, badges & labels from `src/lib/design/badges.ts` with editable
-  text, festive motifs, QR) · Emoji (Noto, Fluent Flat) · Stickers (Fluent Emoji, Flat Color Icons) · Icons. Sets and
-  licences live in `src/lib/icon-sets.ts` (only MIT/ISC/Apache, no CC BY/BY-SA). `src/lib/icons.ts` batches Iconify
-  fetches per set (avoids their rate limit) and caches SVGs in `storage/icon-cache` (server: `/opt/kalavix/data/cache`).
+- **Editor Elements tab** (`ElementsPanel.tsx`): one search over everything, "Recommended for you" (coming festivals + shop items),
+  category tiles; every tile can be clicked or dragged onto the page (`place.ts`). What people type (Hindi, Hinglish, festivals, shop
+  words) is turned into English names by `src/lib/design/element-topics.ts`: add new words there. Badges come from
+  `src/lib/design/badges.ts`. Graphics = Pixabay (needs its key). Sets and licences live in `src/lib/icon-sets.ts` (only MIT/ISC/Apache,
+  no CC BY/BY-SA). `src/lib/icons.ts` searches lists of icon names kept in `storage/icon-cache/_names__*.json` (fetched monthly from
+  jsDelivr, because Iconify blocks an address that asks for whole lists), batches the pictures per set and caches the SVGs there too
+  (server: `/opt/kalavix/data/cache`).
+- **Editing on the element** (`ElementToolbar.tsx`): toolbar above the selection (docked bar on phones), right-click menu; the right panel is
+  for the rest. Buttons shared by both are in `Arrange.tsx`, `controls.tsx` and `text-actions.ts` (all text changes go through it, so the
+  box follows the letters). Sizes, snapping, turning and lining up are worked out in `geometry.ts`, never by Konva's scale.
+  Many small changes (nudges, + and −, dragging in a colour box) are one undo step with `merging(key, fn)`. Look up Konva nodes by the
+  `nodes` map in `Canvas.tsx`, never `findOne("#id")`: ids that start with a digit aren't found.
 - **Animated stickers** (Elements → Stickers → Animated): our own Lottie animations generated in code
   (`src/lib/design/lottie-pack.ts`, no outside files). An image element with a `lottie` field (pack key, colour, speed);
   its `src` is a still poster PNG so previews/PNG/PDF still work. Played with lottie-web's light canvas build
@@ -100,7 +108,7 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   latest 20. Restoring keeps the current design as a version first. The preview is an SVG in a sandboxed frame without scripts.
 - **Text effects + curved text** (`src/lib/design/text-effects.ts`): `effect` and `curve` on text elements. **Photo looks**
   (`src/lib/design/photo-filters.ts`): one colour matrix for all `filters` except blur. Both are drawn twice, in `Canvas.tsx`
-  (editor + downloads) and `svg.ts` (previews), so change them together. Curved text boxes are resized with `withCurveBox`.
+  (editor + downloads) and `svg.ts` (previews), so change them together. Curved text boxes are resized with `withTextBox`.
 - **Editor saving** (`src/components/editor/useAutosave.ts`): one save at a time, changes made meanwhile are saved next, failed
   saves retry, and leaving (Back, tab closed, browser back) sends what is unsaved. The store holds one doc for the whole app
   (`docId` says whose it is), so never save it under another id. Browser back/forward reopens the page with old props:

@@ -1,6 +1,8 @@
 "use client";
 import type { AnimationItem } from "lottie-web";
+import type { DesignElement, ImageElement } from "@/lib/design/types";
 import { buildPackLottie } from "@/lib/design/lottie-pack";
+import { useEditor } from "./store";
 
 /**
  * Lottie animated stickers. The player draws any moment of the animation into
@@ -85,4 +87,15 @@ export async function lottiePoster(spec: LottieSpec, at = 0.45, px = 256): Promi
   const url = p.canvas.toDataURL("image/png");
   p.destroy();
   return url;
+}
+
+/** Changes an animated sticker's colour or speed, together with its still picture. The last of several quick changes wins. */
+let turn = 0;
+export async function recolourSticker(el: Pick<ImageElement, "id"> & { lottie?: LottieSpec }, patch: Partial<LottieSpec>) {
+  const mine = ++turn;
+  const next = { ...el.lottie, ...patch };
+  const poster = await lottiePoster(next);
+  if (mine !== turn) return;
+  const s = useEditor.getState();
+  s.merging("sticker", () => s.updateElements([el.id], { lottie: next, ...(poster ? { src: poster } : {}) } as Partial<DesignElement>));
 }

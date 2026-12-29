@@ -4,24 +4,26 @@ import { FRAMES } from "@/lib/design/frames";
 import { HindiSuggestions, HindiToggle, useHindiTyping } from "./hindi";
 import { isMulticolorIcon } from "@/lib/icon-sets";
 import {
-  AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bold, BringToFront, Copy, FlipHorizontal2, FlipVertical2, Group as GroupIcon, Italic, Lock, SendToBack,
-  Trash2, Underline, Ungroup, Unlock, CaseUpper, AlignStartVertical, AlignCenterVertical, AlignEndVertical, AlignStartHorizontal, AlignCenterHorizontal, AlignEndHorizontal,
-  ChevronUp, ChevronDown, Replace, Eraser, Sparkles, Maximize2, History, AlignHorizontalDistributeCenter, AlignVerticalDistributeCenter,
+  AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bold, Copy, FlipHorizontal2, FlipVertical2, Group as GroupIcon, Italic, Lock,
+  Trash2, Underline, Ungroup, Unlock, CaseUpper, AlignCenterHorizontal, Replace, Eraser, Sparkles, Maximize2, History,
 } from "lucide-react";
 import type { DesignElement, ImageElement, ShapeElement, TextElement, IconElement, Animation } from "@/lib/design/types";
 import { BRAND_ROLES } from "@/lib/design/types";
-import { fontWeights, loadFont } from "@/lib/design/google-fonts";
+import { fontWeights } from "@/lib/design/google-fonts";
 import { TEXT_EFFECTS, isCurved, mainColor } from "@/lib/design/text-effects";
 import { PHOTO_LOOKS, sameLook, type PhotoFilters } from "@/lib/design/photo-filters";
 import { FontPicker, useFontList } from "./FontPicker";
 import { useSetBackground } from "./background";
 import { useEditor } from "./store";
 import { useEditorCtx } from "./context";
-import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Slider } from "./controls";
-import { alignBox, iconLabel } from "./ops";
-import { lottiePoster } from "./lottie";
+import { ColorInput, FillEditor, IconBtn, NumberInput, Row, Section, Seg, Slider, Switch, Toggle } from "./controls";
+import { AlignButtons, LayerButtons, SpreadButtons, blockCount } from "./Arrange";
+import { sizePatch, turnPatch } from "./geometry";
+import { isBold, setFont, setSize, setText, shownSize, toggleBold, useTyping } from "./text-actions";
+import { iconLabel } from "./ops";
+import { recolourSticker } from "./lottie";
 import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
-import { cropFor, filterImage, flatColor, imageSize, useImage, withCurveBox, type DrawableImage } from "./render-utils";
+import { cropFor, filterImage, flatColor, imageSize, useImage, withTextBox, type DrawableImage } from "./render-utils";
 import { QrProps } from "./QrPanel";
 import type { QrSpec } from "@/lib/design/qr";
 import { api, cn } from "@/lib/client";
@@ -41,7 +43,7 @@ export function Properties({ open = false, onClose }: { open?: boolean; onClose?
 
   return (
     <aside
-      className={`${open ? "fixed inset-y-0 right-0 z-40 flex shadow-2xl" : "hidden"} w-[min(88vw,300px)] shrink-0 flex-col overflow-y-auto scrollbar-thin border-l border-line bg-white lg:static lg:z-auto lg:flex lg:w-72 lg:shadow-none`}
+      className={`${open ? "fixed inset-y-0 right-0 z-40 flex shadow-2xl" : "hidden"} w-[min(88vw,300px)] shrink-0 flex-col overflow-y-auto overflow-x-hidden scrollbar-thin border-l border-line bg-white lg:static lg:z-auto lg:flex lg:w-72 lg:shadow-none`}
       aria-label="Properties"
     >
       {onClose && (
@@ -72,10 +74,7 @@ function ArrangeBar({ ids, locked }: { ids: string[]; locked: boolean }) {
   const grouped = page.elements.some((e) => ids.includes(e.id) && e.groupId);
   return (
     <div className="flex flex-wrap items-center gap-0.5 border-b border-line px-3 py-2">
-      <IconBtn label="Bring forward (Ctrl+])" onClick={() => st().reorder("forward")}><ChevronUp className="size-4" /></IconBtn>
-      <IconBtn label="Send backward (Ctrl+[)" onClick={() => st().reorder("backward")}><ChevronDown className="size-4" /></IconBtn>
-      <IconBtn label="Bring to front" onClick={() => st().reorder("front")}><BringToFront className="size-4" /></IconBtn>
-      <IconBtn label="Send to back" onClick={() => st().reorder("back")}><SendToBack className="size-4" /></IconBtn>
+      <LayerButtons />
       {multi && !grouped && <IconBtn label="Group (Ctrl+G)" onClick={() => st().group()}><GroupIcon className="size-4" /></IconBtn>}
       {grouped && <IconBtn label="Ungroup (Ctrl+Shift+G)" onClick={() => st().ungroup()}><Ungroup className="size-4" /></IconBtn>}
       <IconBtn label={locked ? "Unlock" : "Lock"} active={locked} onClick={() => st().updateElements(ids, { locked: !locked })}>{locked ? <Lock className="size-4" /> : <Unlock className="size-4" />}</IconBtn>
@@ -85,104 +84,20 @@ function ArrangeBar({ ids, locked }: { ids: string[]; locked: boolean }) {
   );
 }
 
-function AlignToPage({ ids }: { ids: string[] }) {
-  const st = useEditor.getState;
-  const go = (how: Parameters<typeof alignBox>[2]) => {
-    const { doc } = st();
-    const els = doc.pages[st().pageIndex].elements.filter((e) => ids.includes(e.id));
-    if (els.length === 1) return st().updateElements(ids, alignBox(els[0], doc, how));
-    // align a multi-selection as one block
-    const minX = Math.min(...els.map((e) => e.x)), maxX = Math.max(...els.map((e) => e.x + e.width));
-    const minY = Math.min(...els.map((e) => e.y)), maxY = Math.max(...els.map((e) => e.y + e.height));
-    const block = { x: minX, y: minY, width: maxX - minX, height: maxY - minY } as DesignElement;
-    const target = alignBox(block, doc, how);
-    const dx = target.x != null ? target.x - minX : 0, dy = target.y != null ? target.y - minY : 0;
-    st().updateElements(ids, (e) => ({ x: e.x + dx, y: e.y + dy }));
-  };
-  return (
-    <div className="grid grid-cols-6 gap-0.5">
-      <IconBtn label="Align left" onClick={() => go("left")}><AlignStartVertical className="size-4" /></IconBtn>
-      <IconBtn label="Align centre" onClick={() => go("hcenter")}><AlignCenterVertical className="size-4" /></IconBtn>
-      <IconBtn label="Align right" onClick={() => go("right")}><AlignEndVertical className="size-4" /></IconBtn>
-      <IconBtn label="Align top" onClick={() => go("top")}><AlignStartHorizontal className="size-4" /></IconBtn>
-      <IconBtn label="Align middle" onClick={() => go("vcenter")}><AlignCenterHorizontal className="size-4" /></IconBtn>
-      <IconBtn label="Align bottom" onClick={() => go("bottom")}><AlignEndHorizontal className="size-4" /></IconBtn>
-    </div>
-  );
-}
-
 /* ---------- multi ---------- */
-
-/** Align a multi-selection to each other (not the page) and distribute equal spacing. */
-function AlignAndDistribute({ els }: { els: DesignElement[] }) {
-  const st = useEditor.getState;
-  const ids = els.map((e) => e.id);
-  const minX = Math.min(...els.map((e) => e.x));
-  const maxX = Math.max(...els.map((e) => e.x + e.width));
-  const minY = Math.min(...els.map((e) => e.y));
-  const maxY = Math.max(...els.map((e) => e.y + e.height));
-  const align = (how: "left" | "center" | "right" | "top" | "middle" | "bottom") => {
-    st().updateElements(ids, (e) => {
-      switch (how) {
-        case "left": return { x: minX };
-        case "center": return { x: (minX + maxX) / 2 - e.width / 2 };
-        case "right": return { x: maxX - e.width };
-        case "top": return { y: minY };
-        case "middle": return { y: (minY + maxY) / 2 - e.height / 2 };
-        case "bottom": return { y: maxY - e.height };
-      }
-    });
-  };
-  const distribute = (axis: "x" | "y") => {
-    if (els.length < 3) return;
-    const sorted = [...els].sort((a, b) => a[axis] - b[axis]);
-    const size = axis === "x" ? "width" : "height";
-    const start = sorted[0][axis];
-    const end = sorted[sorted.length - 1][axis] + sorted[sorted.length - 1][size];
-    const totalSize = sorted.reduce((sum, e) => sum + e[size], 0);
-    const gap = (end - start - totalSize) / (sorted.length - 1);
-    const pos = new Map<string, number>();
-    let cursor = start;
-    for (const e of sorted) {
-      pos.set(e.id, cursor);
-      cursor += e[size] + gap;
-    }
-    st().updateElements(ids, (e) => ({ [axis]: pos.get(e.id) ?? e[axis] }) as Partial<DesignElement>);
-  };
-  return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-6 gap-0.5">
-        <IconBtn label="Align left edges" onClick={() => align("left")}><AlignStartVertical className="size-4" /></IconBtn>
-        <IconBtn label="Align centres horizontally" onClick={() => align("center")}><AlignCenterVertical className="size-4" /></IconBtn>
-        <IconBtn label="Align right edges" onClick={() => align("right")}><AlignEndVertical className="size-4" /></IconBtn>
-        <IconBtn label="Align top edges" onClick={() => align("top")}><AlignStartHorizontal className="size-4" /></IconBtn>
-        <IconBtn label="Align middles vertically" onClick={() => align("middle")}><AlignCenterHorizontal className="size-4" /></IconBtn>
-        <IconBtn label="Align bottom edges" onClick={() => align("bottom")}><AlignEndHorizontal className="size-4" /></IconBtn>
-      </div>
-      <div className="grid grid-cols-2 gap-2">
-        <button type="button" disabled={els.length < 3} onClick={() => distribute("x")} className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand disabled:opacity-40">
-          <AlignHorizontalDistributeCenter className="size-4" /> Space evenly ↔
-        </button>
-        <button type="button" disabled={els.length < 3} onClick={() => distribute("y")} className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand disabled:opacity-40">
-          <AlignVerticalDistributeCenter className="size-4" /> Space evenly ↕
-        </button>
-      </div>
-      {els.length < 3 && <p className="text-xs text-muted">Select 3 or more elements to distribute spacing evenly.</p>}
-    </div>
-  );
-}
 
 function MultiProps({ els }: { els: DesignElement[] }) {
   const ids = els.map((e) => e.id);
   const u = useUpdate(ids);
   const locked = els.every((e) => e.locked);
   const op = els[0].opacity ?? 1;
+  const blocks = blockCount(els);
   return (
     <>
       <div className="px-4 pt-4 text-sm font-semibold">{els.length} elements selected</div>
       <ArrangeBar ids={ids} locked={locked} />
-      <Section title="Align to each other & spacing"><AlignAndDistribute els={els} /></Section>
-      <Section title="Align to page"><AlignToPage ids={ids} /></Section>
+      {blocks > 1 && <Section title="Align to each other"><AlignButtons to="selection" /><SpreadButtons count={blocks} /></Section>}
+      <Section title="Align to page"><AlignButtons to="page" /></Section>
       <Section title="Transparency">
         <Slider label="Opacity" value={op * 100} min={0} max={100} onLive={(v) => u.live({ opacity: v / 100 })} onDone={u.done} />
       </Section>
@@ -214,14 +129,14 @@ function SingleProps({ el }: { el: DesignElement }) {
       {el.type === "shape" && <ShapeProps el={el} brandColors={brandColors} />}
       {el.type === "icon" && <IconProps el={el} brandColors={brandColors} />}
       <Section title="Position & size">
-        <AlignToPage ids={ids} />
+        <AlignButtons to="page" />
         <div className="grid grid-cols-2 gap-2">
           <Row label="X"><NumberInput label="X" value={el.x} onChange={(v) => u.set({ x: v })} className="w-[5.5rem]" /></Row>
           <Row label="Y"><NumberInput label="Y" value={el.y} onChange={(v) => u.set({ y: v })} className="w-[5.5rem]" /></Row>
-          <Row label="W"><NumberInput label="Width" value={el.width} min={4} onChange={(v) => u.set({ width: v })} className="w-[5.5rem]" /></Row>
-          <Row label="H"><NumberInput label="Height" value={el.height} min={4} onChange={(v) => u.set({ height: v })} className="w-[5.5rem]" /></Row>
+          <Row label="W"><NumberInput label="Width" value={el.width} min={4} onChange={(v) => u.set((e) => sizePatch(e, { w: v }))} className="w-[5.5rem]" /></Row>
+          <Row label="H"><NumberInput label="Height" value={el.height} min={4} onChange={(v) => u.set((e) => sizePatch(e, { h: v }))} className="w-[5.5rem]" /></Row>
         </div>
-        <Row label="Rotation"><NumberInput label="Rotation" value={el.rotation} min={-360} max={360} suffix="°" onChange={(v) => u.set({ rotation: v })} /></Row>
+        <Row label="Rotation"><NumberInput label="Rotation" value={el.rotation} min={-360} max={360} suffix="°" onChange={(v) => u.set((e) => turnPatch(e, v))} /></Row>
         <div className="flex gap-1">
           <IconBtn label="Flip horizontal" active={el.flipX} onClick={() => u.set({ flipX: !el.flipX })}><FlipHorizontal2 className="size-4" /></IconBtn>
           <IconBtn label="Flip vertical" active={el.flipY} onClick={() => u.set({ flipY: !el.flipY })}><FlipVertical2 className="size-4" /></IconBtn>
@@ -253,59 +168,49 @@ function SingleProps({ el }: { el: DesignElement }) {
 }
 
 function TextProps({ el }: { el: TextElement }) {
-  const upd = useUpdate([el.id]);
-  // curved text: keep its box around the letters whatever changes (words, size, font…)
-  const u = { ...upd, set: (patch: Partial<TextElement>) => upd.set(withCurveBox(el, patch)) };
-  const curved = isCurved(el);
+  // the box follows the letters whatever changes (words, size, font…)
+  const u = { set: (patch: Partial<TextElement>) => setText([el.id], patch) };
   const { brandColors, openTab, ai } = useEditorCtx();
   useFontList(); // re-render once the full list (with each font's weights) has loaded
   const weights = fontWeights(el.fontFamily);
   const box = useRef<HTMLTextAreaElement>(null);
-  const hindi = useHindiTyping(box);
+  const typing = useTyping(el.id);
+  const hindi = useHindiTyping(box, typing.write);
   return (
     <>
     <Section title="Text" right={<HindiToggle />}>
       <textarea
         ref={box}
         aria-label="Text content"
-        key={el.id + el.text}
-        defaultValue={el.text}
+        value={el.text}
         rows={2}
+        onChange={(e) => typing.write(e.target.value)}
         onInput={hindi.onInput}
-        onBlur={(e) => e.target.value !== el.text && u.set({ text: e.target.value })}
+        onBlur={typing.done}
         className="w-full resize-y rounded-lg border border-line px-2.5 py-2 text-sm outline-none focus:border-brand"
       />
       <HindiSuggestions current={hindi.current} pick={hindi.pick} />
       <FontPicker
         value={el.fontFamily}
-        onChange={async (family, item) => {
-          const ws = item?.w ?? fontWeights(family);
-          const w = ws.includes(el.fontWeight) ? el.fontWeight : ws.reduce((a, b) => (Math.abs(b - el.fontWeight) < Math.abs(a - el.fontWeight) ? b : a));
-          if (curved) {
-            // the letters must be loaded first, so the curve is measured with the new font
-            await loadFont(family);
-            await document.fonts.load(`${w} 24px "${family}"`, el.text).catch(() => undefined);
-          }
-          u.set({ fontFamily: family, fontWeight: w });
-        }}
+        onChange={(family, item) => void setFont([el], family, item)}
       />
       <div className="flex gap-2">
         <select aria-label="Font weight" value={el.fontWeight} onChange={(e) => u.set({ fontWeight: Number(e.target.value) })} className="min-w-0 flex-1 rounded-lg border border-line bg-white px-2 py-1.5 text-sm">
           {weights.map((w) => <option key={w} value={w}>{({ 100: "Thin", 200: "Extra light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra bold", 900: "Black" } as Record<number, string>)[w]}</option>)}
         </select>
-        <NumberInput label="Font size" value={el.fontSize} min={4} max={2000} onChange={(v) => u.set({ fontSize: v })} className="w-20" suffix="px" />
+        <NumberInput label="Font size" value={shownSize(el)} min={4} max={2000} onChange={(v) => setSize([el], v)} className="w-20" suffix="px" />
       </div>
       <div className="flex items-center justify-between gap-2">
         <Seg>
-          <IconBtn className="size-7" label="Bold" active={el.fontWeight >= 700} onClick={() => u.set({ fontWeight: el.fontWeight >= 700 ? 400 : Math.max(...weights.filter((w) => w >= 700), 700) })}><Bold className="size-3.5" /></IconBtn>
-          <IconBtn className="size-7" label="Italic" active={el.italic} onClick={() => u.set({ italic: !el.italic })}><Italic className="size-3.5" /></IconBtn>
-          <IconBtn className="size-7" label="Underline" active={el.underline} onClick={() => u.set({ underline: !el.underline })}><Underline className="size-3.5" /></IconBtn>
-          <IconBtn className="size-7" label="Capital letters" active={el.uppercase} onClick={() => u.set({ uppercase: !el.uppercase })}><CaseUpper className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Bold" active={isBold(el)} onClick={() => toggleBold([el])}><Bold className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Italic" active={el.italic} onClick={() => u.set({ italic: !el.italic })}><Italic className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Underline" active={el.underline} onClick={() => u.set({ underline: !el.underline })}><Underline className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Capital letters" active={el.uppercase} onClick={() => u.set({ uppercase: !el.uppercase })}><CaseUpper className="size-3.5" /></IconBtn>
         </Seg>
         <Seg>
-          <IconBtn className="size-7" label="Align left" active={el.align === "left"} onClick={() => u.set({ align: "left" })}><AlignLeft className="size-3.5" /></IconBtn>
-          <IconBtn className="size-7" label="Align centre" active={el.align === "center"} onClick={() => u.set({ align: "center" })}><AlignCenter className="size-3.5" /></IconBtn>
-          <IconBtn className="size-7" label="Align right" active={el.align === "right"} onClick={() => u.set({ align: "right" })}><AlignRight className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Align left" active={el.align === "left"} onClick={() => u.set({ align: "left" })}><AlignLeft className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Align centre" active={el.align === "center"} onClick={() => u.set({ align: "center" })}><AlignCenter className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Align right" active={el.align === "right"} onClick={() => u.set({ align: "right" })}><AlignRight className="size-3.5" /></IconBtn>
         </Seg>
       </div>
       <div className="flex items-end gap-2">
@@ -319,9 +224,9 @@ function TextProps({ el }: { el: TextElement }) {
       <div className="flex items-center justify-between gap-2 text-sm">
         <span className="text-ink/75">Position in box</span>
         <Seg>
-          <IconBtn className="size-7" label="Text at the top of the box" active={el.verticalAlign === "top"} onClick={() => u.set({ verticalAlign: "top" })}><ArrowUpToLine className="size-3.5" /></IconBtn>
-          <IconBtn className="size-7" label="Text in the middle of the box" active={el.verticalAlign === "middle"} onClick={() => u.set({ verticalAlign: "middle" })}><AlignCenterHorizontal className="size-3.5" /></IconBtn>
-          <IconBtn className="size-7" label="Text at the bottom of the box" active={el.verticalAlign === "bottom"} onClick={() => u.set({ verticalAlign: "bottom" })}><ArrowDownToLine className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Text at the top of the box" active={el.verticalAlign === "top"} onClick={() => u.set({ verticalAlign: "top" })}><ArrowUpToLine className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Text in the middle of the box" active={el.verticalAlign === "middle"} onClick={() => u.set({ verticalAlign: "middle" })}><AlignCenterHorizontal className="size-3.5" /></IconBtn>
+          <IconBtn className="size-[27px]!" label="Text at the bottom of the box" active={el.verticalAlign === "bottom"} onClick={() => u.set({ verticalAlign: "bottom" })}><ArrowDownToLine className="size-3.5" /></IconBtn>
         </Seg>
       </div>
       <FillEditor fill={el.fill} brandColors={brandColors} onChange={(fill) => u.set({ fill })} />
@@ -363,7 +268,7 @@ function TextEffects({ el }: { el: TextElement }) {
   const def = TEXT_EFFECTS.find((x) => x.key === e?.type);
   const curve = el.curve ?? 0;
   const setCurve = (v: number, live: boolean) => {
-    const patch = (x: DesignElement) => withCurveBox(x as TextElement, { curve: v || undefined });
+    const patch = (x: DesignElement) => withTextBox(x as TextElement, { curve: v || undefined });
     if (live) u.live(patch);
     else u.set(patch);
   };
@@ -415,11 +320,7 @@ function LottieProps({ el, brandColors }: { el: ImageElement; brandColors: strin
   const u = useUpdate([el.id]);
   const spec = el.lottie ?? {};
   const item = LOTTIE_PACK.find((p) => p.key === spec.pack);
-  const change = async (patch: Partial<typeof spec>) => {
-    const next = { ...spec, ...patch };
-    const poster = await lottiePoster(next);
-    u.set({ lottie: next, ...(poster ? { src: poster } : {}) } as Partial<DesignElement>);
-  };
+  const change = (patch: Partial<typeof spec>) => void recolourSticker(el, patch);
   return (
     <Section title="Animated sticker">
       {item?.recolour && <Row label="Colour"><ColorInput value={spec.color ?? "#7955E9"} extra={brandColors} onChange={(c) => change({ color: c })} /></Row>}
@@ -545,10 +446,7 @@ function ImageProps({ el, brandColors }: { el: ImageElement; brandColors: string
         ))}
         <Row label="Blur"><span className="text-xs tabular-nums text-muted">{f.blur ?? 0}</span></Row>
         <Slider label="Blur" value={f.blur ?? 0} min={0} max={40} onLive={(v) => u.live({ filters: { ...f, blur: v } })} onDone={u.done} />
-        <label className="flex items-center justify-between text-sm">
-          <span className="text-ink/70">Black & white</span>
-          <input type="checkbox" checked={!!f.grayscale} onChange={(e) => u.set({ filters: { ...f, grayscale: e.target.checked } })} className="size-4 accent-[#7955E9]" />
-        </label>
+        <Toggle label="Black & white" checked={!!f.grayscale} onChange={(v) => u.set({ filters: { ...f, grayscale: v } })} />
       </Section>
     </>
   );
@@ -636,7 +534,7 @@ function EffectsProps({ el }: { el: DesignElement }) {
   const base = Math.max(el.width, el.height);
   return (
     <>
-      <Section title="Shadow" right={<input type="checkbox" aria-label="Shadow" checked={!!el.shadow} onChange={(e) => u.set({ shadow: e.target.checked ? { color: "rgba(0,0,0,0.35)", blur: Math.round(base * 0.06), offsetX: 0, offsetY: Math.round(base * 0.03) } : undefined })} className="size-4 accent-[#7955E9]" />}>
+      <Section title="Shadow" right={<Switch label="Shadow" checked={!!el.shadow} onChange={(on) => u.set({ shadow: on ? { color: "rgba(0,0,0,0.35)", blur: Math.round(base * 0.06), offsetX: 0, offsetY: Math.round(base * 0.03) } : undefined })} />}>
         {el.shadow && (
           <>
             <Row label="Colour"><ColorInput value={el.shadow.color} extra={brandColors} onChange={(c) => u.set({ shadow: { ...el.shadow!, color: c } })} /></Row>
@@ -647,7 +545,7 @@ function EffectsProps({ el }: { el: DesignElement }) {
         )}
       </Section>
       {el.type !== "icon" && (
-        <Section title="Border" right={<input type="checkbox" aria-label="Border" checked={!!el.stroke && el.stroke.width > 0} onChange={(e) => u.set({ stroke: e.target.checked ? { color: "#101828", width: Math.max(2, Math.round(base * 0.01)) } : undefined })} className="size-4 accent-[#7955E9]" />}>
+        <Section title="Border" right={<Switch label="Border" checked={!!el.stroke && el.stroke.width > 0} onChange={(on) => u.set({ stroke: on ? { color: "#101828", width: Math.max(2, Math.round(base * 0.01)) } : undefined })} />}>
           {el.stroke && el.stroke.width > 0 && (
             <>
               <Row label="Colour"><ColorInput value={el.stroke.color} extra={brandColors} onChange={(c) => u.set({ stroke: { ...el.stroke!, color: c } })} /></Row>
@@ -732,18 +630,14 @@ function PageProps() {
       )}
       <Section title="Tips">
         <ul className="list-disc space-y-1 pl-4 text-xs text-muted">
-          <li>Double-click text to edit it on the canvas.</li>
-          <li>Shift-click or drag a box to select several elements.</li>
-          <li>Ctrl/⌘ + scroll to zoom. Arrow keys nudge.</li>
+          <li>Click anything to get its toolbar. Double-click text to type in it.</li>
+          <li>Hold Shift to select more, or drag a box around things.</li>
+          <li>Drag a corner to resize. Hold Alt while dragging to make a copy.</li>
+          <li>Ctrl + scroll zooms, arrow keys nudge, right-click shows a menu.</li>
         </ul>
       </Section>
     </>
   );
-}
-
-/** A small group of icon buttons on one grey strip. */
-function Seg({ children }: { children: React.ReactNode }) {
-  return <div className="inline-flex shrink-0 gap-0.5 rounded-lg bg-ink/5 p-0.5 [&_[aria-pressed=true]]:bg-white [&_[aria-pressed=true]]:shadow-sm dark:[&_[aria-pressed=true]]:bg-white/10">{children}</div>;
 }
 
 /** Small label above a control. */
@@ -753,17 +647,5 @@ function MiniField({ label, children }: { label: string; children: React.ReactNo
       <span className="mb-1 block text-[11px] text-muted">{label}</span>
       {children}
     </div>
-  );
-}
-
-/** On/off switch with its label. */
-function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 text-left text-sm">
-      <span className="text-ink/75">{label}</span>
-      <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${checked ? "bg-brand" : "bg-ink/15"}`}>
-        <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${checked ? "left-[18px]" : "left-0.5"}`} />
-      </span>
-    </button>
   );
 }

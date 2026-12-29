@@ -1,12 +1,10 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  LayoutTemplate, Type, Shapes, Upload, Image as ImageIcon, PaintBucket, BadgeCheck, Layers, Sparkles, X, Search, Loader2, Eye, EyeOff, Lock, Unlock,
-  Square, Circle, Triangle, Star, Hexagon, Minus, ArrowRight, CircleDot, RectangleHorizontal, ChevronUp, ChevronDown, ChevronLeft, ChevronRight, Check, Crown,
+  LayoutTemplate, Type, Shapes, Upload, Image as ImageIcon, PaintBucket, BadgeCheck, Layers, Sparkles, X, Loader2, Eye, EyeOff, Lock, Unlock,
+  ChevronUp, ChevronDown, Check, Crown,
 } from "lucide-react";
-import type { DesignDoc, DesignElement, ShapeElement } from "@/lib/design/types";
-import { MOTIFS, MOTIF_KEYS } from "@/lib/design/motifs";
-import { BADGES, BADGE_KEYS } from "@/lib/design/badges";
+import type { DesignDoc, DesignElement } from "@/lib/design/types";
 import { PALETTES } from "@/lib/design/generator";
 import { api, cn } from "@/lib/client";
 import { thumbSrc } from "@/lib/thumbs";
@@ -14,16 +12,15 @@ import { asTier, TIER_INFO } from "@/lib/tiers";
 import { useToast } from "@/components/ui/Toast";
 import { useEditor } from "./store";
 import { aiOn, useEditorCtx, type LeftTab } from "./context";
-import { iconEl, iconLabel, imageEl, lottieEl, motifEls, shapeEl, textEl, resizeDoc } from "./ops";
-import { FRAMES, FRAME_PLACEHOLDER } from "@/lib/design/frames";
-import { createPlayer, type LottieSpec } from "./lottie";
-import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
+import { iconLabel, textEl, resizeDoc } from "./ops";
 import { fillToCss, iconUrl } from "./render-utils";
-import { UploadsPanel, PhotosPanel, PixabayArtPanel } from "./AssetPanels";
+import { UploadsPanel, PhotosPanel } from "./AssetPanels";
+import { ElementsPanel } from "./ElementsPanel";
+import { Chip, PanelHeading, SearchBox, SideScroller } from "./controls";
+import { placeElements } from "./place";
 import { BrandPanel } from "./BrandPanel";
 import { useSetBackground } from "./background";
 import { AIPanel } from "./AIPanel";
-import { AddQrBlock } from "./QrPanel";
 
 const TABS: { id: LeftTab; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "templates", label: "Templates", icon: LayoutTemplate },
@@ -82,23 +79,7 @@ export function LeftPanel() {
   );
 }
 
-export function SearchBox({ value, onChange, placeholder, onSubmit }: { value: string; onChange: (v: string) => void; placeholder: string; onSubmit?: () => void }) {
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        onSubmit?.();
-      }}
-      className="relative"
-    >
-      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-      <input aria-label={placeholder} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-xl border border-line bg-paper py-2 pl-9 pr-3 text-sm outline-none focus:border-brand focus:bg-white" />
-    </form>
-  );
-}
-
-const add = (els: DesignElement[]) => useEditor.getState().addElements(els);
-const docNow = () => useEditor.getState().doc;
+const add = (els: DesignElement[]) => placeElements(els);
 
 /* ---------------- templates ---------------- */
 
@@ -219,19 +200,11 @@ function TemplatesPanel() {
     <div className="space-y-3">
       <SearchBox value={q} onChange={setQ} placeholder="Search templates" />
       {categories.length > 0 && (
-        <ChipScroller label="Template categories">
+        <SideScroller label="Template categories">
           {[{ value: "", label: "All" }, ...categories].map((c) => (
-            <button
-              key={c.value || "all"}
-              type="button"
-              onClick={() => setCategory(c.value)}
-              aria-pressed={category === c.value}
-              className={cn("shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition", category === c.value ? "bg-brand text-white" : "bg-ink/5 text-ink/70 hover:bg-ink/10 hover:text-ink")}
-            >
-              {c.label}
-            </button>
+            <Chip key={c.value || "all"} active={category === c.value} onClick={() => setCategory(c.value)}>{c.label}</Chip>
           ))}
-        </ChipScroller>
+        </SideScroller>
       )}
       <div className="flex items-center gap-2 text-xs">
         <button
@@ -315,7 +288,7 @@ function TextPanel() {
       <button type="button" onClick={() => add([textEl(doc, "subheading")])} className="w-full rounded-xl bg-paper px-4 py-2.5 text-left text-lg font-semibold ring-1 ring-line hover:ring-brand">Add a subheading</button>
       <button type="button" onClick={() => add([textEl(doc, "body")])} className="w-full rounded-xl bg-paper px-4 py-2 text-left text-sm ring-1 ring-line hover:ring-brand">Add body text</button>
       <button type="button" onClick={() => add([textEl(doc, "hindi")])} className="hindi w-full rounded-xl bg-paper px-4 py-2.5 text-left text-lg font-bold ring-1 ring-line hover:ring-brand">हिंदी में शीर्षक जोड़ें</button>
-      <h3 className="pt-3 text-[11px] font-semibold uppercase tracking-wider text-muted">Font combinations</h3>
+      <PanelHeading className="mb-0 pt-3">Font combinations</PanelHeading>
       <div className="grid grid-cols-2 gap-2">
         {COMBOS.map((c) => (
           <button key={c.label} type="button" onClick={() => addCombo(c)} className="grid h-20 place-items-center rounded-xl bg-paper px-2 text-center ring-1 ring-line hover:ring-brand">
@@ -323,295 +296,6 @@ function TextPanel() {
           </button>
         ))}
       </div>
-    </div>
-  );
-}
-
-/* ---------------- elements ---------------- */
-
-const SHAPES: { shape: ShapeElement["shape"]; label: string; icon: React.ComponentType<{ className?: string }>; extra?: Partial<ShapeElement> }[] = [
-  { shape: "rect", label: "Square", icon: Square },
-  { shape: "rect", label: "Rounded", icon: RectangleHorizontal, extra: { cornerRadius: 40 } },
-  { shape: "ellipse", label: "Circle", icon: Circle },
-  { shape: "triangle", label: "Triangle", icon: Triangle },
-  { shape: "star", label: "Star", icon: Star },
-  { shape: "polygon", label: "Hexagon", icon: Hexagon },
-  { shape: "line", label: "Line", icon: Minus },
-  { shape: "arrow", label: "Arrow", icon: ArrowRight },
-  { shape: "ring", label: "Ring", icon: CircleDot },
-];
-
-const ICON_SUGGEST = ["ph:phone-fill", "ph:whatsapp-logo-fill", "ph:map-pin-fill", "ph:globe-simple-fill", "ph:envelope-simple-fill", "ph:instagram-logo-fill", "ph:facebook-logo-fill", "ph:youtube-logo-fill", "ph:storefront-fill", "ph:shopping-bag-fill", "ph:tag-fill", "ph:percent-bold", "ph:sparkle-fill", "ph:star-fill", "ph:heart-fill", "ph:gift-fill", "ph:calendar-check-fill", "ph:clock-fill", "ph:truck-fill", "ph:seal-check-fill", "ph:fork-knife-fill", "ph:coffee-fill", "ph:scissors-fill", "ph:graduation-cap-fill"];
-
-const EMOJI_SUGGEST = [
-  "diya-lamp", "fireworks", "sparkler", "firecracker", "sparkles", "party-popper", "confetti-ball", "wrapped-gift", "birthday-cake", "balloon",
-  "red-heart", "two-hearts", "sparkling-heart", "heart-with-ribbon", "heart-with-arrow", "smiling-face-with-heart-eyes", "star-struck", "partying-face", "face-with-tears-of-joy", "smiling-face-with-sunglasses",
-  "grinning-face-with-big-eyes", "winking-face", "hugging-face", "smiling-face-with-halo", "folded-hands", "raising-hands", "clapping-hands", "thumbs-up", "ok-hand", "victory-hand",
-  "backhand-index-pointing-right", "backhand-index-pointing-down", "eyes", "fire", "hundred-points", "glowing-star", "crown", "gem-stone", "trophy", "1st-place-medal",
-  "money-bag", "shopping-bags", "shopping-cart", "credit-card", "megaphone", "loudspeaker", "bell", "new-button", "free-button", "light-bulb",
-  "chart-increasing", "rocket", "check-mark-button", "cross-mark", "warning", "round-pushpin", "mobile-phone", "telephone-receiver", "calendar", "alarm-clock",
-  "kite", "lotus", "om", "hindu-temple", "mosque", "crescent-moon", "christmas-tree", "santa-claus", "red-envelope", "ring",
-  "rose", "sunflower", "hibiscus", "tulip", "cherry-blossom", "bouquet", "sun", "rainbow", "man-dancing", "woman-dancing",
-  "hot-beverage", "teacup-without-handle", "curry-rice", "pizza", "hamburger", "ice-cream", "doughnut", "shortcake", "mango", "watermelon",
-  "dress", "lipstick", "nail-polish", "person-getting-haircut", "graduation-cap", "books", "house-with-garden", "key", "automobile", "motor-scooter",
-  "stethoscope", "pill", "airplane", "camera", "musical-notes", "cricket-game", "soccer-ball",
-].map((n) => `noto:${n}`);
-
-const STICKER_SUGGEST = [
-  ...["diya-lamp", "fireworks", "sparkles", "party-popper", "confetti-ball", "wrapped-gift", "birthday-cake", "balloon", "red-heart", "fire",
-    "hundred-points", "glowing-star", "crown", "gem-stone", "trophy", "money-bag", "shopping-bags", "shopping-cart", "megaphone", "rocket",
-    "light-bulb", "chart-increasing", "camera", "mobile-phone", "alarm-clock", "graduation-cap", "house", "thumbs-up", "clapping-hands", "lotus",
-    "kite", "christmas-tree", "crescent-moon", "bouquet", "ring", "ice-cream", "hot-beverage", "partying-face", "star-struck", "smiling-face-with-heart-eyes"].map((n) => `fluent-emoji:${n}`),
-  ...["shop", "shipped", "sales-performance", "advertising", "calendar", "phone", "clock", "ok", "like", "rating",
-    "money-transfer", "briefcase", "home", "idea", "graduation-cap", "camera", "music", "businessman", "businesswoman", "customer-support",
-    "bullish", "cell-phone", "globe", "approval", "collaboration", "currency-exchange", "donate", "in-transit", "planner", "positive-dynamic",
-    "survey", "video-call", "reading", "diploma-1", "cloth"].map((n) => `flat-color-icons:${n}`),
-];
-
-type ElTab = "shapes" | "emoji" | "stickers" | "icons";
-const EL_TABS: { id: ElTab; label: string }[] = [
-  { id: "shapes", label: "Shapes" },
-  { id: "emoji", label: "Emoji" },
-  { id: "stickers", label: "Stickers" },
-  { id: "icons", label: "Icons" },
-];
-
-function ElementsPanel() {
-  const [sub, setSub] = useState<ElTab>("shapes");
-  return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-4 gap-1 rounded-xl bg-paper p-1 ring-1 ring-line" role="tablist" aria-label="Element types">
-        {EL_TABS.map((t) => (
-          <button key={t.id} type="button" role="tab" aria-selected={sub === t.id} onClick={() => setSub(t.id)} className={cn("rounded-lg py-1.5 text-xs font-semibold transition", sub === t.id ? "bg-white text-brand shadow-sm ring-1 ring-line" : "text-muted hover:text-ink")}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-      {sub === "shapes" && <ShapesView />}
-      {sub === "emoji" && <IconPicker key="emoji" kind="emoji" suggest={EMOJI_SUGGEST} cols={5} placeholder="Search emoji (diya, heart, gift…)" />}
-      {sub === "stickers" && <StickersView />}
-      {sub === "icons" && <IconPicker key="icon" kind="icon" suggest={ICON_SUGGEST} cols={5} placeholder="Search 10,000+ icons" recolour />}
-    </div>
-  );
-}
-
-function StickersView() {
-  const [src, setSrc] = useState<"emoji" | "animated" | "pixabay">("emoji");
-  return (
-    <div className="space-y-3">
-      <div className="flex gap-1.5">
-        {([["emoji", "3D & colour"], ["animated", "Animated"], ["pixabay", "Clip-art"]] as const).map(([id, label]) => (
-          <button key={id} type="button" onClick={() => setSrc(id)} className={cn("rounded-full px-3 py-1 text-xs font-medium ring-1", src === id ? "bg-brand/10 text-brand ring-brand/40" : "ring-line hover:ring-ink/30")}>
-            {label}
-          </button>
-        ))}
-      </div>
-      {src === "animated" ? (
-        <AnimatedPanel />
-      ) : src === "emoji" ? (
-        <IconPicker key="sticker" kind="sticker" suggest={STICKER_SUGGEST} cols={4} placeholder="Search stickers (shop, offer, party…)" />
-      ) : (
-        <PixabayArtPanel />
-      )}
-    </div>
-  );
-}
-
-function AnimatedPanel() {
-  const doc = useEditor((s) => s.doc);
-  const { brandColors } = useEditorCtx();
-  const color = brandColors[0] ?? "#7955E9";
-  const [busy, setBusy] = useState<string | null>(null);
-  const toast = useToast();
-  const addOne = async (key: string, recolour: boolean) => {
-    setBusy(key);
-    try {
-      const el = await lottieEl(doc, { pack: key, ...(recolour ? { color } : {}) });
-      if (el) add([el]);
-    } catch (e) {
-      toast.error(e);
-    } finally {
-      setBusy(null);
-    }
-  };
-  return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-3 gap-2">
-        {LOTTIE_PACK.map((p) => (
-          <button key={p.key} type="button" title={p.name} onClick={() => addOne(p.key, p.recolour)} className="group relative flex flex-col items-center gap-1 rounded-xl bg-paper p-1.5 pb-1 text-[10.5px] ring-1 ring-line transition hover:ring-brand">
-            <LottieTile spec={{ pack: p.key, ...(p.recolour ? { color } : {}) }} />
-            <span className="w-full truncate text-center text-muted group-hover:text-ink">{p.name}</span>
-            {busy === p.key && <span className="absolute inset-0 grid place-items-center rounded-xl bg-white/60"><Loader2 className="size-5 animate-spin text-brand" /></span>}
-          </button>
-        ))}
-      </div>
-      <p className="text-[11px] text-muted">These move when you press Play and in video (MP4) downloads.</p>
-    </div>
-  );
-}
-
-/** Small looping preview of an animated sticker. */
-function LottieTile({ spec }: { spec: LottieSpec }) {
-  const box = useRef<HTMLDivElement>(null);
-  const key = JSON.stringify(spec);
-  useEffect(() => {
-    let alive = true;
-    let raf = 0;
-    let destroy: (() => void) | null = null;
-    createPlayer(JSON.parse(key), 160).then((p) => {
-      if (!p) return;
-      if (!alive || !box.current) return p.destroy();
-      destroy = () => p.destroy();
-      p.canvas.className = "size-full";
-      box.current.replaceChildren(p.canvas);
-      let last = 0;
-      const loop = (now: number) => {
-        if (now - last > 40) {
-          last = now;
-          p.draw(now);
-        }
-        raf = requestAnimationFrame(loop);
-      };
-      raf = requestAnimationFrame(loop);
-    });
-    return () => {
-      alive = false;
-      cancelAnimationFrame(raf);
-      destroy?.();
-    };
-  }, [key]);
-  return <div ref={box} className="aspect-square w-full" aria-hidden />;
-}
-
-function ShapesView() {
-  const doc = useEditor((s) => s.doc);
-  const { brandColors, openTab, setReplaceTarget } = useEditorCtx();
-  const color = brandColors[0] ?? "#7955E9";
-  const addFrame = (frame: string) => {
-    const size = Math.round(Math.min(doc.width, doc.height) * 0.5);
-    const st = useEditor.getState();
-    const el = imageEl(doc, FRAME_PLACEHOLDER, { width: size, height: size }, { name: "Photo frame", frame, placeholder: true } as never);
-    st.addElements([{ ...el, width: size, height: size, x: (doc.width - size) / 2, y: (doc.height - size) / 2 } as DesignElement]);
-    // the next photo picked (Uploads or Photos) goes into this frame
-    setReplaceTarget(el.id);
-    openTab("uploads");
-  };
-  return (
-    <>
-      <div>
-        <h3 className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted">Photo frames</h3>
-        <p className="mb-2 text-[11px] text-muted">Add a frame, then pick a photo to fill it.</p>
-        <div className="grid grid-cols-4 gap-2">
-          {FRAMES.map((f) => (
-            <button key={f.key} type="button" title={f.label} aria-label={`${f.label} photo frame`} onClick={() => addFrame(f.key)} className="grid aspect-square place-items-center rounded-xl bg-paper p-2 ring-1 ring-line hover:ring-brand">
-              <svg viewBox="-2 -2 104 104" className="size-full" aria-hidden="true">
-                <path d={f.d} fill="#D9D0FA" stroke="#7955E9" strokeWidth="3" strokeLinejoin="round" />
-                <path d="M30 66l14-14 10 10 8-7 12 11" fill="none" stroke="#7955E9" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" opacity=".7" />
-                <circle cx="40" cy="40" r="5" fill="#7955E9" opacity=".7" />
-              </svg>
-            </button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Shapes</h3>
-        <div className="grid grid-cols-3 gap-2">
-          {SHAPES.map((s) => (
-            <button key={s.label} type="button" onClick={() => add([shapeEl(doc, s.shape, color, s.extra)])} className="flex flex-col items-center gap-1 rounded-xl bg-paper py-3 text-[11px] ring-1 ring-line hover:ring-brand">
-              <s.icon className="size-6 text-brand" />
-              {s.label}
-            </button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Badges & labels</h3>
-        <div className="grid grid-cols-3 gap-2">
-          {BADGE_KEYS.map((k) => {
-            const b = BADGES[k];
-            return (
-              <button key={k} type="button" title={b.name} onClick={() => add(motifEls(doc, b, color))} className="grid aspect-square place-items-center rounded-xl bg-paper p-1.5 ring-1 ring-line hover:ring-brand">
-                <svg viewBox={`0 0 ${b.box} ${b.box}`} className="size-full" aria-label={b.name}>
-                  {b.layers.map((l, i) => <path key={i} d={l.path} fill={l.color ?? color} opacity={l.opacity ?? 1} />)}
-                  {b.label && (
-                    <text x={b.label.x + b.label.w / 2} y={b.label.y + b.label.h / 2} textAnchor="middle" dominantBaseline="central" fill={b.label.color} style={{ fontFamily: `"${b.label.font}"`, fontWeight: b.label.weight, fontSize: Math.min(b.label.size, (b.label.w / Math.max(b.label.text.length, 1)) * 1.7) }}>
-                      {b.label.text}
-                    </text>
-                  )}
-                </svg>
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div>
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Festive & decorative</h3>
-        <div className="grid grid-cols-4 gap-2">
-          {MOTIF_KEYS.map((k) => (
-            <button key={k} type="button" title={MOTIFS[k].name} onClick={() => add(motifEls(doc, k, color))} className="grid aspect-square place-items-center rounded-xl bg-paper p-2 ring-1 ring-line hover:ring-brand">
-              <svg viewBox={`0 0 ${MOTIFS[k].box} ${MOTIFS[k].box}`} className="size-full" aria-label={MOTIFS[k].name}>
-                {MOTIFS[k].layers.map((l, i) => <path key={i} d={l.path} fill={l.color ?? color} opacity={l.opacity ?? 1} />)}
-              </svg>
-            </button>
-          ))}
-        </div>
-      </div>
-      <AddQrBlock doc={doc} />
-    </>
-  );
-}
-
-function IconPicker({ kind, suggest, cols, placeholder, recolour }: { kind: "icon" | "emoji" | "sticker"; suggest: string[]; cols: 4 | 5; placeholder: string; recolour?: boolean }) {
-  const doc = useEditor((s) => s.doc);
-  const { brandColors } = useEditorCtx();
-  const color = brandColors[0] ?? "#7955E9";
-  const [q, setQ] = useState("");
-  const [icons, setIcons] = useState<string[]>(suggest);
-  const [loading, setLoading] = useState(false);
-  const toast = useToast();
-  const search = useCallback(async (term: string) => {
-    if (!term.trim()) return setIcons(suggest);
-    setLoading(true);
-    try {
-      const r = await api<{ icons: string[] }>(`/api/icons/search?q=${encodeURIComponent(term.trim())}&kind=${kind}`);
-      setIcons(r.icons);
-    } catch (e) {
-      toast.error(e);
-    } finally {
-      setLoading(false);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind]);
-  useEffect(() => {
-    const t = setTimeout(() => search(q), 400);
-    return () => clearTimeout(t);
-  }, [q, search]);
-
-  return (
-    <div className="space-y-2">
-      <SearchBox value={q} onChange={setQ} placeholder={placeholder} />
-      {loading && <Loader2 className="mx-auto size-4 animate-spin text-muted" />}
-      <div className={cn("grid gap-1.5", cols === 4 ? "grid-cols-4" : "grid-cols-5")}>
-        {icons.map((name) => (
-          <button key={name} type="button" title={name.split(":")[1]?.replace(/-/g, " ")} onClick={() => add([iconEl(doc, name, recolour ? color : "#101828")])} className={cn("grid aspect-square place-items-center rounded-lg bg-paper ring-1 ring-line transition hover:scale-105 hover:ring-brand", recolour ? "p-2" : "p-1.5")}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={iconUrl(name, "#101828")}
-              alt={name.split(":")[1]?.replace(/-/g, " ") ?? name}
-              loading="lazy"
-              className="size-full"
-              // the first load of a new icon can fail while the server fetches it: try once more
-              onError={(e) => {
-                const img = e.currentTarget;
-                if (img.dataset.retried) return;
-                img.dataset.retried = "1";
-                setTimeout(() => { img.src = `${iconUrl(name, "#101828")}&r=1`; }, 1500);
-              }}
-            />
-          </button>
-        ))}
-      </div>
-      {!loading && icons.length === 0 && <p className="text-center text-xs text-muted">Nothing found. Try an English word like “gift” or “phone”.</p>}
     </div>
   );
 }
@@ -652,7 +336,7 @@ function BackgroundPanel() {
   const { brandColors } = useEditorCtx();
   const setBackground = useSetBackground();
   const st = () => ({ setBackground });
-  const solids = [...new Set([...brandColors, "#FFFFFF", "#FAF9F6", "#FFF4E0", "#FFE8E6", "#E8F7F0", "#EAE8FF", "#FFD447", "#FF6B4A", "#7955E9", "#B9EBD5", "#101828", "#101828", "#0B3D2E", "#7A1F3D", "#1F3A93", "#E76F51"])];
+  const solids = [...new Set([...brandColors, "#FFFFFF", "#FAF9F6", "#FFF4E0", "#FFE8E6", "#E8F7F0", "#EAE8FF", "#FFD447", "#FF6B4A", "#7955E9", "#B9EBD5", "#101828", "#0B3D2E", "#7A1F3D", "#1F3A93", "#E76F51"])];
   const gradients = Object.values(PALETTES).slice(0, 18).map((p) => ({ type: "linear" as const, angle: 160, stops: [{ offset: 0, color: p.bg }, { offset: 1, color: p.bg2 ?? p.accent }] }));
   const [allPages, setAllPages] = useState(false);
   return (
@@ -661,7 +345,7 @@ function BackgroundPanel() {
         <input type="checkbox" checked={allPages} onChange={(e) => setAllPages(e.target.checked)} className="accent-[#7955E9]" /> Apply to all pages
       </label>
       <div>
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Colours</h3>
+        <PanelHeading>Colours</PanelHeading>
         <div className="grid grid-cols-6 gap-2">
           {solids.map((c) => (
             <button key={c} type="button" aria-label={`Background ${c}`} onClick={() => st().setBackground({ type: "solid", color: c }, allPages)} className="aspect-square rounded-lg ring-1 ring-black/10 transition hover:scale-105" style={{ background: c }} />
@@ -669,7 +353,7 @@ function BackgroundPanel() {
         </div>
       </div>
       <div>
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Gradients</h3>
+        <PanelHeading>Gradients</PanelHeading>
         <div className="grid grid-cols-4 gap-2">
           {gradients.map((g, i) => (
             <button key={i} type="button" aria-label="Gradient background" onClick={() => st().setBackground(g, allPages)} className="aspect-square rounded-lg ring-1 ring-black/10 transition hover:scale-105" style={{ background: fillToCss(g) }} />
@@ -677,7 +361,7 @@ function BackgroundPanel() {
         </div>
       </div>
       <div>
-        <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Patterns</h3>
+        <PanelHeading>Patterns</PanelHeading>
         <div className="grid grid-cols-4 gap-2">
           {PATTERNS.map((p) => {
             const src = patternSrc(p.kind, p.base, p.ink);
@@ -691,7 +375,7 @@ function BackgroundPanel() {
         <span className="font-medium">Custom colour</span>
         <input type="color" aria-label="Custom background colour" defaultValue="#7955E9" onChange={(e) => st().setBackground({ type: "solid", color: e.target.value }, allPages)} className="size-9 cursor-pointer rounded-lg border-0 bg-transparent p-0" />
       </label>
-      <p className="text-xs text-muted">To use a photo as the background, select an image on the page and choose “Set as background” in Uploads or Photos.</p>
+      <p className="text-xs text-muted">To use a photo: in Uploads or Photos, press the background button on the picture. Or right-click a photo on the page and choose “Set as background”.</p>
     </div>
   );
 }
@@ -705,7 +389,7 @@ function LayersPanel() {
   const list = [...page.elements].reverse();
   const label = (el: DesignElement) => (el.type === "icon" && el.name === el.icon ? iconLabel(el.icon) : el.name) || (el.type === "text" ? el.text.slice(0, 28) : el.type);
   const move = (id: string, dir: -1 | 1) => {
-    st().select([id]);
+    st().selectOnly(id);
     st().reorder(dir === 1 ? "forward" : "backward");
   };
   return (
@@ -739,53 +423,4 @@ function LayerThumb({ el }: { el: DesignElement }) {
   // eslint-disable-next-line @next/next/no-img-element
   if (el.type === "icon") return <span className={cls}><img src={iconUrl(el.icon, el.color)} alt="" className="size-5" /></span>;
   return <span className={cls}><span className="size-4 rounded-sm" style={{ background: fillToCss(el.fill) }} /></span>;
-}
-
-/** One row of chips that scrolls sideways: no scrollbar, soft edges and small arrows when there is more. */
-function ChipScroller({ label, children }: { label: string; children: React.ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [edge, setEdge] = useState({ start: true, end: true });
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => setEdge({ start: el.scrollLeft < 4, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 4 });
-    // a normal mouse wheel scrolls the row sideways
-    const wheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) > Math.abs(e.deltaX) && el.scrollWidth > el.clientWidth) {
-        el.scrollLeft += e.deltaY;
-        e.preventDefault();
-      }
-    };
-    update();
-    el.addEventListener("scroll", update, { passive: true });
-    el.addEventListener("wheel", wheel, { passive: false });
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
-    return () => {
-      el.removeEventListener("scroll", update);
-      el.removeEventListener("wheel", wheel);
-      ro.disconnect();
-    };
-  }, []);
-  const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * 140, behavior: "smooth" });
-  const arrow = "absolute top-1/2 grid size-6 -translate-y-1/2 place-items-center rounded-full bg-white text-ink/70 shadow ring-1 ring-line hover:text-ink";
-  return (
-    <div className="relative">
-      <div ref={ref} aria-label={label} className="flex gap-1.5 overflow-x-auto scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        {children}
-      </div>
-      {!edge.start && (
-        <>
-          <span className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-white to-transparent dark:from-[var(--surface)]" />
-          <button type="button" onClick={() => go(-1)} aria-label="Scroll left" className={cn(arrow, "left-0")}><ChevronLeft className="size-3.5" /></button>
-        </>
-      )}
-      {!edge.end && (
-        <>
-          <span className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent dark:from-[var(--surface)]" />
-          <button type="button" onClick={() => go(1)} aria-label="Scroll right" className={cn(arrow, "right-0")}><ChevronRight className="size-3.5" /></button>
-        </>
-      )}
-    </div>
-  );
 }

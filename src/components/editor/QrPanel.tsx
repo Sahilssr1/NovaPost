@@ -3,13 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, IndianRupee, Link2, MessageCircle, Phone, QrCode, Type } from "lucide-react";
 import type { EditorCtxValue } from "./context";
 type BrandKit = NonNullable<EditorCtxValue["activeKit"]>;
-import type { DesignDoc, ImageElement } from "@/lib/design/types";
+import type { ImageElement } from "@/lib/design/types";
 import { QR_KINDS, QR_KIND_INFO, QR_PLACEHOLDER, qrContrastOk, qrDataUri, qrPayload, type QrKind, type QrSpec } from "@/lib/design/qr";
-import { cn } from "@/lib/client";
-import { useToast } from "@/components/ui/Toast";
 import { useEditor } from "./store";
-import { useEditorCtx } from "./context";
 import { imageEl } from "./ops";
+import { placeElements, type Spot } from "./place";
 import { ColorInput, Section } from "./controls";
 
 const ICON: Record<QrKind, typeof QrCode> = { upi: IndianRupee, whatsapp: MessageCircle, link: Link2, phone: Phone, text: Type };
@@ -41,46 +39,19 @@ function defaults(kind: QrKind, kit: BrandKit | null): Record<string, string> {
   return {};
 }
 
-/** "Add a QR code" block in the Elements panel. */
-export function AddQrBlock({ doc }: { doc: DesignDoc }) {
-  const { activeKit } = useEditorCtx();
-  const toast = useToast();
-  const add = async (kind: QrKind) => {
-    const spec: QrSpec = { kind, fields: defaults(kind, activeKit), fg: "#101828", bg: "#FFFFFF" };
-    const p = qrPayload(spec);
-    const sample = "data" in p ? p.data : QR_PLACEHOLDER;
-    try {
-      const src = await qrDataUri(sample, spec.fg, spec.bg);
-      const size = Math.round(Math.min(doc.width, doc.height) * 0.28);
-      const el = imageEl(doc, src, { width: 1, height: 1 }, { name: `QR · ${QR_KIND_INFO[kind].label}`, qr: spec } as Partial<ImageElement>);
-      Object.assign(el, { width: size, height: size, x: (doc.width - size) / 2, y: (doc.height - size) / 2 });
-      const st = useEditor.getState();
-      st.addElements([el]);
-      st.select([el.id]);
-      if (!("data" in p)) toast.info(`Now fill in the ${QR_KIND_INFO[kind].label} details on the right.`);
-    } catch (e) {
-      toast.error(e);
-    }
-  };
-  return (
-    <div>
-      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">QR code</h3>
-      <div className="grid grid-cols-2 gap-2">
-        {QR_KINDS.map((k) => {
-          const I = ICON[k];
-          return (
-            <button key={k} type="button" onClick={() => add(k)} className={cn("flex items-center gap-2 rounded-xl bg-paper px-2.5 py-2.5 text-left text-[12px] font-semibold ring-1 ring-line hover:ring-brand", k === "upi" && "col-span-2")}>
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-soft text-brand"><I className="size-4" /></span>
-              <span className="min-w-0">
-                {QR_KIND_INFO[k].label}
-                {k === "upi" && <span className="block text-[10px] font-normal text-muted">Scan to pay in GPay, PhonePe, Paytm</span>}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
+export const QR_ICON = ICON;
+
+/** Adds a QR code to the page. `ready` is false while its details still have to be filled in. */
+export async function addQr(kind: QrKind, kit: BrandKit | null, at?: Spot): Promise<{ ready: boolean }> {
+  const spec: QrSpec = { kind, fields: defaults(kind, kit), fg: "#101828", bg: "#FFFFFF" };
+  const p = qrPayload(spec);
+  const ready = "data" in p;
+  const src = await qrDataUri(ready ? p.data : QR_PLACEHOLDER, spec.fg, spec.bg);
+  const { doc } = useEditor.getState();
+  const size = Math.round(Math.min(doc.width, doc.height) * 0.28);
+  const el = imageEl(doc, src, { width: 1, height: 1 }, { name: `QR · ${QR_KIND_INFO[kind].label}`, qr: spec } as Partial<ImageElement>);
+  placeElements([Object.assign(el, { width: size, height: size })], at);
+  return { ready };
 }
 
 /** Right-hand settings for a selected QR code. */
@@ -100,14 +71,14 @@ export function QrProps({ el }: { el: ImageElement & { qr: QrSpec } }) {
       // keep the details, and make the code say it isn't set up yet
       const mine = ++seq.current;
       const src = await qrDataUri(QR_PLACEHOLDER, next.fg, next.bg);
-      if (mine === seq.current) st.updateElements([el.id], { qr: next, src } as never);
+      if (mine === seq.current) st.merging(`qr:${el.id}`, () => st.updateElements([el.id], { qr: next, src } as never));
       return;
     }
     setError(null);
     const mine = ++seq.current;
     const src = await qrDataUri(p.data, next.fg, next.bg);
     if (mine !== seq.current) return; // a newer edit won
-    useEditor.getState().updateElements([el.id], { qr: next, src } as never);
+    useEditor.getState().merging(`qr:${el.id}`, () => useEditor.getState().updateElements([el.id], { qr: next, src } as never));
   };
 
   // regenerate shortly after typing stops

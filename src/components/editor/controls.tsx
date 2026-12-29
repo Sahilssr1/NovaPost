@@ -1,12 +1,13 @@
 "use client";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Pipette } from "lucide-react";
+import { ChevronLeft, ChevronRight, Pipette, Search, X } from "lucide-react";
 import type { Fill } from "@/lib/design/types";
 import { cn } from "@/lib/client";
 import { fillToCss } from "./render-utils";
+import { useEditor } from "./store";
 
-export const SWATCHES = ["#7955E9", "#FF6B4A", "#FFD447", "#B9EBD5", "#FAF9F6", "#101828", "#101828", "#FFFFFF", "#E63946", "#F77F00", "#2A9D8F", "#0077B6", "#7B2CBF", "#FF8FAB", "#6A994E", "#8D6E63"];
+export const SWATCHES = ["#7955E9", "#FF6B4A", "#FFD447", "#B9EBD5", "#FAF9F6", "#101828", "#FFFFFF", "#E63946", "#F77F00", "#2A9D8F", "#0077B6", "#7B2CBF", "#FF8FAB", "#6A994E", "#8D6E63"];
 
 /* ---------- full colour palette: 12 hues + grey, 8 shades each (generated, so every colour is free to use) ---------- */
 const hsl = (h: number, s: number, l: number) => {
@@ -55,6 +56,232 @@ export function Row({ label, children }: { label: string; children: React.ReactN
   );
 }
 
+/* ---------- shared bits of the side panels ---------- */
+
+/** Small heading above a block in the left panel. */
+export function PanelHeading({ children, right, className }: { children: React.ReactNode; right?: React.ReactNode; className?: string }) {
+  return (
+    <div className={cn("mb-2 flex items-center justify-between gap-2", className)}>
+      <h3 className="text-[11px] font-semibold uppercase tracking-wider text-muted">{children}</h3>
+      {right}
+    </div>
+  );
+}
+
+/** Filter button: every row of choices in the editor uses this one look. */
+export function Chip({ active, children, className, ...rest }: { active?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return (
+    <button type="button" aria-pressed={!!active} {...rest} className={cn("inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition", active ? "bg-brand text-white" : "bg-ink/5 text-ink/70 hover:bg-ink/10 hover:text-ink", className)}>
+      {children}
+    </button>
+  );
+}
+
+export function SearchBox({ value, onChange, placeholder, onSubmit, onClear, autoFocus }: { value: string; onChange: (v: string) => void; placeholder: string; onSubmit?: () => void; onClear?: () => void; autoFocus?: boolean }) {
+  const input = useRef<HTMLInputElement>(null);
+  const clear = () => {
+    onChange("");
+    onClear?.();
+    input.current?.focus();
+  };
+  return (
+    <form
+      role="search"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit?.();
+        // on a phone the keyboard goes away, so the results are visible
+        if (window.matchMedia("(pointer: coarse)").matches) input.current?.blur();
+      }}
+      className="relative"
+    >
+      <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+      <input
+        ref={input}
+        type="text"
+        enterKeyHint="search"
+        autoComplete="off"
+        autoFocus={autoFocus}
+        aria-label={placeholder}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key !== "Escape" || !value) return;
+          e.stopPropagation();
+          clear();
+        }}
+        placeholder={placeholder}
+        className="w-full rounded-xl border border-line bg-paper py-2.5 pl-9 pr-9 text-sm outline-none focus:border-brand focus:bg-white"
+      />
+      {value && (
+        <button type="button" aria-label="Clear search" onClick={clear} className="absolute right-1.5 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-muted hover:bg-ink/5 hover:text-ink">
+          <X className="size-3.5" />
+        </button>
+      )}
+    </form>
+  );
+}
+
+/** One row that scrolls sideways: no scrollbar, soft edges and small arrows when there is more. */
+export function SideScroller({ label, children, className }: { label: string; children: React.ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ start: true, end: true });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => setEdge({ start: el.scrollLeft < 4, end: el.scrollLeft + el.clientWidth > el.scrollWidth - 4 });
+    // a normal mouse wheel scrolls the row sideways, until its end
+    const wheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+      const atEnd = e.deltaY > 0 ? el.scrollLeft + el.clientWidth > el.scrollWidth - 2 : el.scrollLeft < 2;
+      if (atEnd) return;
+      el.scrollLeft += e.deltaY;
+      e.preventDefault();
+    };
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    el.addEventListener("wheel", wheel, { passive: false });
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    const mo = new MutationObserver(update); // items that arrive later
+    mo.observe(el, { childList: true });
+    return () => {
+      el.removeEventListener("scroll", update);
+      el.removeEventListener("wheel", wheel);
+      ro.disconnect();
+      mo.disconnect();
+    };
+  }, []);
+  const go = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(140, ref.current.clientWidth * 0.7), behavior: "smooth" });
+  const arrow = "absolute top-1/2 z-[1] grid size-7 -translate-y-1/2 place-items-center rounded-full bg-white text-ink/70 shadow ring-1 ring-line hover:text-ink";
+  return (
+    <div className="relative">
+      <div ref={ref} role="group" aria-label={label} className={cn("flex gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden", className)}>
+        {children}
+      </div>
+      {!edge.start && (
+        <>
+          <span className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-white to-transparent dark:from-[var(--surface)]" />
+          <button type="button" onClick={() => go(-1)} aria-label="Scroll left" className={cn(arrow, "left-0")}><ChevronLeft className="size-4" /></button>
+        </>
+      )}
+      {!edge.end && (
+        <>
+          <span className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-white to-transparent dark:from-[var(--surface)]" />
+          <button type="button" onClick={() => go(1)} aria-label="Scroll right" className={cn(arrow, "right-0")}><ChevronRight className="size-4" /></button>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** On/off switch with its label. */
+export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)} className="flex w-full items-center justify-between gap-3 text-left text-sm">
+      <span className="text-ink/75">{label}</span>
+      <Knob on={checked} />
+    </button>
+  );
+}
+const Knob = ({ on }: { on: boolean }) => (
+  <span className={`relative h-5 w-9 shrink-0 rounded-full transition ${on ? "bg-brand" : "bg-ink/15"}`}>
+    <span className={`absolute top-0.5 size-4 rounded-full bg-white shadow transition-all ${on ? "left-[18px]" : "left-0.5"}`} />
+  </span>
+);
+/** The same switch without words, for a section's title row. */
+export function Switch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return <button type="button" role="switch" aria-label={label} aria-checked={checked} onClick={() => onChange(!checked)}><Knob on={checked} /></button>;
+}
+
+/** A small group of icon buttons on one grey strip. */
+export function Seg({ children }: { children: React.ReactNode }) {
+  return <div className="inline-flex shrink-0 gap-0.5 rounded-lg bg-ink/5 p-0.5 [&_[aria-pressed=true]]:bg-white [&_[aria-pressed=true]]:shadow-sm dark:[&_[aria-pressed=true]]:bg-white/10">{children}</div>;
+}
+
+/* ---------- popups ---------- */
+
+/**
+ * Places a popup next to its button, always fully on the screen: below it, or above when there is no room.
+ * The button may move while the popup is open (the toolbar follows its element); the popup stays where it opened.
+ */
+export function usePopup(open: boolean, close: () => void, align: "end" | "center" = "end") {
+  const btn = useRef<HTMLButtonElement>(null);
+  const pop = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useLayoutEffect(() => {
+    if (!open) return setPos(null);
+    let b = btn.current?.getBoundingClientRect();
+    const place = () => {
+      const p = pop.current;
+      if (!b || !p) return;
+      const w = p.offsetWidth, h = p.offsetHeight, m = 8;
+      const left = Math.min(Math.max(m, align === "center" ? b.left + b.width / 2 - w / 2 : b.right - w), window.innerWidth - w - m);
+      const below = b.bottom + 8;
+      const top = below + h <= window.innerHeight - m ? below : b.top - h - 8 >= m ? b.top - h - 8 : Math.max(m, window.innerHeight - h - m);
+      setPos((cur) => (cur && cur.left === left && cur.top === top ? cur : { left, top }));
+    };
+    const moved = (e: Event) => {
+      if (e.target instanceof Node && pop.current?.contains(e.target)) return; // scrolling inside the popup
+      b = btn.current?.getBoundingClientRect() ?? b;
+      place();
+    };
+    place();
+    const ro = new ResizeObserver(place); // its content may arrive later
+    if (pop.current) ro.observe(pop.current);
+    window.addEventListener("resize", moved);
+    window.addEventListener("scroll", moved, true);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", moved);
+      window.removeEventListener("scroll", moved, true);
+    };
+  }, [open, align]);
+  // Esc closes the popup only (it must not also deselect the element behind it)
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      closeRef.current();
+      btn.current?.focus();
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [open]);
+  return { btn, pop, style: (pos ?? { left: 0, top: 0, visibility: "hidden" }) as React.CSSProperties };
+}
+
+/** Pressing a button must not take the cursor out of the text being edited. */
+export const keepFocus = (e: React.MouseEvent) => {
+  if (!(e.target as HTMLElement).closest("input, textarea, select")) e.preventDefault();
+};
+
+/** A button that opens a small window with more choices. */
+export function Popover({ label, trigger, children, className, panelClass = "w-64 p-3", active, disabled, bare }: { label: string; trigger: React.ReactNode; children: React.ReactNode | ((close: () => void) => React.ReactNode); className?: string; panelClass?: string; active?: boolean; disabled?: boolean; /** without the look of an icon button */ bare?: boolean }) {
+  const [open, setOpen] = useState(false);
+  const close = useCallback(() => setOpen(false), []);
+  const { btn, pop, style } = usePopup(open, close, "center");
+  return (
+    <>
+      <button ref={btn} type="button" title={label} aria-label={label} aria-haspopup="dialog" aria-expanded={open} disabled={disabled} onClick={() => setOpen((o) => !o)} className={cn(!bare && "grid size-8 shrink-0 place-items-center rounded-lg text-ink/80 transition hover:bg-ink/5 disabled:opacity-35", !bare && (open || active) && "bg-brand/10 text-brand!", className)}>
+        {trigger}
+      </button>
+      {open && createPortal(
+        <div onMouseDown={keepFocus} onContextMenu={(e) => e.preventDefault()}>
+          <div className="fixed inset-0 z-[60]" onClick={close} />
+          <div ref={pop} role="dialog" aria-label={label} style={style} className={cn("fixed z-[61] max-h-[calc(100dvh-16px)] max-w-[calc(100vw-16px)] overflow-y-auto scrollbar-thin rounded-2xl border border-line bg-white text-ink shadow-xl", panelClass)}>
+            {typeof children === "function" ? children(close) : children}
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
+  );
+}
+
 /** Number input that commits on blur/enter and accepts arrow-key nudges. */
 export function NumberInput({ value, onChange, min, max, step = 1, suffix, className = "w-20", label }: { value: number; onChange: (v: number) => void; min?: number; max?: number; step?: number; suffix?: string; className?: string; label?: string }) {
   const [txt, setTxt] = useState(fmt(value));
@@ -81,7 +308,7 @@ export function NumberInput({ value, onChange, min, max, step = 1, suffix, class
           if (e.key === "ArrowUp" || e.key === "ArrowDown") {
             e.preventDefault();
             const d = (e.key === "ArrowUp" ? 1 : -1) * step * (e.shiftKey ? 10 : 1);
-            commit(String(Number(txt) + d));
+            useEditor.getState().merging(`number:${label}`, () => commit(String(Number(txt) + d)));
           }
         }}
       />
@@ -110,48 +337,16 @@ export function Slider({ value, min, max, step = 1, onLive, onDone, label }: { v
   );
 }
 
-export function ColorInput({ value, onChange, extra = [], label = "Colour" }: { value: string; onChange: (c: string) => void; extra?: string[]; label?: string }) {
+/** `dot`: only a round spot of the colour (for the toolbar) instead of the button with its code. */
+export function ColorInput({ value, onChange, extra = [], label = "Colour", dot }: { value: string; onChange: (c: string) => void; extra?: string[]; label?: string; dot?: boolean }) {
   const [open, setOpen] = useState(false);
   const [hex, setHex] = useState(value);
   const [recent, setRecent] = useState<string[]>([]);
-  const btn = useRef<HTMLButtonElement>(null);
-  const pop = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
-  // the popup is wider than the side panel, so place it on the screen next to the button (always fully visible)
-  useLayoutEffect(() => {
-    if (!open) return setPos(null);
-    const place = () => {
-      const b = btn.current?.getBoundingClientRect();
-      const p = pop.current;
-      if (!b || !p) return;
-      const w = p.offsetWidth, h = p.offsetHeight, m = 8;
-      const left = Math.min(Math.max(m, b.right - w), window.innerWidth - w - m);
-      const below = b.bottom + 6;
-      const top = below + h <= window.innerHeight - m ? below : Math.max(m, b.top - h - 6);
-      setPos({ left, top });
-    };
-    place();
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [open, recent.length]);
+  const { btn, pop, style } = usePopup(open, () => setOpen(false), dot ? "center" : "end");
   useEffect(() => setHex(value), [value]);
   useEffect(() => { if (open) setRecent(readRecent()); }, [open]);
-  // Esc closes the picker only (it must not also deselect the element behind it)
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      e.stopPropagation();
-      setOpen(false);
-      btn.current?.focus();
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [open]);
+  /** moving through the system's colour box gives many colours a second: together they are one undo step */
+  const sliding = (c: string) => useEditor.getState().merging(`colour:${label}`, () => onChange(c));
   const choose = (c: string) => { onChange(c); pushRecent(c); };
   const quick = [...new Set([...extra, ...SWATCHES].map((c) => c.toUpperCase()))].slice(0, 13);
   const eyeDropper = typeof window !== "undefined" && "EyeDropper" in window;
@@ -165,22 +360,28 @@ export function ColorInput({ value, onChange, extra = [], label = "Colour" }: { 
     </div>
   );
   return (
-    <div className="relative">
-      <button ref={btn} type="button" aria-label={label} onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-lg border border-line bg-white px-2 py-1.5 text-xs font-medium hover:border-brand">
-        <span className="size-5 rounded-md ring-1 ring-black/10" style={{ background: value }} />
-        <span className="tabular-nums uppercase">{value.startsWith("#") ? value.slice(0, 7) : "Custom"}</span>
-      </button>
+    <div className="relative shrink-0">
+      {dot ? (
+        <button ref={btn} type="button" title={label} aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)} className={cn("grid size-8 place-items-center rounded-lg hover:bg-ink/5", open && "bg-brand/10")}>
+          <span className="size-5 rounded-full shadow-[inset_0_0_0_1px_rgba(0,0,0,0.15)] ring-1 ring-line" style={{ background: value }} />
+        </button>
+      ) : (
+        <button ref={btn} type="button" aria-label={label} aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex items-center gap-2 rounded-lg border border-line bg-white px-2 py-1.5 text-xs font-medium hover:border-brand">
+          <span className="size-5 rounded-md ring-1 ring-black/10" style={{ background: value }} />
+          <span className="tabular-nums uppercase">{value.startsWith("#") ? value.slice(0, 7) : "Custom"}</span>
+        </button>
+      )}
       {/* Drawn at the end of the page, not here: this button often sits inside a <label>, and a click anywhere in a
           label also clicks its button, which opened the picker again straight after closing it. */}
       {open && createPortal(
-        <>
-          <div className="fixed inset-0 z-[60]" onClick={() => setOpen(false)} />
+        <div onMouseDown={keepFocus}>
+          <div className="fixed inset-0 z-[62]" onClick={() => setOpen(false)} />
           <div
             ref={pop}
             role="dialog"
             aria-label="Choose a colour"
-            style={pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: "hidden" }}
-            className="fixed z-[61] max-h-[calc(100dvh-16px)] w-[17.5rem] max-w-[calc(100vw-16px)] space-y-2.5 overflow-y-auto rounded-2xl border border-line bg-white p-3 shadow-xl">
+            style={style}
+            className="fixed z-[63] max-h-[calc(100dvh-16px)] w-[17.5rem] max-w-[calc(100vw-16px)] space-y-2.5 overflow-y-auto rounded-2xl border border-line bg-white p-3 shadow-xl">
             {row(extra.length ? "Brand & quick colours" : "Quick colours", quick)}
             {row("Recently used", recent)}
             <div>
@@ -192,7 +393,7 @@ export function ColorInput({ value, onChange, extra = [], label = "Colour" }: { 
               </div>
             </div>
             <div className="flex items-center gap-2 border-t border-line pt-2.5">
-              <input type="color" aria-label="Pick any colour" title="Pick any colour" value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"} onChange={(e) => onChange(e.target.value)} onBlur={(e) => pushRecent(e.target.value)} className="size-8 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0" />
+              <input type="color" aria-label="Pick any colour" title="Pick any colour" value={/^#[0-9a-f]{6}$/i.test(value) ? value : "#000000"} onChange={(e) => sliding(e.target.value)} onBlur={(e) => pushRecent(e.target.value)} className="size-8 shrink-0 cursor-pointer rounded border-0 bg-transparent p-0" />
               <input
                 aria-label="Hex colour"
                 value={hex}
@@ -219,7 +420,7 @@ export function ColorInput({ value, onChange, extra = [], label = "Colour" }: { 
               )}
             </div>
           </div>
-        </>,
+        </div>,
         document.body,
       )}
     </div>
