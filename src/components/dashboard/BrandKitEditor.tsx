@@ -119,6 +119,7 @@ export function BrandKitEditor({ initial, maxKits, planName, defaultName }: { in
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
         <form
+          id="brand-kit-form"
           className="space-y-6"
           onSubmit={(e) => {
             e.preventDefault();
@@ -205,8 +206,8 @@ export function BrandKitEditor({ initial, maxKits, planName, defaultName }: { in
             </div>
           </Card>
 
-          {/* sticky save bar */}
-          <div className="sticky bottom-[calc(72px+env(safe-area-inset-bottom))] z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3 shadow-lg md:bottom-4">
+          {/* at the end of the form, never floating: a floating bar covered the fields */}
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-line bg-white p-3">
             <Button type="submit" loading={saving} disabled={!dirty && !!active}>
               <Check className="size-4" /> {active ? "Save changes" : "Create brand kit"}
             </Button>
@@ -220,6 +221,12 @@ export function BrandKitEditor({ initial, maxKits, planName, defaultName }: { in
         <aside className="lg:sticky lg:top-6 lg:self-start">
           <p className="mb-2 text-sm font-semibold text-muted">Preview</p>
           <Preview kit={draft} />
+          {/* always in reach on wide screens, where the preview stays in view */}
+          <div className="mt-4 hidden lg:block">
+            <Button type="submit" form="brand-kit-form" loading={saving} disabled={!dirty && !!active} className="w-full">
+              <Check className="size-4" /> {active ? "Save changes" : "Create brand kit"}
+            </Button>
+          </div>
           <p className="mt-3 text-xs text-muted">In the editor, open the <strong>Brand</strong> tab and tap “Apply my details” to fill a template with these.</p>
         </aside>
       </div>
