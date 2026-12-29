@@ -84,18 +84,18 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
 
   return (
     <>
-      <div className="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-        <div className="relative flex-1">
+      <div className="mb-5 flex flex-wrap items-center gap-3 sm:flex-nowrap">
+        <div className="relative min-w-0 flex-1">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
           <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your designs" className="pl-10" aria-label="Search your designs" />
         </div>
         {formats.length > 1 && (
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
+          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 scrollbar-none max-sm:order-last max-sm:w-[calc(100%+2rem)] sm:mx-0 sm:px-0">
             <Chip on={!format} onClick={() => setFormat("")}>All</Chip>
             {formats.map((f) => <Chip key={f} on={format === f} onClick={() => setFormat(f)}>{fmtName(f)}</Chip>)}
           </div>
         )}
-        <Link href="/dashboard/trash" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 self-start rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-ink/75 hover:border-ink/30 sm:self-auto"><Trash2 className="size-4" /> Trash</Link>
+        <Link href="/dashboard/trash" className="inline-flex min-h-10 shrink-0 items-center gap-1.5 rounded-full border border-line bg-white px-3.5 text-sm font-semibold text-ink/75 hover:border-ink/30"><Trash2 className="size-4" /> Trash</Link>
       </div>
 
       {items.length === 0 ? (

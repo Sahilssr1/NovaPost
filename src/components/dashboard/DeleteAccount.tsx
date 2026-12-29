@@ -30,7 +30,7 @@ export function DeleteAccount({ staff, counts, locale }: { staff: boolean; count
   };
 
   return (
-    <section className="mt-6 rounded-3xl border border-red-200 bg-white p-5 sm:p-6" aria-labelledby="delete-account">
+    <section className="mb-24 mt-6 rounded-3xl border border-red-200 bg-white p-5 sm:p-6" aria-labelledby="delete-account">
       <div className="flex items-start gap-3">
         <span className="grid size-10 shrink-0 place-items-center rounded-2xl bg-red-50 text-red-600"><Trash2 className="size-5" /></span>
         <div className="min-w-0 flex-1">

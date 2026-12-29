@@ -96,7 +96,7 @@ export function FeatureBento({ locale, resizeSample, upcoming }: { locale: "en" 
             <span key={s.f} className="flex flex-col items-center gap-2">
               {resizeSample ? (
                 <img decoding="async"
-                  src={`/api/templates/${resizeSample.id}/preview?w=360&format=${s.f}&v=${new Date(resizeSample.updatedAt).getTime()}`}
+                  src={`/api/templates/${resizeSample.id}/preview?w=360&f=2&format=${s.f}&v=${new Date(resizeSample.updatedAt).getTime()}`}
                   alt="" loading="lazy" width={s.w} height={s.h}
                   className={`rounded-lg bg-paper object-cover shadow-md ring-2 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lg ${s.c}`}
                   style={{ width: s.w, height: s.h, transitionDelay: `${i * 50}ms` }}

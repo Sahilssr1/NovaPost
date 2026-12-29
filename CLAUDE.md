@@ -77,6 +77,12 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Season:** `src/lib/seasonal.ts` picks Trending, Just added, the hero chip and the search hint from the coming festivals (India
   dates). Never write a festival name into the UI by hand. The library's default order also puts in-season designs first, and
   `searchTemplates` hides last year's copy of a design when the coming year's copy exists.
+- **Template cards** (`TemplateGrid` in `src/components/templates/TemplateCard.tsx`): every card in a list has the same box (`tileRatio`: the shape
+  they share, else 4:5) and other shapes are shown whole inside it, so rows line up. Never go back to CSS `columns` (uneven gaps).
+- **Fonts in template pictures** (`src/lib/design/svg-fonts.ts`): an SVG in an `<img>` can't load fonts, so they are put inside it, else headings
+  are cut off. Kept in `storage/icon-cache/_fonts`; `src/lib/template-fonts.ts` prepares them a minute after the server starts. When the
+  drawing in `svg.ts` changes, raise `PREVIEW_VERSION` and the `f=` in `src/lib/thumbs.ts` and `FeatureBento.tsx` together. Users' own designs ask Google only for
+  a fixed set of letters, never for what was typed.
 - **Template page** `/templates/[id]` (public): design + credit cost before login. `/create?template=ID` sends visitors there.
 - **Contact details** (`src/lib/business.ts`): SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_WHATSAPP, SOCIAL_* in `.env`; empty = hidden.
 - **Word spacing** is widened for the whole site in `globals.css` (the font's own space is too narrow).

@@ -4,7 +4,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getT } from "@/lib/locale";
 import { templateCardSelect } from "@/lib/templates";
-import { TemplateCard } from "@/components/templates/TemplateCard";
+import { TemplateGrid } from "@/components/templates/TemplateCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ButtonLink } from "@/components/ui/Button";
 
@@ -29,13 +29,7 @@ export default async function FavoritesPage() {
           <ButtonLink href="/templates">Browse templates</ButtonLink>
         </EmptyState>
       ) : (
-        <div className="columns-2 gap-4 sm:columns-3 lg:columns-4 xl:columns-5">
-          {favs.map((f) => (
-            <div key={f.templateId} className="mb-4 break-inside-avoid">
-              <TemplateCard t={{ ...f.template, favorite: true }} labels={labels} />
-            </div>
-          ))}
-        </div>
+        <TemplateGrid items={favs.map((f) => ({ ...f.template, favorite: true }))} labels={labels} className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5" />
       )}
     </>
   );

@@ -68,17 +68,17 @@ export function UsersManager({ meId, plans }: { meId: string; plans: { code: str
       </div>
 
       <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
-        <table className="w-full min-w-[860px] text-sm">
+        <table className="w-full min-w-[960px] text-sm">
           <thead className="border-b border-line bg-paper/60 text-left text-xs font-bold uppercase tracking-wide text-muted">
             <tr>
-              <th className="px-4 py-3">User</th>
-              <th className="px-4 py-3">Plan</th>
-              <th className="px-4 py-3 text-right">Credits</th>
-              <th className="px-4 py-3 text-right">Designs</th>
-              <th className="px-4 py-3">Joined</th>
-              <th className="px-4 py-3">Last login</th>
-              <th className="px-4 py-3">Role</th>
-              <th className="px-4 py-3 text-right">Actions</th>
+              <th className="px-2.5 py-3 first:pl-4 last:pr-4">User</th>
+              <th className="px-2.5 py-3 first:pl-4 last:pr-4">Plan</th>
+              <th className="px-2.5 py-3 first:pl-4 last:pr-4 text-right">Credits</th>
+              <th className="px-2.5 py-3 first:pl-4 last:pr-4 text-right">Designs</th>
+              <th className="px-2.5 py-3 first:pl-4 last:pr-4">Joined</th>
+              <th className="whitespace-nowrap px-2.5 py-3 first:pl-4 last:pr-4">Last login</th>
+              <th className="px-2.5 py-3 first:pl-4 last:pr-4">Role</th>
+              <th className="px-2.5 py-3 first:pl-4 last:pr-4 text-right">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -102,7 +102,7 @@ export function UsersManager({ meId, plans }: { meId: string; plans: { code: str
               const me = u.id === meId;
               return (
                 <tr key={u.id} className={u.status === "SUSPENDED" ? "bg-coral-soft/30" : ""}>
-                  <td className="px-4 py-3">
+                  <td className="px-2.5 py-3 first:pl-4 last:pr-4">
                     <div className="flex items-center gap-3">
                       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-soft font-bold text-brand">{u.name.slice(0, 1).toUpperCase()}</span>
                       <div className="min-w-0">
@@ -114,47 +114,47 @@ export function UsersManager({ meId, plans }: { meId: string; plans: { code: str
                       {u.status === "SUSPENDED" && <StatusPill status="SUSPENDED" />}
                     </div>
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-2.5 py-3 first:pl-4 last:pr-4">
                     {sub ? (
-                      <span className="inline-flex items-center gap-1 font-semibold">
-                        <Crown className="size-3.5 text-[#B7791F]" /> {sub.plan.name}
-                        <span className="text-xs font-normal text-muted">· till {dateIN(sub.currentPeriodEnd)}</span>
+                      <span className="whitespace-nowrap font-semibold">
+                        <span className="flex items-center gap-1"><Crown className="size-3.5 text-[#B7791F]" /> {sub.plan.name}</span>
+                        <span className="text-xs font-normal text-muted">till {dateIN(sub.currentPeriodEnd)}</span>
                       </span>
                     ) : (
                       <span className="text-muted">Free</span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right">
+                  <td className="px-2.5 py-3 first:pl-4 last:pr-4 text-right">
                     <button onClick={() => setCreditsFor(u)} className="inline-flex items-center gap-1 rounded-lg px-2 py-1 font-bold tabular-nums text-[#8A5A00] hover:bg-sun-soft" title="View or change credits">
                       <Coins className="size-3.5" /> {u.creditsInitialised ? u.credits + u.planCredits : "–"}
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-right tabular-nums">{u._count.designs}</td>
-                  <td className="px-4 py-3 text-muted">{dateIN(u.createdAt)}</td>
-                  <td className="px-4 py-3 text-muted">{dateIN(u.lastLoginAt)}</td>
-                  <td className="px-4 py-3">
+                  <td className="px-2.5 py-3 first:pl-4 last:pr-4 text-right tabular-nums">{u._count.designs}</td>
+                  <td className="whitespace-nowrap px-2.5 py-3 first:pl-4 last:pr-4 text-muted">{dateIN(u.createdAt)}</td>
+                  <td className="whitespace-nowrap px-2.5 py-3 first:pl-4 last:pr-4 text-muted">{dateIN(u.lastLoginAt)}</td>
+                  <td className="px-2.5 py-3 first:pl-4 last:pr-4">
                     <Select
                       aria-label={`Role for ${u.name}`}
                       value={u.role}
                       disabled={me || busy === u.id}
                       onChange={(e) => update(u, { role: e.target.value as Row["role"] })}
-                      className="!h-9 w-[118px] !text-sm"
+                      className="!h-9 !w-[92px] !pl-2.5 !pr-1 !text-sm"
                     >
                       <option value="USER">User</option>
                       <option value="EDITOR">Editor</option>
                       <option value="ADMIN">Admin</option>
                     </Select>
                   </td>
-                  <td className="px-4 py-3">
-                    <div className="flex justify-end gap-1.5">
-                      <button onClick={() => setGrantFor(u)} className="rounded-lg border border-line px-2.5 py-1.5 text-xs font-bold hover:bg-paper">
+                  <td className="px-2.5 py-3 first:pl-4 last:pr-4">
+                    <div className="flex justify-end gap-1">
+                      <button onClick={() => setGrantFor(u)} className="whitespace-nowrap rounded-lg border border-line px-2.5 py-1.5 text-xs font-bold hover:bg-paper">
                         Give plan
                       </button>
                       {!me && (
                         <button
                           disabled={busy === u.id}
                           onClick={() => update(u, { status: u.status === "ACTIVE" ? "SUSPENDED" : "ACTIVE" })}
-                          className={`rounded-lg px-2.5 py-1.5 text-xs font-bold ${u.status === "ACTIVE" ? "text-[#C2392F] hover:bg-coral-soft" : "text-[#0F6B4F] hover:bg-mint-soft"}`}
+                          className={`rounded-lg px-2 py-1.5 text-xs font-bold ${u.status === "ACTIVE" ? "text-[#C2392F] hover:bg-coral-soft" : "text-[#0F6B4F] hover:bg-mint-soft"}`}
                         >
                           {u.status === "ACTIVE" ? "Suspend" : "Reactivate"}
                         </button>

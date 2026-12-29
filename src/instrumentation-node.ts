@@ -1,5 +1,6 @@
 import { purgeOldTrash } from "./lib/designs";
 import { loadIconNames } from "./lib/icons";
+import { prepareTemplateFonts } from "./lib/template-fonts";
 import { sendPlanReminders } from "./lib/reminders";
 import { forgetOldRevoked } from "./lib/revoked";
 
@@ -16,5 +17,10 @@ const run = () => {
 if (process.env.NODE_ENV === "production" && process.env.DISABLE_JOBS !== "1") {
   setTimeout(run, 2 * 60 * 1000); // shortly after start
   setTimeout(() => void loadIconNames(), 20 * 1000); // names for the editor's element search (kept on disk for a month)
+  setTimeout(() => {
+    prepareTemplateFonts()
+      .then((n) => n && console.info(`[jobs] fonts prepared for ${n} template pictures`))
+      .catch((e) => console.error("[jobs] preparing template fonts failed:", (e as Error).message));
+  }, 60 * 1000);
   setInterval(run, 60 * 60 * 1000).unref?.();
 }

@@ -27,7 +27,7 @@ export default async function AdminSubscriptionsPage() {
         <Stat label="Failed payments" value={String(failed)} icon="AlertTriangle" tint="bg-coral-soft text-[#C2392F]" />
       </div>
 
-      <Panel title="Subscriptions" className="mt-4 !p-0">
+      <Panel title="Subscriptions" className="mt-4 overflow-hidden !px-0 !pb-0 [&>div:first-child]:px-4">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="border-y border-line bg-paper/60 text-left text-xs font-bold uppercase tracking-wide text-muted">
@@ -73,7 +73,7 @@ export default async function AdminSubscriptionsPage() {
         </div>
       </Panel>
 
-      <Panel title="Payments" className="mt-4 !p-0">
+      <Panel title="Payments" className="mt-4 overflow-hidden !px-0 !pb-0 [&>div:first-child]:px-4">
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="border-y border-line bg-paper/60 text-left text-xs font-bold uppercase tracking-wide text-muted">

@@ -66,7 +66,7 @@ export default async function SubscriptionPage() {
         </section>
         <section className="rounded-3xl border border-line bg-white p-6">
           <h2 className="font-display text-lg font-bold">{t("sub.usage")}</h2>
-          <div className="mt-4 grid gap-5 sm:grid-cols-2">
+          <div className="mt-4 grid gap-5 sm:grid-cols-3">
             {usage.map((u) => {
               const unlimited = u.max < 0;
               const pct = unlimited || u.max === 0 ? 0 : Math.min(100, (u.used / u.max) * 100);

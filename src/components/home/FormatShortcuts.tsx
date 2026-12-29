@@ -72,7 +72,7 @@ export function FormatShortcuts({ locale, createLabel }: { locale: "en" | "hi"; 
 
   return (
     <div className="relative">
-      <div ref={ref} className="-mx-4 flex snap-x gap-1 overflow-x-auto scroll-smooth px-4 pb-1 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+      <div ref={ref} className="-mx-4 flex snap-x scroll-px-4 gap-1 overflow-x-auto scroll-smooth px-4 pb-1 sm:mx-0 sm:scroll-px-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <Link href="/create" className={item}>
           <span className="grid h-[60px] place-items-center">
             <span className="grid size-14 place-items-center rounded-2xl bg-brand-soft text-brand transition group-hover:-translate-y-1 group-hover:bg-brand group-hover:text-white"><Plus className="size-6" strokeWidth={2.6} /></span>

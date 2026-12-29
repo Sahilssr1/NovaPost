@@ -149,7 +149,7 @@ export function SettingsForms({ user, meta, hasPassword, locale }: { user: U; me
   ];
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-6">
       {/* Profile header */}
       <section className="overflow-hidden rounded-3xl border border-line bg-white">
         <div className="relative h-28 bg-[linear-gradient(120deg,#4A2FC0,#7955E9_45%,#FF6B4A)] sm:h-32">
@@ -163,7 +163,7 @@ export function SettingsForms({ user, meta, hasPassword, locale }: { user: U; me
             </div>
             <div className="min-w-0 flex-1 pb-1">
               <h2 className="truncate font-display text-2xl font-extrabold">{saved.name}</h2>
-              <p className="flex items-center gap-1.5 truncate text-sm text-muted"><Mail className="size-3.5" /> {user.email}</p>
+              <p className="flex items-center gap-1.5 text-sm text-muted"><Mail className="size-3.5 shrink-0" /> <span className="truncate">{user.email}</span></p>
             </div>
             <div className="flex flex-wrap items-center gap-2 pb-1">
               <span className={cn("inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold", meta.paid ? "bg-sun-soft text-[#7A5B00]" : "bg-paper text-muted ring-1 ring-line")}>
@@ -195,7 +195,7 @@ export function SettingsForms({ user, meta, hasPassword, locale }: { user: U; me
       <div className="grid items-start gap-6 lg:grid-cols-[1.35fr_1fr] lg:items-stretch">
         {/* Profile details */}
         <form id="profile" onSubmit={saveProfile} className="contents">
-          <Card icon={User} title={t("set.profile")} sub={t("set.profileSub")} className="flex flex-col">
+          <Card icon={User} title={t("set.profile")} sub={t("set.profileSub")} className="flex min-w-0 flex-col">
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <Row label={t("set.name")} icon={User}>
@@ -239,7 +239,7 @@ export function SettingsForms({ user, meta, hasPassword, locale }: { user: U; me
               </div>
             </div>
             <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-paper p-3.5 pl-4 lg:mt-auto">
-              <div className="min-w-0">
+              <div className="min-w-0 max-w-full">
                 <p className="text-xs font-semibold uppercase tracking-wider text-muted">{t("set.signedIn")}</p>
                 <p className="truncate font-semibold">{user.email}</p>
               </div>

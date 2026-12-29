@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LayoutGrid, List, Search, SlidersHorizontal, X, Heart } from "lucide-react";
-import { TemplateCard, type CardTemplate } from "./TemplateCard";
+import { TemplateCard, TemplateGrid, tileRatio, type CardTemplate } from "./TemplateCard";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { api, cn } from "@/lib/client";
 import { TIERS, TIER_INFO, isTier } from "@/lib/tiers";
@@ -80,7 +80,7 @@ export function TemplateLibrary({ facets, loggedIn, labels, locale }: { facets: 
       const qs = new URLSearchParams();
       for (const k of FILTER_KEYS) if (params[k]) qs.set(k, params[k]);
       qs.set("page", String(p));
-      qs.set("pageSize", "30");
+      qs.set("pageSize", "24"); // full rows with 2, 3 and 4 columns
       try {
         const r = await api<Result>(`/api/templates?${qs}`);
         if (mine !== latest.current) return;
@@ -185,18 +185,19 @@ export function TemplateLibrary({ facets, loggedIn, labels, locale }: { facets: 
         </div>
 
         <div className="mt-6 flex flex-wrap items-center gap-3">
-          <p className="mr-auto text-sm text-muted" aria-live="polite">
+          <p className="mr-auto text-sm text-muted max-sm:order-1 max-sm:basis-[calc(100%-6rem)]" aria-live="polite">
             {loading && !items.length ? L.searching : <><strong className="text-ink">{total.toLocaleString("en-IN")}</strong> {L.templates}{params.q && L.forQ(params.q)}</>}
           </p>
-          <button onClick={() => setFiltersOpen(true)} className="inline-flex items-center gap-2 rounded-full border border-line bg-white px-4 py-2 text-sm font-semibold lg:hidden">
+          <button onClick={() => setFiltersOpen(true)} className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-line bg-white px-4 text-sm font-semibold max-sm:order-3 max-sm:flex-1 lg:hidden">
             <SlidersHorizontal className="size-4" /> {L.filters} {active.length > 0 && <span className="rounded-full bg-brand px-1.5 text-xs text-white">{active.length}</span>}
           </button>
-          <select value={params.sort || "trending"} onChange={(e) => setParam("sort", e.target.value === "trending" ? "" : e.target.value)} className="h-10 rounded-full border border-line bg-white px-4 text-sm font-semibold" aria-label="Sort">
+          <select value={params.sort || "trending"} onChange={(e) => setParam("sort", e.target.value === "trending" ? "" : e.target.value)} className="h-10 rounded-full border border-line bg-white px-4 text-sm font-semibold max-sm:order-3 max-sm:min-w-0 max-sm:flex-1" aria-label="Sort">
             <option value="trending">{L.trending}</option>
             <option value="newest">{L.newest}</option>
             <option value="popular">{L.popular}</option>
           </select>
-          <div className="flex rounded-full border border-line bg-white p-1" role="group" aria-label="View">
+          {/* on phones: the count and this switch in the first row, Filters and the order in the second */}
+          <div className="flex rounded-full border border-line bg-white p-1 max-sm:order-2" role="group" aria-label="View">
             <button onClick={() => setView("grid")} aria-pressed={view === "grid"} className={cn("rounded-full p-1.5", view === "grid" && "bg-ink text-white")} aria-label="Grid view"><LayoutGrid className="size-4" /></button>
             <button onClick={() => setView("list")} aria-pressed={view === "list"} className={cn("rounded-full p-1.5", view === "list" && "bg-ink text-white")} aria-label="List view"><List className="size-4" /></button>
           </div>
@@ -224,10 +225,9 @@ export function TemplateLibrary({ facets, loggedIn, labels, locale }: { facets: 
               <a href="/create" className="rounded-full border border-line bg-white px-5 py-2 font-semibold">{L.blank}</a>
             </EmptyState>
           ) : view === "grid" ? (
-            <div className="columns-2 gap-4 sm:columns-3 xl:columns-4 2xl:columns-5">
-              {items.map((t) => <TemplateCard key={t.id} t={t} labels={labels} />)}
-              {loading && Array.from({ length: 10 }).map((_, i) => <div key={i} className="skeleton mb-4 break-inside-avoid rounded-[var(--radius-card)]" style={{ height: 180 + ((i * 67) % 160) }} />)}
-            </div>
+            <TemplateGrid items={items} labels={labels} className="grid-cols-2 sm:grid-cols-3 xl:grid-cols-4">
+              {loading && Array.from({ length: 12 }).map((_, i) => <div key={i} className="skeleton rounded-[var(--radius-card)]" style={{ aspectRatio: tileRatio(items) }} />)}
+            </TemplateGrid>
           ) : (
             <div className="grid gap-3">
               {items.map((t) => <TemplateCard key={t.id} t={t} layout="list" labels={labels} />)}

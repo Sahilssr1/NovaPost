@@ -109,8 +109,8 @@ export async function SignedInHome({ user }: { user: CurrentUser }) {
             <h2 className="font-display text-2xl font-bold">{t("home.upcoming")}</h2>
             <Link href="/festivals" className="flex items-center gap-1 text-sm font-semibold text-brand">{t("home.seeAll")} <ArrowRight className="size-4" /></Link>
           </div>
-          <div className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">
-            {festivals.map((f) => <div key={f.id} className="w-[280px] shrink-0 snap-start sm:w-auto"><FestivalCard f={f} locale={locale} /></div>)}
+          <div className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 xl:grid-cols-4">
+            {festivals.map((f) => <div key={f.id} className="w-[290px] shrink-0 snap-start sm:w-auto"><FestivalCard f={f} locale={locale} /></div>)}
           </div>
         </section>
       )}

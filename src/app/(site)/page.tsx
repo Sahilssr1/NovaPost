@@ -119,7 +119,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <div className="mx-auto max-w-[1320px] px-4 sm:px-6">
           <SectionHead eyebrow={L("Festival calendar", "त्योहार कैलेंडर")} title={t("home.festivals")} sub={t("home.festivalsSub")} href="/festivals" linkLabel={L("Full calendar", "पूरा कैलेंडर")} />
           <div className="-mx-4 flex gap-4 overflow-x-auto px-4 pb-4 scrollbar-none sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 lg:grid-cols-4">
-            {festivals.map((f) => <FestivalCard key={f.id} f={f} locale={locale} />)}
+            {festivals.map((f) => <div key={f.id} className="w-[290px] shrink-0 sm:w-auto"><FestivalCard f={f} locale={locale} /></div>)}
           </div>
         </div>
       </section>
@@ -197,10 +197,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <SectionHead eyebrow={L("Pricing", "प्राइसिंग")} title={L("Start free. Upgrade when you grow.", "मुफ़्त शुरू करें। बढ़ने पर अपग्रेड करें।")} href="/pricing" linkLabel={L("Compare plans", "प्लान की तुलना करें")} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             {plans.map((p) => (
-              <Link key={p.id} href="/pricing" className={`rounded-3xl p-6 transition hover:-translate-y-1 ${p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white"}`}>
+              <Link key={p.id} href="/pricing" className={`flex flex-col rounded-3xl p-6 transition hover:-translate-y-1 ${p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white"}`}>
                 <p className="font-display text-xl font-bold">{p.name}</p>
                 <p className={`text-sm ${p.highlight ? "text-white/70" : "text-muted"}`}>{p.tagline && dbText(p.tagline, locale)}</p>
-                <p className="mt-5 font-display text-4xl font-extrabold">
+                <p className="mt-auto pt-5 font-display text-4xl font-extrabold">
                   {p.priceMonthlyPaise ? formatINR(p.priceMonthlyPaise) : "₹0"}
                   <span className={`text-base font-semibold ${p.highlight ? "text-white/70" : "text-muted"}`}>{L("/mo", "/महीना")}</span>
                 </p>

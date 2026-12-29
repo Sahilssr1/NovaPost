@@ -16,13 +16,13 @@ export const dynamic = "force-dynamic";
 
 function Row({ name, ok, okText = "Connected", offText, where }: { name: string; ok: boolean; okText?: string; offText: string; where?: string }) {
   return (
-    <li className="flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
-      <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-bold ${ok ? "bg-mint-soft text-[#0F6B4F]" : "bg-ink/5 text-muted"}`}>
+    <li className="grid grid-cols-[6.75rem_minmax(0,1fr)] items-start gap-x-3 gap-y-0.5 py-3">
+      <span className={`inline-flex items-center gap-1.5 justify-self-start whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${ok ? "bg-mint-soft text-[#0F6B4F]" : "bg-ink/5 text-muted"}`}>
         <span className={`size-1.5 rounded-full ${ok ? "bg-[#12B76A]" : "bg-muted"}`} aria-hidden />
         {ok ? okText : "Off"}
       </span>
       <span className="font-semibold">{name}</span>
-      {!ok && <span className="w-full text-xs text-muted sm:ml-auto sm:w-auto">{offText}{where && <> — set <code className="rounded bg-ink/5 px-1">{where}</code> in .env</>}</span>}
+      {!ok && <span className="col-start-2 text-xs text-muted">{offText}{where && <> — set <code className="break-words rounded bg-ink/5 px-1">{where}</code> in .env</>}</span>}
     </li>
   );
 }

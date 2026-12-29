@@ -65,9 +65,9 @@ export function CreateDesign() {
         )}
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {FORMATS.map((f) => (
-            <button key={f.key} onClick={() => create({ format: f.key })} className="rounded-2xl p-4 text-left transition hover:-translate-y-0.5 hover:shadow-card" style={{ background: f.tint }}>
+            <button key={f.key} onClick={() => create({ format: f.key })} className="rounded-2xl p-4 text-left text-[#101828] transition hover:-translate-y-0.5 hover:shadow-card" style={{ background: f.tint }}>
               <p className="font-bold">{f.name}</p>
-              <p className="text-xs text-ink/60">{f.width} × {f.height}{f.video ? " · video" : ""}</p>
+              <p className="text-xs opacity-65">{f.width} × {f.height}{f.video ? " · video" : ""}</p>
             </button>
           ))}
         </div>

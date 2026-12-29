@@ -30,7 +30,29 @@ export type CardTemplate = {
 };
 
 
-export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; layout?: "grid" | "list"; labels?: { use: string; free: string; premium: string } }) {
+type Labels = { use: string; free: string; premium: string };
+
+const ratio = (t: CardTemplate) => t.width / t.height;
+const near = (a: number, b: number) => Math.abs(a - b) < 0.02;
+/** Shape of the picture boxes in one grid: the designs' own shape when they all share it, else 4:5 for every card so rows line up. */
+export const tileRatio = (items: CardTemplate[]) => (items.length && items.every((t) => near(ratio(t), ratio(items[0]))) ? ratio(items[0]) : 4 / 5);
+
+/** Rows of template cards with equal boxes: tops, pictures and names line up whatever the design sizes are. */
+export function TemplateGrid({ items, labels, className, itemClass, children }: { items: CardTemplate[]; labels?: Labels; className: string; itemClass?: string[]; children?: React.ReactNode }) {
+  const tile = tileRatio(items);
+  return (
+    <div className={cn("grid gap-x-4 gap-y-6", className)}>
+      {items.map((t, i) => (
+        <div key={t.id} className={cn("min-w-0", itemClass?.[i])}>
+          <TemplateCard t={t} labels={labels} tile={tile} />
+        </div>
+      ))}
+      {children}
+    </div>
+  );
+}
+
+export function TemplateCard({ t, layout = "grid", labels, tile }: { t: CardTemplate; layout?: "grid" | "list"; labels?: Labels; tile?: number }) {
   const [fav, setFav] = useState(!!t.favorite);
   const [loaded, setLoaded] = useState(false);
   const toast = useToast();
@@ -79,14 +101,17 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
     );
   }
 
+  const box = tile ?? ratio(t);
+  // a design of another shape is shown whole, in the middle of the box
+  const fills = near(box, ratio(t));
   return (
-    <div className="group mb-4 break-inside-avoid">
+    <div className="group">
       <div className="relative overflow-hidden rounded-[var(--radius-card)] bg-white shadow-card ring-1 ring-ink/5 transition duration-300 group-hover:-translate-y-1 group-hover:shadow-lift">
         {/* the whole picture opens the template: one tap on phones (the button below only shows on hover) */}
-        <Link href={`/create?template=${t.id}`} prefetch={false} tabIndex={-1} aria-label={`${L.use}: ${t.title}`} className="relative block w-full" style={{ aspectRatio: `${t.width} / ${t.height}` }}>
+        <Link href={`/create?template=${t.id}`} prefetch={false} tabIndex={-1} aria-label={`${L.use}: ${t.title}`} className={cn("relative block w-full", !fills && "bg-[#F1EFF7]")} style={{ aspectRatio: box }}>
           {!loaded && <div className="skeleton absolute inset-0" />}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={thumbSrc(t)} alt={t.title} loading="lazy" decoding="async" onLoad={() => setLoaded(true)} className="absolute inset-0 size-full object-cover" />
+          <img src={thumbSrc(t)} alt={t.title} loading="lazy" decoding="async" onLoad={() => setLoaded(true)} className={cn("absolute", fills ? "inset-0 size-full object-cover" : "inset-3 m-auto max-h-[calc(100%-1.5rem)] max-w-[calc(100%-1.5rem)] rounded-md shadow-sm")} />
         </Link>
         <div className="pointer-events-none absolute left-2.5 top-2.5 flex gap-1.5">
           {paid && TierIcon && (
@@ -96,7 +121,8 @@ export function TemplateCard({ t, layout = "grid", labels }: { t: CardTemplate; 
           )}
           {t.kind === "VIDEO" && (
             <span className="inline-flex items-center gap-1 rounded-full bg-night/85 px-2 py-0.5 text-[11px] font-bold text-white">
-              <Play className="size-3 fill-white" /> Video
+              {/* two labels and the heart don't fit on a phone card: only the icon then */}
+              <Play className="size-3 fill-white" /> <span className={cn(paid && TierIcon && "max-sm:sr-only")}>Video</span>
             </span>
           )}
         </div>

@@ -121,23 +121,28 @@ export function PricingTable({ plans, currentPlan, running = null, paymentsEnabl
           const price = yearly ? p.priceYearlyPaise : p.priceMonthlyPaise;
           const isCurrent = currentPlan === p.code;
           return (
-            <div key={p.id} className={cn("relative flex flex-col rounded-[2rem] p-6", p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white")}>
+            <div key={p.id} className={cn("relative row-span-5 grid grid-rows-subgrid gap-y-0 rounded-[2rem] p-6 xl:px-5", p.highlight ? "bg-brand text-white shadow-lift" : "border border-line bg-white")}>
               {p.highlight && (
                 <span className="absolute -top-3 left-7 inline-flex items-center gap-1 rounded-full bg-sun px-3 py-1 text-xs font-extrabold text-ink">
                   <Sparkles className="size-3" /> {t("plan.popular")}
                 </span>
               )}
-              <h2 className="font-display text-2xl font-bold">{p.name}</h2>
-              <p className={cn("mt-1 text-sm", p.highlight ? "text-white/75" : "text-muted")}>{p.tagline && dbText(p.tagline, locale)}</p>
+              {/* five parts on the shared rows of the grid: prices, credits, lists and buttons line up between the cards */}
+              <div>
+                <h2 className="font-display text-2xl font-bold">{p.name}</h2>
+                <p className={cn("mt-1 text-sm", p.highlight ? "text-white/75" : "text-muted")}>{p.tagline && dbText(p.tagline, locale)}</p>
+              </div>
+              <div>
               <p className="mt-5 font-display text-4xl font-extrabold tracking-tight">
                 {price ? formatINR(price) : "₹0"}
                 <span className={cn("text-base font-semibold", p.highlight ? "text-white/70" : "text-muted")}>{price ? t(yearly ? "plan.perYear" : "plan.perMonth") : ""}</span>
               </p>
               {yearly && price > 0 && <p className={cn("text-xs", p.highlight ? "text-white/70" : "text-muted")}>≈ {formatINR(Math.round(price / 12))}{t("plan.perMonth")}</p>}
-              <p className={cn("mt-4 inline-flex w-fit items-center gap-1.5 rounded-full px-3 py-1 text-sm font-bold", p.highlight ? "bg-white/15 text-sun" : "bg-sun-soft text-[#8A5A00]")}>
-                <Coins className="size-4" /> {p.monthlyCredits > 0 ? t("plan.creditsMonth", { n: p.monthlyCredits.toLocaleString("en-IN") }) : t("plan.welcome")}
+              </div>
+              <p className={cn("mt-4 inline-flex w-fit items-center gap-1.5 self-start rounded-full px-3 py-1 text-sm font-bold xl:px-2.5 xl:text-xs", p.highlight ? "bg-white/15 text-sun" : "bg-sun-soft text-[#8A5A00]")}>
+                <Coins className="size-4 shrink-0" /> {p.monthlyCredits > 0 ? t("plan.creditsMonth", { n: p.monthlyCredits.toLocaleString("en-IN") }) : t("plan.welcome")}
               </p>
-              <ul className="mt-6 flex-1 space-y-3">
+              <ul className="mt-6 space-y-3">
                 {p.features.filter(showFeature).map((f) => (
                   <li key={f} className="flex gap-2.5 text-[15px]">
                     <Check className={cn("mt-0.5 size-5 shrink-0", p.highlight ? "text-sun" : "text-[#0F7B5C]")} /> {dbText(f, locale)}

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, ImageOff } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { formatIndia } from "@/lib/india-time";
@@ -38,6 +38,7 @@ export default async function DownloadsPage() {
           {items.map((d) => (
             <li key={d.id} className="flex items-center gap-3 p-3 sm:gap-4 sm:px-5">
               <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#EEEAF8]">
+                {!d.design && <ImageOff className="size-5 text-muted" aria-hidden />}
                 {d.design && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img decoding="async" src={d.design.thumbnailUrl ?? `/api/designs/${d.design.id}/preview?v=${d.design.updatedAt.getTime()}`} alt="" loading="lazy" className="max-h-full max-w-full object-contain" />
@@ -51,10 +52,13 @@ export default async function DownloadsPage() {
                   {formatIndia(d.createdAt, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }, dateLocale(locale))}<span className="max-sm:hidden"> · {d.scale}×</span>
                 </p>
               </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold max-sm:hidden ${TONE[d.format] ?? "bg-paper"}`}>{type(d.format)}</span>
-              {d.design && !d.design.deletedAt && (
-                <Link href={`/editor/${d.design.id}`} className="shrink-0 rounded-full border border-line px-3.5 py-2 text-sm font-semibold hover:border-ink sm:py-1.5">{t("dl.open")}</Link>
-              )}
+              <span className={`w-14 shrink-0 rounded-full py-1 text-center text-xs font-bold max-sm:hidden ${TONE[d.format] ?? "bg-paper"}`}>{type(d.format)}</span>
+              {/* same width on every row, so the file types line up when a design is gone */}
+              <span className="flex shrink-0 justify-end sm:w-20">
+                {d.design && !d.design.deletedAt && (
+                  <Link href={`/editor/${d.design.id}`} className="rounded-full border border-line px-3.5 py-2 text-sm font-semibold hover:border-ink sm:py-1.5">{t("dl.open")}</Link>
+                )}
+              </span>
             </li>
           ))}
         </ul>

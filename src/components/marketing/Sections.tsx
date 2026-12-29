@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ArrowRight, CalendarDays } from "lucide-react";
 import { FORMATS } from "@/lib/design/formats";
 import { DynamicIcon } from "@/components/ui/DynamicIcon";
-import { TemplateCard, type CardTemplate } from "@/components/templates/TemplateCard";
+import { TemplateGrid, type CardTemplate } from "@/components/templates/TemplateCard";
 import { thumbSrc } from "@/lib/thumbs";
 import { formatIndia, indiaDaysUntil } from "@/lib/india-time";
 import { Reveal } from "./Reveal";
@@ -65,12 +65,12 @@ export function QuickCreate({ locale, previews }: { locale: "en" | "hi"; preview
                   </div>
                 )}
               </div>
-              <div className="flex items-end justify-between gap-2 bg-white/85 px-4 py-3">
+              <div className="flex flex-1 items-start justify-between gap-2 bg-white/85 px-4 py-3">
                 <div className="min-w-0">
                   <p className="font-bold leading-tight">{locale === "hi" ? f.nameHi : f.name}</p>
                   <p className="text-xs font-medium text-ink/60">{f.width} × {f.height}</p>
                 </div>
-                <ArrowRight className="mb-0.5 hidden size-4 shrink-0 text-ink/40 xl:block transition group-hover:translate-x-0.5 group-hover:text-ink" />
+                <ArrowRight className="mt-0.5 hidden size-4 shrink-0 text-ink/40 xl:block transition group-hover:translate-x-0.5 group-hover:text-ink" />
               </div>
             </Link>
           </Reveal>
@@ -81,12 +81,15 @@ export function QuickCreate({ locale, previews }: { locale: "en" | "hi"; preview
 }
 
 export function TemplateRow({ items, labels }: { items: CardTemplate[]; labels: { use: string; free: string; premium: string } }) {
+  const full = (cols: number) => (items.length > cols ? items.length - (items.length % cols) : items.length);
   return (
-    <div className="columns-2 gap-4 sm:columns-3 lg:columns-5">
-      {items.map((t) => (
-        <TemplateCard key={t.id} t={t} labels={labels} />
-      ))}
-    </div>
+    <TemplateGrid
+      items={items}
+      labels={labels}
+      className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
+      // only full rows: a single card alone in the last row looks like a mistake
+      itemClass={items.map((_, i) => [i >= full(2) && "max-sm:hidden", i >= full(3) && "sm:max-lg:hidden", i >= full(5) && "lg:hidden"].filter(Boolean).join(" "))}
+    />
   );
 }
 
@@ -108,9 +111,9 @@ export function FestivalCard({ f, locale }: { f: FestivalWithTemplates; locale: 
   const hi = locale === "hi";
   const when = days === 0 ? (hi ? "आज" : "Today") : days === 1 ? (hi ? "कल" : "Tomorrow") : hi ? `${days} दिन में` : `In ${days} days`;
   return (
-    <Link href={`/templates?festival=${f.slug}`} className="group flex w-[290px] shrink-0 flex-col overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-lift sm:w-auto">
+    <Link href={`/templates?festival=${f.slug}`} className="group flex h-full w-full flex-col overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-lift">
       <div className="flex items-start gap-4 p-5">
-        <div className="grid w-16 shrink-0 place-items-center rounded-2xl py-2 text-white" style={{ background: f.color ?? "#7955E9" }}>
+        <div className="grid w-16 shrink-0 place-items-center rounded-2xl py-2 ring-1 ring-inset ring-ink/10" style={{ background: f.color ?? "#7955E9", color: inkOn(f.color ?? "#7955E9") }}>
           <span className="text-2xl font-extrabold leading-none">{formatIndia(f.date, { day: "numeric" })}</span>
           <span className="text-xs font-bold uppercase">{formatIndia(f.date, { month: "short" }, hi ? "hi-IN" : "en-IN")}</span>
         </div>
@@ -155,6 +158,12 @@ export function BusinessGrid({ industries, locale }: { industries: { slug: strin
       ))}
     </div>
   );
+}
+
+/** Dark letters on light colours (Republic Day is white), white letters on the rest. */
+function inkOn(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  return 0.299 * ((n >> 16) & 255) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 165 ? "#101828" : "#ffffff";
 }
 
 function shade(hex: string) {
