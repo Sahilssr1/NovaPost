@@ -1,11 +1,13 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
+import { Modal } from "@/components/ui/Modal";
 import { Select, Textarea } from "@/components/ui/Field";
 import { Panel, dateTimeIN } from "@/components/admin/ui";
 import { TIERS, TIER_INFO, type Tier } from "@/lib/tiers";
+import { drawThumbnail, saveThumbnail } from "@/lib/design/import/thumbnail";
 
 type Opt = { id: string; name: string };
 type Item = {
@@ -46,11 +48,30 @@ function ReviewCard({ t, options, onDone }: { t: Item; options: { categories: Op
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState<"approve" | "reject" | null>(null);
   const creator = t.createdBy?.creatorProfile;
+  // the real picture with photos and fonts, drawn here once the card comes into view; it becomes the thumbnail when published
+  const [shot, setShot] = useState<string | null>(null);
+  const [shotError, setShotError] = useState("");
+  const [big, setBig] = useState(false);
+  const card = useRef<HTMLDivElement>(null);
+  const draw = useCallback(() => {
+    setShotError("");
+    drawThumbnail(t.id).then(setShot, (e: Error) => setShotError(e.message));
+  }, [t.id]);
+  useEffect(() => {
+    const seen = new IntersectionObserver((es) => {
+      if (!es.some((e) => e.isIntersecting)) return;
+      seen.disconnect();
+      draw();
+    }, { rootMargin: "300px" });
+    if (card.current) seen.observe(card.current);
+    return () => seen.disconnect();
+  }, [draw]);
 
   const act = async (action: "approve" | "reject") => {
     if (action === "reject" && !note.trim()) return toast.info("Write what the creator should change.");
     setBusy(action);
     try {
+      if (action === "approve" && shot) await saveThumbnail(t.id, shot);
       await api("/api/admin/creators/review", { method: "POST", json: { templateId: t.id, action, tier, categoryId: cat || null, festivalId: fest || null, industryId: ind || null, note: note.trim() || undefined } });
       toast.success(action === "approve" ? `“${t.title}” is live` : "Sent back to the creator");
       onDone();
@@ -63,10 +84,28 @@ function ReviewCard({ t, options, onDone }: { t: Item; options: { categories: Op
   return (
     <Panel>
       <div className="grid gap-5 md:grid-cols-[minmax(0,320px)_1fr]">
-        <a href={`/api/templates/${t.id}/preview?w=800`} target="_blank" rel="noopener noreferrer" className="grid aspect-square place-items-center overflow-hidden rounded-xl bg-paper ring-1 ring-line" aria-label={`Open a large preview of ${t.title}`}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/api/templates/${t.id}/preview?w=640`} alt="" className="max-h-full max-w-full object-contain" />
-        </a>
+        <div ref={card} className="grid aspect-square place-items-center overflow-hidden rounded-xl bg-paper ring-1 ring-line">
+          {shot ? (
+            <button type="button" onClick={() => setBig(true)} className="grid size-full cursor-zoom-in place-items-center" aria-label={`Open a large preview of ${t.title}`}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={shot} alt={t.title} className="max-h-full max-w-full object-contain" />
+            </button>
+          ) : shotError ? (
+            <div className="p-5 text-center text-sm">
+              <p className="font-semibold text-[#C2392F]">The design can&apos;t be shown, so it can&apos;t be published.</p>
+              <p className="mt-1 text-muted">{shotError}</p>
+              <Button size="sm" variant="outline" className="mt-3" onClick={draw}>Try again</Button>
+            </div>
+          ) : (
+            <div className="skeleton size-full" />
+          )}
+        </div>
+        {shot && (
+          <Modal open={big} onClose={() => setBig(false)} title={t.title} width="max-w-3xl">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={shot} alt={t.title} className="mx-auto max-h-[80dvh] max-w-full object-contain p-4" />
+          </Modal>
+        )}
         <div className="min-w-0 space-y-4">
           <div>
             <h2 className="font-display text-lg font-bold">{t.title}</h2>
@@ -98,7 +137,7 @@ function ReviewCard({ t, options, onDone }: { t: Item; options: { categories: Op
           </label>
           <p className="text-xs text-muted">Check: is it original (not copied from Canva or Google), are the spellings right, does every image look sharp, and is there no one else's logo or brand?</p>
           <div className="flex flex-wrap gap-3">
-            <Button onClick={() => act("approve")} loading={busy === "approve"} disabled={!!busy || creator?.status !== "APPROVED"}>Publish as {TIER_INFO[tier].label}</Button>
+            <Button onClick={() => act("approve")} loading={busy === "approve"} disabled={!!busy || !shot || creator?.status !== "APPROVED"}>Publish as {TIER_INFO[tier].label}</Button>
             <Button variant="outline" onClick={() => act("reject")} loading={busy === "reject"} disabled={!!busy}>Send back</Button>
           </div>
         </div>

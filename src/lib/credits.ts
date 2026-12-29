@@ -122,7 +122,7 @@ export async function chargeDownload(userId: string, cost: number, label: string
     if (!r.count) throw new HttpError(409, "Your balance just changed. Please try again.", "CREDITS_CHANGED");
     const d = await record(tx);
     if (cost > 0) await tx.creditTxn.create({ data: { userId, delta: -cost, reason: "DOWNLOAD", note: label, downloadId: d.id, balance: u.credits + u.planCredits - cost } });
-    return { downloadId: d.id, balance: u.credits + u.planCredits - cost };
+    return { downloadId: d.id, balance: u.credits + u.planCredits - cost, fromPlan, fromWallet };
   });
 }
 

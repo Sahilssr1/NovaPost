@@ -1,12 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Contact, LegalPage } from "@/components/legal/LegalPage";
+import { getCreatorConfig } from "@/lib/creators";
+import { rupees } from "@/lib/creator-rules";
 
 export const metadata: Metadata = { title: "Terms of Service", description: "The rules for using Kalavix." };
+export const dynamic = "force-dynamic"; // the creator rates can change in Admin
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const cfg = await getCreatorConfig();
   return (
-    <LegalPage title="Terms of Service" updated="27 December 2026">
+    <LegalPage title="Terms of Service" updated="29 December 2026">
       <p>These terms apply to your use of Kalavix (kalavix.in). By creating an account or using the website, you agree to them. Please also read our <Link href="/privacy">Privacy Policy</Link>.</p>
 
       <section>
@@ -40,6 +44,21 @@ export default function TermsPage() {
           <li>Refunds and cancellations follow our <Link href="/refund-policy">Refund & Cancellation Policy</Link>. For a payment problem, contact us at <Contact />.</li>
           <li>Credits are used for downloads, have no cash value and can’t be transferred. The free welcome credits are given once per email address.</li>
           <li>We may change prices in future; changes won’t affect a period you have already paid for.</li>
+        </ul>
+      </section>
+
+      <section id="creators" className="scroll-mt-24">
+        <h2>Creator program</h2>
+        <p>These extra terms apply if you apply to become a Kalavix creator and send us designs.</p>
+        <ul>
+          <li><b>Your work.</b> Send only designs you made yourself from a blank page, with photos, fonts and logos you are allowed to use for business. If someone shows us that a design copies their work, we may remove it and cancel its unpaid earnings.</li>
+          <li><b>Permission.</b> You keep the ownership of your designs. You allow Kalavix to show, edit, translate, resize and offer them as templates, and allow our users to use them in their own designs. This continues for templates that are already live if you leave the program or delete your account, so that customers’ designs keep working.</li>
+          <li><b>Review.</b> We decide which designs go live, their tier, and when to take one down.</li>
+          <li><b>Earnings.</b> You earn when a customer who has paid Kalavix downloads your template using credits: the amount for its tier on the <Link href="/creators">creators page</Link>, but never more than {cfg.sharePercent}% of what that customer paid for the credits used. Free credits count as ₹0. Each customer counts once per template. Your own downloads don’t count.</li>
+          <li><b>Hold and refunds.</b> Earnings are held for {cfg.holdDays} days. If the customer’s payment is refunded, or the downloads were made to create false earnings, we cancel the earnings that are not paid out yet.</li>
+          <li><b>Payouts.</b> We pay monthly to your UPI ID once at least {rupees(cfg.minPayoutPaise)} is ready. You are responsible for giving the right UPI ID and PAN. We hold back tax where Indian law requires it, and you are responsible for your own taxes.</li>
+          <li><b>Changes.</b> We may change the rates or end the program. New rates apply to later downloads only. We pay what you had already earned under these terms.</li>
+          <li><b>Pausing.</b> We may pause creator accounts that break these rules.</li>
         </ul>
       </section>
 

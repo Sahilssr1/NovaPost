@@ -37,18 +37,17 @@ async function embeddedFonts(svg: string): Promise<string> {
 }
 
 /**
- * Draws the server preview with its pictures and fonts put inside, and saves it as the template's thumbnail.
- * Opening the template in the editor later replaces it with an exact one.
- * Throws when a picture of the design can't be loaded, so a half-empty thumbnail is never saved.
+ * Draws the server preview with its pictures and fonts put inside.
+ * Throws when a picture of the design can't be loaded, so nobody sees or saves a half-empty one.
  */
-export async function makeThumbnail(id: string): Promise<string> {
+export async function drawThumbnail(id: string): Promise<string> {
   const res = await fetch(`/api/templates/${id}/preview?w=720`, { cache: "no-store" });
   if (!res.ok) throw new Error("The preview couldn't be loaded.");
   let svg = await res.text();
   const fonts = await embeddedFonts(svg);
-  for (const u of new Set([...svg.matchAll(/href="(\/uploads\/[^"]+)"/g)].map((m) => m[1]))) {
-    const r = await fetch(u);
-    const blob = r.ok ? await r.blob() : null;
+  for (const u of new Set([...svg.matchAll(/href="((?:https?:\/)?\/[^"]+)"/g)].map((m) => m[1]))) {
+    const r = await fetch(u.replace(/&amp;/g, "&")).catch(() => null);
+    const blob = r?.ok ? await r.blob() : null;
     if (!blob?.type.startsWith("image/")) throw new Error("A picture in this design is missing. Import the file again.");
     svg = svg.split(`"${u}"`).join(`"${await toDataUrl(blob)}"`);
   }
@@ -68,10 +67,17 @@ export async function makeThumbnail(id: string): Promise<string> {
       await new Promise((r) => setTimeout(r, 120));
       ctx.drawImage(img, 0, 0, c.width, c.height);
     }
-    const dataUrl = c.toDataURL("image/jpeg", 0.85);
-    await api(`/api/admin/templates/${id}/thumbnail`, { method: "POST", json: { dataUrl } });
-    return dataUrl;
+    return c.toDataURL("image/jpeg", 0.85);
   } finally {
     URL.revokeObjectURL(src);
   }
+}
+
+export const saveThumbnail = (id: string, dataUrl: string) => api(`/api/admin/templates/${id}/thumbnail`, { method: "POST", json: { dataUrl } });
+
+/** Draws the template and saves it as its thumbnail. Opening the template in the editor later replaces it with an exact one. */
+export async function makeThumbnail(id: string): Promise<string> {
+  const dataUrl = await drawThumbnail(id);
+  await saveThumbnail(id, dataUrl);
+  return dataUrl;
 }

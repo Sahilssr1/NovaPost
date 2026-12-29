@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { ExternalLink } from "lucide-react";
+import { AlertTriangle, ExternalLink } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/Confirm";
@@ -15,6 +15,7 @@ type Creator = {
   user: { email: string; name: string; createdAt: string };
   balance: { heldPaise: number; availablePaise: number; paidPaise: number; downloads: number };
   liveTemplates: number;
+  sameAs: { name: string; what: string }[];
 };
 const TABS = [
   { key: "PENDING", label: "Applications" },
@@ -99,6 +100,12 @@ export function CreatorsAdmin() {
                   {c.status === "APPROVED" && <Button size="sm" variant="outline" onClick={() => decide(c, "SUSPENDED")}>Pause</Button>}
                 </div>
               </div>
+              {c.sameAs.length > 0 && (
+                <p className="mt-3 flex gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-200" role="alert">
+                  <AlertTriangle className="mt-0.5 size-4 shrink-0" />
+                  <span><b>Check before approving:</b> {c.sameAs.map((s) => `same ${s.what} as ${s.name}`).join("; ")}.</span>
+                </p>
+              )}
               {c.bio && <p className="mt-3 text-sm">{c.bio}</p>}
               <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 <Row k="UPI ID" v={<span className="font-mono">{c.upiId}</span>} />
@@ -134,6 +141,7 @@ function ConfigPanel({ config, onSaved }: { config: CreatorConfig; onSaved: (c: 
   const toRs = (p: number) => String(p / 100);
   const [f, setF] = useState({
     enabled: config.enabled,
+    share: String(config.sharePercent),
     holdDays: String(config.holdDays),
     min: toRs(config.minPayoutPaise),
     royalty: Object.fromEntries(TIERS.map((t) => [t, toRs(config.royaltyPaise[t])])) as Record<(typeof TIERS)[number], string>,
@@ -144,11 +152,13 @@ function ConfigPanel({ config, onSaved }: { config: CreatorConfig; onSaved: (c: 
     e.preventDefault();
     const next: CreatorConfig = {
       enabled: f.enabled,
+      sharePercent: Number(f.share),
       holdDays: Number(f.holdDays),
       minPayoutPaise: paise(f.min),
       royaltyPaise: Object.fromEntries(TIERS.map((t) => [t, paise(f.royalty[t])])) as CreatorConfig["royaltyPaise"],
     };
-    if ([next.holdDays, next.minPayoutPaise, ...Object.values(next.royaltyPaise)].some((v) => !Number.isFinite(v) || v < 0)) return toast.info("Enter numbers only.");
+    if ([next.sharePercent, next.holdDays, next.minPayoutPaise, ...Object.values(next.royaltyPaise)].some((v) => !Number.isFinite(v) || v < 0)) return toast.info("Enter numbers only.");
+    if (next.sharePercent < 1 || next.sharePercent > 100) return toast.info("The share must be between 1 and 100.");
     setBusy(true);
     try {
       const r = await api<{ config: CreatorConfig }>("/api/admin/creators", { method: "PUT", json: next });
@@ -165,7 +175,7 @@ function ConfigPanel({ config, onSaved }: { config: CreatorConfig; onSaved: (c: 
       <form onSubmit={save} className="space-y-4">
         <Toggle checked={f.enabled} onChange={(v) => setF({ ...f, enabled: v })} label="Accept applications and submissions" />
         <fieldset>
-          <legend className="text-sm font-semibold">Creator earns per paid download (₹)</legend>
+          <legend className="text-sm font-semibold">Most a creator earns per paid download (₹)</legend>
           <div className="mt-2 grid grid-cols-2 gap-3">
             {TIERS.map((t) => (
               <label key={t} className="text-xs font-semibold text-muted">
@@ -174,8 +184,12 @@ function ConfigPanel({ config, onSaved }: { config: CreatorConfig; onSaved: (c: 
               </label>
             ))}
           </div>
-          <p className="mt-2 text-xs text-muted">Changes apply to new downloads only.</p>
         </fieldset>
+        <label className="block text-xs font-semibold text-muted">
+          Never more than this share of what the customer paid (%)
+          <Input inputMode="numeric" value={f.share} onChange={(e) => setF({ ...f, share: e.target.value })} className="mt-1" />
+        </label>
+        <p className="text-xs text-muted">Example: on a ₹999 plan with 4,000 credits, 1 credit is worth ₹0.25. At {f.share || "…"}% the creator gets at most ₹{((25 * (Number(f.share) || 0)) / 100 / 100).toFixed(2)} for a 1-credit download. A customer counts once per template. Changes apply to new downloads only.</p>
         <div className="grid grid-cols-2 gap-3">
           <label className="text-xs font-semibold text-muted">Hold (days)<Input inputMode="numeric" value={f.holdDays} onChange={(e) => setF({ ...f, holdDays: e.target.value })} className="mt-1" /></label>
           <label className="text-xs font-semibold text-muted">Minimum payout (₹)<Input inputMode="decimal" value={f.min} onChange={(e) => setF({ ...f, min: e.target.value })} className="mt-1" /></label>

@@ -4,6 +4,7 @@ import {
   UserPlus, Users, type LucideIcon,
 } from "lucide-react";
 import { getAdminStats } from "@/lib/admin-stats";
+import { creatorTodo } from "@/lib/creators";
 import { requireAdmin } from "@/lib/auth";
 import { formatINR } from "@/lib/plans";
 import { getFormat } from "@/lib/design/formats";
@@ -64,7 +65,8 @@ const ENOUGH = 3;
 
 export default async function AdminOverview() {
   const user = await requireAdmin();
-  const s = await getAdminStats();
+  const [s, todo] = await Promise.all([getAdminStats(), creatorTodo()]);
+  const full = user.role === "ADMIN";
   const { href } = await adminLinks();
   const t = s.totals;
   const today = s.today, yest = s.yesterday;
@@ -122,7 +124,19 @@ export default async function AdminOverview() {
               {t.pendingReview > 0 && (
                 <Link href={href("/admin/creators/review")} className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs ring-1 ring-brand/15 hover:ring-brand/40">
                   <Palette className="size-3.5 text-brand" />
-                  <span><b className="font-semibold">{t.pendingReview}</b> creator designs to review</span>
+                  <span><b className="font-semibold">{t.pendingReview}</b> creator design{t.pendingReview === 1 ? "" : "s"} to review</span>
+                </Link>
+              )}
+              {full && todo.applications > 0 && (
+                <Link href={href("/admin/creators")} className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs ring-1 ring-brand/15 hover:ring-brand/40">
+                  <UserPlus className="size-3.5 text-brand" />
+                  <span><b className="font-semibold">{todo.applications}</b> creator application{todo.applications === 1 ? "" : "s"}</span>
+                </Link>
+              )}
+              {full && todo.payouts > 0 && (
+                <Link href={href("/admin/creators/payouts")} className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-xs ring-1 ring-brand/15 hover:ring-brand/40">
+                  <IndianRupee className="size-3.5 text-brand" />
+                  <span><b className="font-semibold">{todo.payouts}</b> creator{todo.payouts === 1 ? "" : "s"} to pay</span>
                 </Link>
               )}
             </div>

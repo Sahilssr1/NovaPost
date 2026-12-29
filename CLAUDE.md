@@ -44,9 +44,13 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   overrides in `src/app/globals.css` (`.dark .bg-white` etc.); new colours may need a dark override there.
 - **Creators:** users apply (`/dashboard/creator`), admin approves (Admin → Creators), creators submit designs made
   from a blank page (not from someone else's template) → `PENDING_REVIEW` → staff publish with a tier (Admin → Creator
-  review). Each charged download by a user with ≥1 PAID payment (never the creator) earns a fixed amount per tier
-  (`CreatorEarning`, one per download), held `holdDays` (30), paid monthly by UPI once ≥ ₹500 (Admin → Creator
+  review). The first charged download of a template by each user with ≥1 PAID payment (never the creator) earns the tier's rate, but at
+  most `sharePercent` (40) of what the credits used were worth (`creditsValuePaise`; free credits = ₹0). `CreatorEarning`, held `holdDays` (30), paid monthly by UPI once ≥ ₹500 (Admin → Creator
   payouts, records the UTR). Rates live in the Setting `creators` (`src/lib/creator-rules.ts`, `src/lib/creators.ts`).
+  Refunds: Admin → Creator payouts → "Refunded a customer?" sets unpaid earnings to VOID. Payouts can hold back tax (`tdsPaise`).
+  Submitting copies the creator's pictures to `uploads/templates/creators` (`src/lib/creator-files.ts`). Copies of shared designs carry
+  `page.templateId = "shared:<id>"` (`SHARED_MARK`) and can't be submitted. Creator designs go live only through Creator review (`publishBlock`).
+  Texts (en + hi) in `src/lib/i18n-creator.ts`.
 - **Variant engine** (`src/lib/design/variants.ts`, Admin → Templates → ⋮ → Make variants): one master → colourways
   (OKLCH hue turn of the main colour family; accents like gold, neutrals and photos stay) × sizes (composition scaled +
   centred, backgrounds/frames stretch, edge strips pinned) × languages (AI translation via `translatePosterTexts`, script

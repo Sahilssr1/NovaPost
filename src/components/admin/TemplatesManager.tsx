@@ -57,6 +57,7 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
   const [bulkBusy, setBulkBusy] = useState(false);
   const [bulkNote, setBulkNote] = useState("");
   const [broken, setBroken] = useState<{ id: string; title: string }[]>([]);
+  const [held, setHeld] = useState<{ id: string; title: string; why: string }[]>([]);
   const [size, setSize] = useState("30");
   const togglePick = (id: string) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
@@ -132,11 +133,13 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
 
   async function bulkStatus(live: boolean) {
     setBulkBusy(true);
+    setHeld([]);
     setBroken([]);
     try {
-      const r = await api<{ updated: number; broken: { id: string; title: string }[] }>("/api/admin/templates/bulk", { method: "POST", json: { ids: [...picked], status: live ? "PUBLISHED" : "DRAFT" } });
+      const r = await api<{ updated: number; broken: { id: string; title: string }[]; held: { id: string; title: string; why: string }[] }>("/api/admin/templates/bulk", { method: "POST", json: { ids: [...picked], status: live ? "PUBLISHED" : "DRAFT" } });
       if (r.updated) toast.success(`${r.updated} template${r.updated === 1 ? " is" : "s are"} ${live ? "live" : "back to draft"}`);
       setBroken(r.broken);
+      setHeld(r.held);
       setPicked(new Set());
       load();
     } catch (e) {
@@ -217,6 +220,13 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
           <Plus className="size-4" /> New template
         </button>
       </div>
+
+      {held.length > 0 && (
+        <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-200" role="alert">
+          <p className="font-bold">{held.length} creator design{held.length === 1 ? " was" : "s were"} not changed. Decide on new designs in <Link href={ah("/admin/creators/review")} className="underline">Creator review</Link>.</p>
+          <ul className="mt-1 max-h-40 list-disc overflow-auto pl-5">{held.map((h) => <li key={h.id}>{h.title}: {h.why}</li>)}</ul>
+        </div>
+      )}
 
       {broken.length > 0 && (
         <div className="mb-4 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/10 dark:text-amber-200" role="alert">

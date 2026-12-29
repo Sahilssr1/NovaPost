@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/auth";
 import { AdminNav, type AdminNavItem } from "@/components/admin/AdminNav";
 import { adminLinks } from "@/lib/admin-host-server";
+import { creatorTodo } from "@/lib/creators";
 
 export const metadata = { title: { default: "Admin", template: "%s · Kalavix Admin" }, robots: { index: false } };
 
@@ -8,11 +9,11 @@ export const metadata = { title: { default: "Admin", template: "%s · Kalavix Ad
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
   const full = user.role === "ADMIN";
-  const { href, siteUrl } = await adminLinks();
+  const [{ href, siteUrl }, todo] = await Promise.all([adminLinks(), creatorTodo()]);
   const all: AdminNavItem[] = [
     { href: "/admin", label: "Overview", icon: "LayoutDashboard" },
     { href: "/admin/templates", label: "Templates", icon: "LayoutTemplate", group: "Content" },
-    { href: "/admin/creators/review", label: "Creator review", icon: "ClipboardCheck", group: "Content" },
+    { href: "/admin/creators/review", label: "Creator review", icon: "ClipboardCheck", group: "Content", count: todo.review },
     ...(full
       ? [
           { href: "/admin/catalog/categories", label: "Categories", icon: "Shapes", group: "Content" },
@@ -24,8 +25,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           { href: "/admin/subscriptions", label: "Subscriptions", icon: "Crown", group: "People & money" },
           { href: "/admin/catalog/plans", label: "Plans & pricing", icon: "IndianRupee", group: "People & money" },
           { href: "/admin/catalog/creditPacks", label: "Credit packs", icon: "Coins", group: "People & money" },
-          { href: "/admin/creators", label: "Creators", icon: "Palette", group: "People & money" },
-          { href: "/admin/creators/payouts", label: "Creator payouts", icon: "Wallet", group: "People & money" },
+          { href: "/admin/creators", label: "Creators", icon: "Palette", group: "People & money", count: todo.applications },
+          { href: "/admin/creators/payouts", label: "Creator payouts", icon: "Wallet", group: "People & money", count: todo.payouts },
           { href: "/admin/settings", label: "Settings", icon: "Settings", group: "System" },
         ]
       : []),

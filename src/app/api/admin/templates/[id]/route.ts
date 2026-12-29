@@ -6,6 +6,7 @@ import { templateMetaSchema, tierFields } from "@/lib/admin-templates";
 import { designDocSchema } from "@/lib/design/types";
 import { logActivity } from "@/lib/activity";
 import { storage } from "@/lib/storage";
+import { creatorTemplateSelect, publishBlock } from "@/lib/creators";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -20,9 +21,13 @@ export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const user = await apiStaff();
   const id = (await params).id;
   const body = await parsePatch(req, templateMetaSchema.extend({ design: designDocSchema.optional() }));
-  const existing = await prisma.template.findUnique({ where: { id } });
+  const existing = await prisma.template.findUnique({ where: { id }, include: { createdBy: creatorTemplateSelect.createdBy } });
   if (!existing) throw new HttpError(404, "Template not found");
   const { tags, design, tier, isPremium, ...meta } = body;
+  // creators' designs go live (or back) only through Creator review
+  const block = publishBlock(existing);
+  if (block && meta.status === "PUBLISHED") throw new HttpError(409, `This design can't go live here: ${block}.`);
+  if (existing.status === "PENDING_REVIEW" || existing.status === "REJECTED") delete meta.status;
   const data: Prisma.TemplateUncheckedUpdateInput = { ...meta, ...tierFields({ tier, isPremium }, existing.tier) };
   if (meta.status === "PUBLISHED" && !existing.publishedAt) data.publishedAt = new Date();
   if (design) Object.assign(data, { design: design as unknown as Prisma.InputJsonValue, width: design.width, height: design.height, schemaVersion: design.schemaVersion });

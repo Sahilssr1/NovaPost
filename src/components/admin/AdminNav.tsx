@@ -8,7 +8,14 @@ import { AdminIcon as DynamicIcon } from "@/components/admin/AdminIcon";
 import { cn } from "@/lib/client";
 import { ThemeSwitch } from "@/components/ThemeSwitch";
 
-export type AdminNavItem = { href: string; label: string; icon: string; group?: string };
+export type AdminNavItem = { href: string; label: string; icon: string; group?: string; count?: number };
+
+/** How many things wait on that page. */
+function Waiting({ n, dot }: { n?: number; dot?: boolean }) {
+  if (!n) return null;
+  if (dot) return <span className="absolute right-2 top-1.5 size-2 rounded-full bg-coral"><span className="sr-only">{n} waiting</span></span>;
+  return <span className="relative ml-auto rounded-full bg-coral px-1.5 py-0.5 text-[10px] font-bold leading-none text-white">{n > 99 ? "99+" : n}<span className="sr-only"> waiting</span></span>;
+}
 
 function isOn(pathname: string, href: string, home: string) {
   return href === home ? pathname === home : pathname === href || pathname.startsWith(href + "/");
@@ -97,6 +104,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
                           <DynamicIcon name={it.icon} className="size-3.5" />
                         </span>
                         {closed ? <span className="sr-only">{it.label}</span> : <span className="truncate">{it.label}</span>}
+                        <Waiting n={it.count} dot={closed} />
                       </Link>
                     </li>
                   );
@@ -153,7 +161,7 @@ export function AdminNav({ items, user, siteUrl }: { items: AdminNavItem[]; user
                     aria-current={on ? "page" : undefined}
                     className={cn("flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1.5 text-xs font-semibold transition", on ? "bg-brand text-white" : "text-ink/70 hover:bg-paper")}
                   >
-                    <DynamicIcon name={it.icon} className="size-3.5" /> {it.label}
+                    <DynamicIcon name={it.icon} className="size-3.5" /> {it.label} <Waiting n={it.count} />
                   </Link>
                 </li>
               );

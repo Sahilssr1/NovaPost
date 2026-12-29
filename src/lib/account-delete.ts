@@ -8,6 +8,7 @@ import { hashPassword } from "./auth";
 import { storage } from "./storage";
 import { logActivity } from "./activity";
 import { rememberWelcomeUsed } from "./welcome-credits";
+import { removeSubmissionFiles, uploadsInTemplates } from "./creator-files";
 
 const fileKey = (url?: string | null) => (url?.startsWith("/uploads/") ? url.slice("/uploads/".length) : null);
 
@@ -34,9 +35,13 @@ export async function deleteAccount(userId: string) {
     prisma.design.findMany({ where: { userId }, select: { thumbnailUrl: true } }),
   ]);
   const keys = [...uploads.map((u) => u.storageKey || fileKey(u.url)), ...designs.map((d) => fileKey(d.thumbnailUrl)), fileKey(user.profile?.avatarUrl)].filter(Boolean) as string[];
+  // designs still waiting for review (or sent back) go; live templates stay with Kalavix, so their pictures must stay too
+  const waiting = { createdById: userId, status: { in: ["PENDING_REVIEW", "REJECTED"] }, submittedAt: { not: null } };
+  const submissions = await prisma.template.findMany({ where: waiting, select: { design: true, thumbnailUrl: true } });
 
   await prisma.$transaction([
     ...(user.creditsInitialised ? [prisma.activityLog.create({ data: rememberWelcomeUsed(user.email) })] : []),
+    prisma.template.deleteMany({ where: waiting }),
     prisma.design.deleteMany({ where: { userId } }),
     prisma.upload.deleteMany({ where: { userId } }),
     prisma.brandKit.deleteMany({ where: { userId } }),
@@ -65,8 +70,11 @@ export async function deleteAccount(userId: string) {
   ]);
 
   // files last (the database is the source of truth; a missing file is harmless)
-  await Promise.all(keys.map((k) => storage.remove(k).catch(() => undefined)));
-  const folder = path.join(process.cwd(), "public", "uploads", "users", userId);
-  await rm(folder, { recursive: true, force: true }).catch(() => undefined);
+  const keep = await uploadsInTemplates(userId);
+  await Promise.all([...keys.filter((k) => !keep.has(k)).map((k) => storage.remove(k).catch(() => undefined)), ...submissions.map(removeSubmissionFiles)]);
+  if (![...keep.keys()].some((k) => k.startsWith(`users/${userId}/`))) {
+    const folder = path.join(process.cwd(), "public", "uploads", "users", userId);
+    await rm(folder, { recursive: true, force: true }).catch(() => undefined);
+  }
   await logActivity(userId, "user.deleted", "user", userId);
 }

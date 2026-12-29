@@ -509,7 +509,8 @@ model CreatorEarning {
   tier        String
   amountPaise Int
   availableAt DateTime // can be paid out from this date
-  status      String         @default("EARNED") // EARNED | PAID | VOID
+  status      String         @default("EARNED") // EARNED | PAID | VOID (cancelled, e.g. after a refund)
+  voidReason  String? // why an admin cancelled it
   payoutId    String?
   payout      CreatorPayout? @relation(fields: [payoutId], references: [id], onDelete: SetNull)
   createdAt   DateTime       @default(now())
@@ -523,7 +524,8 @@ model CreatorPayout {
   id          String           @id @default(cuid())
   creatorId   String
   creator     CreatorProfile   @relation(fields: [creatorId], references: [id], onDelete: Cascade)
-  amountPaise Int
+  amountPaise Int // the earnings this payout covers
+  tdsPaise    Int              @default(0) // tax held back from it; the creator was sent amountPaise - tdsPaise
   upiId       String // where it was sent
   reference   String // UPI/bank reference (UTR)
   paidById    String

@@ -20,8 +20,14 @@ export const GET = handler(async (req: Request) => {
     creatorBalances(ids),
     prisma.template.groupBy({ by: ["createdById"], where: { createdById: { in: items.map((c) => c.userId) }, status: "PUBLISHED" }, _count: true }),
   ]);
+  // the same PAN or UPI ID on two accounts can mean one person with several accounts
+  const same = await prisma.creatorProfile.findMany({ where: { OR: [{ pan: { in: items.map((c) => c.pan) } }, { upiId: { in: items.map((c) => c.upiId) } }] }, select: { id: true, displayName: true, pan: true, upiId: true } });
+  const lower = (s: string) => s.toLowerCase();
+  const sameAs = (c: (typeof items)[number]) =>
+    same.filter((o) => o.id !== c.id && (o.pan === c.pan || lower(o.upiId) === lower(c.upiId)))
+      .map((o) => ({ name: o.displayName, what: [o.pan === c.pan && "PAN", lower(o.upiId) === lower(c.upiId) && "UPI ID"].filter(Boolean).join(" and ") }));
   const liveBy = new Map(live.map((l) => [l.createdById, l._count]));
-  return ok({ items: items.map((c) => ({ ...c, balance: bal[c.id], liveTemplates: liveBy.get(c.userId) ?? 0 })), config: await getCreatorConfig() });
+  return ok({ items: items.map((c) => ({ ...c, balance: bal[c.id], liveTemplates: liveBy.get(c.userId) ?? 0, sameAs: sameAs(c) })), config: await getCreatorConfig() });
 });
 
 /** Approve, reject or suspend a creator. */
@@ -37,7 +43,9 @@ export const PATCH = handler(async (req: Request) => {
   });
   await logActivity(admin.id, "admin.creator.status", "creator", c.id, { status: body.status });
   if (body.status !== c.status) {
-    if (body.status === "APPROVED")
+    if (body.status === "APPROVED" && c.approvedAt)
+      await mailCreator(c.user.email, "Your Kalavix creator account is active again", "Your creator account is active again", [`Hi ${c.displayName}, you can submit designs and earn from downloads again.`]);
+    else if (body.status === "APPROVED")
       await mailCreator(c.user.email, "You're a Kalavix creator", "Your creator account is approved", [
         `Hi ${c.displayName}, you can now submit your designs as templates.`,
         "Open the creator dashboard, choose one of your designs and send it for review. Once a template is live, you earn every time a paying customer downloads it.",

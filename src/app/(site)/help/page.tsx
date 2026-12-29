@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CreditCard, Download, LifeBuoy, PenTool, Rocket, UserCog } from "lucide-react";
+import { CreditCard, Download, LifeBuoy, Palette, PenTool, Rocket, UserCog } from "lucide-react";
 import { FAQS } from "@/components/marketing/Sections";
 import { supportEmail } from "@/components/legal/LegalPage";
 
@@ -59,6 +59,18 @@ const GROUPS: { id: string; icon: typeof Rocket; title: string; items: QA[] }[] 
       { q: "Does my plan renew on its own?", a: <>No. Plans don&apos;t renew automatically, so you&apos;re never charged without asking. We email you a few days before your plan ends, and you can renew from <Link href="/dashboard/subscription">Subscription</Link>.</> },
       { q: "Do my credits expire?", a: "Credits you buy never expire. Monthly plan credits reset each month and are used first." },
       { q: "I paid but didn't get my credits.", a: <>This is usually fixed within a few minutes. If not, <Link href="/contact">contact us</Link> with the payment time and amount and we&apos;ll sort it out. See the <Link href="/refund-policy">refund policy</Link> for refunds.</> },
+    ],
+  },
+  {
+    id: "creators",
+    icon: Palette,
+    title: "Earning as a creator",
+    items: [
+      { q: "How can I sell my designs on Kalavix?", a: <>Apply on the <Link href="/creators">creators page</Link>. Once you are approved, make a design from a blank page and send it for review from your <Link href="/dashboard/creator">creator page</Link>. We publish the good ones as templates.</> },
+      { q: "How much do creators earn?", a: <>You earn when a paying customer downloads your template. The amount depends on the template&apos;s tier and on what the customer paid for the credits used. Each customer counts once per template. The current rates are on the <Link href="/creators">creators page</Link>.</> },
+      { q: "When do creators get paid?", a: <>Earnings are held first in case of refunds, then sent to your UPI ID with the monthly payout once you reach the minimum. Your <Link href="/dashboard/creator">creator page</Link> shows what is on hold, ready and paid.</> },
+      { q: "Why do you ask creators for a PAN?", a: <>Tax may have to be held back from payouts under Indian law. Only Kalavix administrators can see your PAN. Read more in our <Link href="/privacy">Privacy Policy</Link>.</> },
+      { q: "Why can't I submit my design?", a: "Designs that started from a Kalavix template, or from a design someone shared with you, can't be submitted. Start from a blank page and use your own pictures or ones from the Photos panel." },
     ],
   },
   {

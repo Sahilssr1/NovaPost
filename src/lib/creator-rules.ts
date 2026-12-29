@@ -4,7 +4,8 @@ import { TIERS, type Tier } from "./tiers";
 /** Creator programme settings (Admin → Creators). Amounts are in paise. Shared by server and browser. */
 export type CreatorConfig = {
   enabled: boolean; // accept new applications and submissions
-  royaltyPaise: Record<Tier, number>; // paid to the creator per paid download, by template tier
+  royaltyPaise: Record<Tier, number>; // the most a creator gets for one paid download, by template tier
+  sharePercent: number; // never more than this share of what the customer paid for the credits used
   holdDays: number; // earnings wait this long before they can be paid (refunds, fraud)
   minPayoutPaise: number; // smallest amount paid out
 };
@@ -12,6 +13,7 @@ export type CreatorConfig = {
 export const DEFAULT_CREATOR_CONFIG: CreatorConfig = {
   enabled: true,
   royaltyPaise: { ESSENTIALS: 30, PREMIUM: 100, EXCLUSIVE: 200, CORPORATE: 300 },
+  sharePercent: 40,
   holdDays: 30,
   minPayoutPaise: 50_000,
 };
@@ -19,6 +21,7 @@ export const DEFAULT_CREATOR_CONFIG: CreatorConfig = {
 export const creatorConfigSchema = z.object({
   enabled: z.boolean(),
   royaltyPaise: z.object(Object.fromEntries(TIERS.map((t) => [t, z.number().int().min(0).max(100_000)])) as Record<Tier, z.ZodNumber>),
+  sharePercent: z.number().int().min(1).max(100),
   holdDays: z.number().int().min(0).max(120),
   minPayoutPaise: z.number().int().min(100).max(10_000_000),
 });

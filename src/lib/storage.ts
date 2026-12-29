@@ -1,5 +1,5 @@
 import "server-only";
-import { mkdir, stat, writeFile, unlink } from "node:fs/promises";
+import { copyFile, mkdir, stat, writeFile, unlink } from "node:fs/promises";
 import path from "node:path";
 import { randomBytes } from "node:crypto";
 
@@ -12,6 +12,8 @@ export interface StorageAdapter {
   remove(key: string): Promise<void>;
   /** True when the file is there and not empty. */
   exists(key: string): Promise<boolean>;
+  /** Makes a second copy of a file; returns its address. */
+  copy(from: string, to: string): Promise<string>;
 }
 
 class LocalStorage implements StorageAdapter {
@@ -29,6 +31,13 @@ class LocalStorage implements StorageAdapter {
     if (!full.startsWith(this.root)) return false;
     const info = await stat(full).catch(() => null);
     return !!info?.isFile() && info.size > 0;
+  }
+  async copy(from: string, to: string) {
+    const a = path.join(this.root, from), b = path.join(this.root, to);
+    if (!a.startsWith(this.root) || !b.startsWith(this.root)) throw new Error("Invalid storage key");
+    await mkdir(path.dirname(b), { recursive: true });
+    await copyFile(a, b);
+    return `/uploads/${to}`;
   }
   async remove(key: string) {
     const full = path.join(this.root, key);

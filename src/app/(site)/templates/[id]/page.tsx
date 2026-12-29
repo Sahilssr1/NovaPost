@@ -16,7 +16,7 @@ import { SectionHead, TemplateRow } from "@/components/marketing/Sections";
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
 
-const find = cache((id: string) => prisma.template.findFirst({ where: { id, status: "PUBLISHED" }, select: { ...templateCardSelect, description: true, festivalId: true, industryId: true, categoryId: true } }));
+const find = cache((id: string) => prisma.template.findFirst({ where: { id, status: "PUBLISHED" }, select: { ...templateCardSelect, description: true, festivalId: true, industryId: true, categoryId: true, submittedAt: true, createdBy: { select: { status: true, creatorProfile: { select: { displayName: true } } } } } }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await find((await params).id);
@@ -37,6 +37,8 @@ export default async function TemplatePreviewPage({ params }: Props) {
   const more = (await templatesFor({ id: { not: t.id }, ...(t.festivalId ? { festivalId: t.festivalId } : t.industryId ? { industryId: t.industryId } : { categoryId: t.categoryId }) }, 5));
   const start = `/create?template=${t.id}`;
   const fmt = getFormat(t.format);
+  // designs sent in by a creator carry their name (not after they deleted their account)
+  const creator = t.submittedAt && t.createdBy?.status !== "DELETED" ? t.createdBy?.creatorProfile?.displayName : null;
   const points = hi
     ? ["टेक्स्ट, रंग और फ़ोटो सब बदल सकते हैं", "डिज़ाइन बनाना मुफ़्त है, क्रेडिट सिर्फ़ डाउनलोड पर लगते हैं", "डाउनलोड पर कोई वॉटरमार्क नहीं", `${prices.freeRedownloadHours} घंटे में वही डाउनलोड दोबारा मुफ़्त`]
     : ["Change all the text, colours and photos", "Editing is free: credits are used only when you download", "No watermark on downloads", `The same download again within ${prices.freeRedownloadHours} hours is free`];
@@ -52,6 +54,7 @@ export default async function TemplatePreviewPage({ params }: Props) {
           <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${TIER_INFO[tier].badge}`}>{hi ? TIER_INFO[tier].labelHi : TIER_INFO[tier].label}</span>
           <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">{t.title}</h1>
           <p className="mt-2 text-muted">{fmt ? `${hi ? fmt.nameHi : fmt.name} · ` : ""}{t.width} × {t.height}{video ? ` · ${hi ? "वीडियो" : "Video"}` : ""}</p>
+          {creator && <p className="mt-1 text-sm text-muted">{hi ? "डिज़ाइन बनाया:" : "Design by"} <b className="text-ink">{creator}</b></p>}
 
           <div className="mt-5 rounded-2xl bg-brand-soft p-5">
             <p className="text-sm font-semibold text-muted">{hi ? "एक डाउनलोड का खर्च" : "One download costs"}</p>

@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy Policy", description: "How K
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="27 December 2026">
+    <LegalPage title="Privacy Policy" updated="29 December 2026">
       <p>This policy explains what information Kalavix (kalavix.in) collects when you use the website, why, and the choices you have. By using Kalavix you agree to this policy.</p>
 
       <section>
@@ -14,7 +14,8 @@ export default function PrivacyPage() {
         <ul>
           <li><b>Account details</b> — your name, email address and a securely hashed password. If you choose “Continue with Google”, we receive your name, email address and whether Google has verified that email. We do not receive your Google password.</li>
           <li><b>Your content</b> — designs you create, images and logos you upload, and your brand kit (business name, phone, address, colours, fonts, social handles).</li>
-          <li><b>Payments</b> — if you buy a plan, payment is processed by Razorpay. We keep the plan, amount, date and Razorpay reference. We never see or store your card, UPI or bank details.</li>
+          <li><b>Payments</b> — if you buy a plan, payment is processed by Razorpay. We keep the plan, amount, date and Razorpay reference. We never see or store the card, UPI or bank details you pay with.</li>
+          <li><b>Creators</b> — if you apply to our creator program: your creator name, portfolio link, a short text about you, your UPI ID (to pay you) and your PAN (for tax on payouts). We also keep a record of your earnings and payouts. Your creator name is shown on your templates; your UPI ID and PAN are seen only by Kalavix administrators.</li>
           <li><b>Usage</b> — basic activity such as log-ins, downloads and which templates are used, plus technical data like IP address and browser type, used for security and to improve Kalavix.</li>
         </ul>
       </section>
@@ -25,6 +26,7 @@ export default function PrivacyPage() {
           <li>To create and secure your account and keep you signed in.</li>
           <li>To save, show and export your designs, and to fill your brand details into templates.</li>
           <li>To process payments and manage your plan.</li>
+          <li>To review creators’ designs, pay creators and meet tax rules on those payouts.</li>
           <li>To prevent abuse, fix problems and improve templates and features.</li>
           <li>To contact you about your account or important changes. We do not send marketing emails without your consent.</li>
         </ul>
@@ -45,6 +47,7 @@ export default function PrivacyPage() {
           <li>Google, for “Continue with Google” sign-in and for Google Analytics visit statistics.</li>
           <li>Google Input Tools, only when you switch on Hindi typing in the editor: the English-letter words you type are sent to get their Hindi spelling.</li>
           <li>Optional features such as AI writing or background removal, which send the text or image you choose to the provider that performs the task.</li>
+          <li>For creators who are paid: our bank or UPI app (your UPI ID and the amount), and our accountant and the tax department (your PAN and payouts).</li>
           <li>Authorities, if required by law.</li>
         </ul>
       </section>
@@ -58,7 +61,7 @@ export default function PrivacyPage() {
 
       <section>
         <h2>Keeping and deleting your data</h2>
-        <p>We keep your information while your account is active. You can edit your profile and delete your designs and uploads at any time. You can delete your account yourself in <a href="/dashboard/settings">Settings → Delete my account</a>: your designs, uploads, brand kits and profile are removed straight away. Payment, credit and download records are kept, without your name or email, where tax law requires it. We also keep a one-way code made from your email address, only so that the free welcome credits are given once; your email can’t be read back from it. You can also ask us at <Contact /> and we will do it within 30 days.</p>
+        <p>We keep your information while your account is active. You can edit your profile and delete your designs and uploads at any time. You can delete your account yourself in <a href="/dashboard/settings">Settings → Delete my account</a>: your designs, uploads, brand kits and profile are removed straight away. Payment, credit and download records are kept, without your name or email, where tax law requires it. If you were paid as a creator, we also keep your PAN, UPI ID and payout records for tax. Your templates that are already live stay on Kalavix without your name. We also keep a one-way code made from your email address, only so that the free welcome credits are given once; your email can’t be read back from it. You can also ask us at <Contact /> and we will do it within 30 days.</p>
       </section>
 
       <section>

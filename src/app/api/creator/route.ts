@@ -4,7 +4,7 @@ import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
 import { rateLimit } from "@/lib/rate-limit";
 import { logActivity } from "@/lib/activity";
 import { applySchema, maskPan, UPI_RE } from "@/lib/creator-rules";
-import { creatorBalances, getCreatorConfig } from "@/lib/creators";
+import { creatorBalances, getCreatorConfig, mailTeam } from "@/lib/creators";
 
 /** The signed-in user's creator profile (PAN masked) and balances. */
 export const GET = handler(async () => {
@@ -29,6 +29,7 @@ export const POST = handler(async (req: Request) => {
     ? await prisma.creatorProfile.update({ where: { id: existing.id }, data })
     : await prisma.creatorProfile.create({ data: { ...data, userId: user.id } });
   await logActivity(user.id, "creator.apply", "creator", p.id);
+  await mailTeam("New creator application", "Someone applied to become a creator", [`Creator name: ${p.displayName}`], "Admin → Creators");
   return ok({ profile: { ...p, pan: maskPan(p.pan) } });
 });
 

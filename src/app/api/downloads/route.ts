@@ -58,6 +58,6 @@ export const POST = handler(async (req: Request) => {
     tx.download.create({ data: { userId: user.id, designId: design.id, templateId, format: body.format, scale, transparent, credits: cost } }),
   );
   // the template's creator earns from paid downloads (src/lib/creators.ts has the rules)
-  if (cost > 0 && templateId) await recordCreatorEarning(r.downloadId);
+  if (cost > 0 && templateId) await recordCreatorEarning(r.downloadId, r);
   return ok({ allowed: true, downloadId: r.downloadId, charged: cost, balance: r.balance });
 });

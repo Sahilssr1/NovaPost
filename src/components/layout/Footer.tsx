@@ -58,7 +58,7 @@ export async function Footer() {
           ))}
         </div>
         <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/50 sm:flex-row sm:justify-between">
-          <p>{`© ${new Date().getFullYear()} Kalavix. ${L("All templates are original Kalavix designs unless credited.", "सभी टेम्पलेट Kalavix के अपने डिज़ाइन हैं, जब तक किसी और का नाम न दिया हो।")}`}</p>
+          <p>{`© ${new Date().getFullYear()} Kalavix. ${L("Templates are original designs by Kalavix and its creators.", "सभी टेम्पलेट Kalavix और उसके क्रिएटर के अपने डिज़ाइन हैं।")}`}</p>
           <p className="flex flex-wrap items-center gap-x-5">
             <Link href="/privacy" className={legal}>{L("Privacy Policy", "प्राइवेसी पॉलिसी")}</Link>
             <Link href="/terms" className={legal}>{L("Terms of Service", "सेवा की शर्तें")}</Link>

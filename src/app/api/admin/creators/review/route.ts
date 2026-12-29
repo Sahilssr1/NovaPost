@@ -5,6 +5,8 @@ import { logActivity } from "@/lib/activity";
 import { TIERS } from "@/lib/tiers";
 import { tierFields } from "@/lib/admin-templates";
 import { mailCreator } from "@/lib/creators";
+import { storage } from "@/lib/storage";
+import { picturesIn } from "@/lib/design/pictures";
 
 /** Templates sent by creators that wait for a decision, oldest first. */
 export const GET = handler(async () => {
@@ -38,7 +40,7 @@ export const POST = handler(async (req: Request) => {
       note: z.string().trim().max(500).optional(),
     }),
   );
-  const t = await prisma.template.findUnique({ where: { id: body.templateId }, select: { id: true, title: true, status: true, tier: true, createdBy: { select: { email: true, creatorProfile: { select: { displayName: true, status: true } } } } } });
+  const t = await prisma.template.findUnique({ where: { id: body.templateId }, select: { id: true, title: true, status: true, tier: true, design: true, createdBy: { select: { email: true, creatorProfile: { select: { displayName: true, status: true } } } } } });
   if (!t) throw new HttpError(404, "Template not found");
   if (t.status !== "PENDING_REVIEW") throw new HttpError(409, "This template has already been reviewed.");
   const email = t.createdBy?.email;
@@ -52,6 +54,7 @@ export const POST = handler(async (req: Request) => {
   }
 
   if (t.createdBy?.creatorProfile?.status !== "APPROVED") throw new HttpError(409, "This creator's account isn't approved, so the template can't go live.");
+  if (!(await Promise.all(picturesIn(t.design).map((k) => storage.exists(k)))).every(Boolean)) throw new HttpError(409, "A picture in this design is missing, so it can't go live. Send it back to the creator.");
   await prisma.template.update({
     where: { id: t.id },
     data: {
