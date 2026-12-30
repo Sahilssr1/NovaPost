@@ -38,7 +38,8 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Payments:** Razorpay orders → `/api/payments/verify` + webhook `/api/payments/webhook`; `markPaymentPaid`
   handles plans and packs. Live keys only on the server; local dev uses `rzp_test_` keys in `.env.local`.
 - **Refunds:** a full refund in Razorpay (`refund.processed` webhook, must be ticked in the dashboard) ends the plan time or takes
-  the credits back (`markPaymentRefunded`), never below zero. A part refund changes nothing. PAID/REFUNDED never flip back.
+  the credits back (`markPaymentRefunded`), never below zero. A part refund there changes nothing. Admins refund in Admin → Subscriptions →
+  Payments (`src/lib/refund.ts`): Razorpay is asked first, one idempotency key per opened box, taken credits are kept in the activity log. PAID/REFUNDED never flip back.
 - **Tax invoices** (`src/lib/invoice.ts`, `Invoice` table): one per payment, made right after `markPaymentPaid` (or when first opened, if that failed),
   mailed as a link. `Invoice.data` is a copy of everything printed: never change or delete a row. Numbers `KLV/2026-27/001` run on without gaps per
   financial year (`withLock("invoice")`). Prices include 18% GST: Bihar = CGST + SGST, other states = IGST (`splitGst`). The page and the PDF are

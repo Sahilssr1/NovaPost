@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { Prisma } from "@prisma/client";
 import { prisma } from "./db";
 import { HttpError } from "./http";
 import { logActivity } from "./activity";
@@ -100,8 +101,14 @@ export async function markPaymentFailed(orderId: string, reason: string) {
   await logActivity(p.userId, "payment.failed", "payment", p.id, { reason });
 }
 
+/** Credits an admin already took back with earlier part refunds of this payment (src/lib/refund.ts writes them in the log). */
+export async function creditsAlreadyTaken(tx: Prisma.TransactionClient, paymentId: string) {
+  const logs = await tx.activityLog.findMany({ where: { action: "admin.payment.refund", entityType: "payment", entityId: paymentId }, select: { meta: true } });
+  return logs.reduce((n, l) => n + (Number((l.meta as { creditsTaken?: number } | null)?.creditsTaken) || 0), 0);
+}
+
 /**
- * A refund made in the Razorpay dashboard (webhook `refund.processed`). A full refund takes back what the payment gave:
+ * A refund made in the Razorpay dashboard (webhook `refund.processed`) or by an admin (src/lib/refund.ts). A full refund takes back what the payment gave:
  * the credits that are still there, or the paid month/year. For a partial refund the team decides, so it only gets an email.
  * Safe to call more than once for the same payment.
  */
@@ -111,7 +118,7 @@ export async function markPaymentRefunded(p: { id: string; order_id?: string | n
   const refunded = p.amount_refunded ?? 0;
   if (refunded < payment.amountPaise) {
     await logActivity(payment.userId, "payment.refund.partial", "payment", payment.id, { refundedPaise: refunded });
-    await mailTeam("Part of a payment was refunded", "Part of a payment was refunded", [`Payment ${p.id}: ${formatINR(refunded)} of ${formatINR(payment.amountPaise)} was refunded.`, "The customer still has everything they paid for. Change their credits or plan yourself if needed."], "Admin → Users");
+    await mailTeam("Part of a payment was refunded", "Part of a payment was refunded", [`Payment ${p.id}: ${formatINR(refunded)} of ${formatINR(payment.amountPaise)} was refunded.`, "If you made it with the Refund button, the credits you chose are already taken back. If you made it in Razorpay, the customer still has everything: change their credits or plan yourself if needed."], "Admin → Users");
     return { partial: true };
   }
   const taken = await prisma.$transaction(async (tx) => {
@@ -123,8 +130,9 @@ export async function markPaymentRefunded(p: { id: string; order_id?: string | n
     }
     let what: string;
     if (payment.packId) {
-      const n = await takeBackCredits(tx, payment.userId, payment.credits);
-      what = n === payment.credits ? `${n} credits were taken back.` : `${n} of ${payment.credits} credits were taken back; the rest was already used.`;
+      const due = Math.max(0, payment.credits - (await creditsAlreadyTaken(tx, payment.id)));
+      const n = await takeBackCredits(tx, payment.userId, due);
+      what = n === due ? `${n} credits were taken back.` : `${n} of ${due} credits were taken back; the rest was already used.`;
     } else {
       const now = new Date();
       const sub = await tx.subscription.findFirst({ where: { userId: payment.userId, planId: payment.planId ?? "", status: "ACTIVE", currentPeriodEnd: { gt: now } }, orderBy: { currentPeriodEnd: "desc" } });

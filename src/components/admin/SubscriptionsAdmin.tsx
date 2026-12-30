@@ -5,6 +5,7 @@ import { formatINR } from "@/lib/client";
 import { Select } from "@/components/ui/Field";
 import { Pager, ScrollBox, SearchBox, STICKY_HEAD, useServerList } from "@/components/ui/Paged";
 import { CancelSubButton } from "./CancelSubButton";
+import { RefundButton } from "./RefundButton";
 import { StatusPill, dateIN, dateTimeIN } from "./ui";
 import { useAdminHref } from "./useAdminHref";
 
@@ -77,10 +78,10 @@ export function SubscriptionsAdmin() {
         }}
       />
       <ListPanel<Pay>
-        list="payments" title="Payments" search="Search name, email, ID or invoice" empty="No payments yet. They appear here when someone buys a plan or credits." minWidth={900}
+        list="payments" title="Payments" search="Search name, email, ID or invoice" empty="No payments yet. They appear here when someone buys a plan or credits." minWidth={960}
         statuses={[["PAID", "Paid"], ["CREATED", "Created (not paid)"], ["REFUNDED", "Refunded"], ["FAILED", "Failed"]]}
-        heads={["When", "User", "Plan", "Amount", "Status", "Razorpay ID", "Invoice"]}
-        row={(p) => (
+        heads={["When", "User", "Plan", "Amount", "Status", "Razorpay ID", "Invoice", ""]}
+        row={(p, reload) => (
           <tr key={p.id}>
             <td className="whitespace-nowrap px-5 py-3 text-muted">{dateTimeIN(p.createdAt)}</td>
             <Person user={p.user} />
@@ -92,6 +93,7 @@ export function SubscriptionsAdmin() {
             </td>
             <td className="px-5 py-3 font-mono text-xs text-muted">{p.razorpayPaymentId ?? p.razorpayOrderId}</td>
             <td className="px-5 py-3">{p.invoice && <Link href={href(`/admin/invoice/${p.id}`)} className="whitespace-nowrap font-semibold text-brand hover:underline">{p.invoice.number}</Link>}</td>
+            <td className="px-5 py-3 text-right">{p.status === "PAID" && p.razorpayPaymentId && <RefundButton id={p.id} onDone={reload} />}</td>
           </tr>
         )}
       />
