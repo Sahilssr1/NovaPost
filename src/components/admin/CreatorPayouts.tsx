@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Field";
+import { Pager, ScrollBox, SearchBox, STICKY_HEAD, usePaged } from "@/components/ui/Paged";
 import { Panel, StatusPill, dateTimeIN } from "@/components/admin/ui";
 import { rupees } from "@/lib/creator-rules";
 
@@ -23,6 +24,11 @@ export function CreatorPayouts() {
     }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => void load(), [load]);
+  const min = data?.minPayoutPaise ?? 0;
+  const dueText = (d: Due) => `${d.displayName} ${d.email} ${d.upiId} ${d.pan}`;
+  const payNow = usePaged(data?.due.filter((d) => d.availablePaise >= min) ?? [], dueText, 10);
+  const waiting = usePaged(data?.due.filter((d) => d.availablePaise < min) ?? [], dueText);
+  const past = usePaged(data?.history ?? [], (h) => `${h.creator.displayName} ${h.upiId} ${h.reference}`);
   if (!data) return <div className="skeleton h-64 rounded-2xl" />;
 
   const ready = data.due.filter((d) => d.availablePaise >= data.minPayoutPaise);
@@ -42,38 +48,53 @@ export function CreatorPayouts() {
               <li>Copy the UPI reference number (UTR) from the payment receipt.</li>
               <li>Paste it below and click “Record payout”. The creator gets an email.</li>
             </ol>
-            <ul className="divide-y divide-line">{ready.map((d) => <PayRow key={d.id} d={d} onDone={load} />)}</ul>
+            {ready.length > 5 && <SearchBox value={payNow.q} onChange={payNow.setQ} label="Search creator, email or UPI ID" className="mb-2" />}
+            <ScrollBox label="Creators to pay" resetKey={payNow.resetKey}>
+              <ul className="divide-y divide-line">{payNow.shown.map((d) => <PayRow key={d.id} d={d} onDone={load} />)}</ul>
+              {payNow.total === 0 && <NothingFound />}
+            </ScrollBox>
+            {ready.length > 10 && <Pager {...payNow.pager} className="mt-3" />}
           </>
         )}
       </Panel>
 
       {later.length > 0 && (
         <Panel title="Still building up">
+          {later.length > 5 && <SearchBox value={waiting.q} onChange={waiting.setQ} label="Search creator, email or UPI ID" className="mb-2" />}
+          <ScrollBox label="Still building up" resetKey={waiting.resetKey}>
           <ul className="divide-y divide-line text-sm">
-            {later.map((d) => (
+            {waiting.shown.map((d) => (
               <li key={d.id} className="flex flex-wrap justify-between gap-2 py-2.5">
                 <span className="font-semibold">{d.displayName} <StatusPill status={d.status} /></span>
                 <span className="text-muted">Ready {rupees(d.availablePaise)} · on hold {rupees(d.heldPaise)}</span>
               </li>
             ))}
           </ul>
+          {waiting.total === 0 && <NothingFound />}
+          </ScrollBox>
+          {later.length > 10 && <Pager {...waiting.pager} className="mt-3" />}
         </Panel>
       )}
 
-      <Panel title="Recent payouts">
+      <Panel title="Payout history">
         {data.history.length === 0 ? (
           <p className="text-sm text-muted">No payouts recorded yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <thead><tr className="text-left text-xs uppercase tracking-wide text-muted"><th className="py-2 font-semibold">Date</th><th className="font-semibold">Creator</th><th className="font-semibold">UPI ID</th><th className="font-semibold">Reference</th><th className="text-right font-semibold">Tax held</th><th className="text-right font-semibold">Sent</th></tr></thead>
+          <>
+          <SearchBox value={past.q} onChange={past.setQ} label="Search creator, UPI ID or reference" className="mb-3" />
+          <ScrollBox label="Payout history" resetKey={past.resetKey} className="rounded-xl border border-line">
+            <table className="w-full min-w-[720px] text-sm [&_td]:px-3 [&_th]:px-3">
+              <thead className={STICKY_HEAD}><tr><th className="py-2.5 font-semibold">Date</th><th className="font-semibold">Creator</th><th className="font-semibold">UPI ID</th><th className="font-semibold">Reference</th><th className="text-right font-semibold">Tax held</th><th className="text-right font-semibold">Sent</th></tr></thead>
               <tbody className="divide-y divide-line">
-                {data.history.map((h) => (
+                {past.shown.map((h) => (
                   <tr key={h.id}><td className="py-2.5">{dateTimeIN(h.createdAt)}</td><td>{h.creator.displayName}</td><td className="font-mono">{h.upiId}</td><td className="font-mono">{h.reference}</td><td className="text-right tabular-nums">{h.tdsPaise ? rupees(h.tdsPaise) : "—"}</td><td className="text-right font-semibold tabular-nums">{rupees(h.amountPaise - h.tdsPaise)}</td></tr>
                 ))}
               </tbody>
             </table>
-          </div>
+            {past.total === 0 && <NothingFound />}
+          </ScrollBox>
+          <Pager {...past.pager} className="mt-3" />
+          </>
         )}
       </Panel>
 
@@ -81,6 +102,8 @@ export function CreatorPayouts() {
     </div>
   );
 }
+
+const NothingFound = () => <p className="py-8 text-center text-sm text-muted">Nothing found. Try another word.</p>;
 
 type Unpaid = { id: string; amountPaise: number; createdAt: string; creator: { displayName: string }; template: { title: string } | null };
 

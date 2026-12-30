@@ -5,7 +5,7 @@ import { logActivity } from "@/lib/activity";
 import { maskPan, rupees } from "@/lib/creator-rules";
 import { creatorBalances, getCreatorConfig, mailCreator } from "@/lib/creators";
 
-/** Who can be paid now (available balance at or above the minimum) and the latest payouts. */
+/** Who can be paid now (available balance at or above the minimum) and past payouts. */
 export const GET = handler(async () => {
   await apiAdmin();
   const cfg = await getCreatorConfig();
@@ -15,7 +15,7 @@ export const GET = handler(async () => {
     .map((c) => ({ id: c.id, displayName: c.displayName, email: c.user.email, upiId: c.upiId, pan: c.pan, status: c.status, ...bal[c.id] }))
     .filter((c) => c.availablePaise > 0 || c.heldPaise > 0)
     .sort((a, b) => b.availablePaise - a.availablePaise);
-  const history = await prisma.creatorPayout.findMany({ orderBy: { createdAt: "desc" }, take: 50, include: { creator: { select: { displayName: true } } } });
+  const history = await prisma.creatorPayout.findMany({ orderBy: { createdAt: "desc" }, take: 1000, include: { creator: { select: { displayName: true } } } });
   return ok({ due, history, minPayoutPaise: cfg.minPayoutPaise });
 });
 

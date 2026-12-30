@@ -12,7 +12,7 @@ export const GET = handler(async (req: Request) => {
   const items = await prisma.creatorProfile.findMany({
     where: status ? { status } : {},
     orderBy: [{ updatedAt: "desc" }],
-    take: 200,
+    take: 500,
     include: { user: { select: { email: true, name: true, createdAt: true } } },
   });
   const ids = items.map((c) => c.id);

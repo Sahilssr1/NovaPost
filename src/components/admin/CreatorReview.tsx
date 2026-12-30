@@ -5,6 +5,7 @@ import { useToast } from "@/components/ui/Toast";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Select, Textarea } from "@/components/ui/Field";
+import { Pager, SearchBox, usePaged } from "@/components/ui/Paged";
 import { Panel, dateTimeIN } from "@/components/admin/ui";
 import { TIERS, TIER_INFO, type Tier } from "@/lib/tiers";
 import { drawThumbnail, saveThumbnail } from "@/lib/design/import/thumbnail";
@@ -29,12 +30,19 @@ export function CreatorReview({ options }: { options: { categories: Opt[]; festi
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => void load(), [load]);
 
+  const list = usePaged(items ?? [], (t) => `${t.title} ${t.tags.join(" ")} ${t.createdBy?.email ?? ""} ${t.createdBy?.creatorProfile?.displayName ?? ""}`, 10);
+
   if (items === null) return <div className="skeleton h-64 rounded-2xl" />;
   if (items.length === 0) return <Panel><p className="py-8 text-center text-sm text-muted">Nothing waiting for review.</p></Panel>;
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted">{items.length} waiting, oldest first.</p>
-      {items.map((t) => <ReviewCard key={t.id} t={t} options={options} onDone={() => setItems((xs) => xs?.filter((x) => x.id !== t.id) ?? null)} />)}
+      <div className="flex flex-wrap items-center gap-3">
+        <SearchBox value={list.q} onChange={list.setQ} label="Search title, tag or creator" />
+        <p className="text-sm text-muted">{items.length} waiting, oldest first.</p>
+      </div>
+      {list.total === 0 && <Panel><p className="py-6 text-center text-sm text-muted">Nothing found. Try another word.</p></Panel>}
+      {list.shown.map((t) => <ReviewCard key={t.id} t={t} options={options} onDone={() => setItems((xs) => xs?.filter((x) => x.id !== t.id) ?? null)} />)}
+      <Pager {...list.pager} />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth";
 import { formatIndia } from "@/lib/india-time";
 import { accountText, dateLocale } from "@/lib/i18n-account";
 import { getLocale } from "@/lib/locale";
+import { PagedRows } from "@/components/ui/Paged";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ButtonLink } from "@/components/ui/Button";
 
@@ -22,7 +23,7 @@ export default async function DownloadsPage() {
   const items = await prisma.download.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
-    take: 200,
+    take: 500,
     include: { design: { select: { id: true, title: true, thumbnailUrl: true, updatedAt: true, deletedAt: true } } },
   });
   return (
@@ -34,8 +35,10 @@ export default async function DownloadsPage() {
           <ButtonLink href="/dashboard">{t("dl.mine")}</ButtonLink>
         </EmptyState>
       ) : (
-        <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white">
-          {items.map((d) => (
+        <PagedRows label={t("dl.title")} locale={locale} rows={items.map((d) => ({
+          key: d.id,
+          text: `${d.design?.title ?? t("dl.deleted")} ${type(d.format)} ${formatIndia(d.createdAt, { day: "numeric", month: "short", year: "numeric" }, dateLocale(locale))}`,
+          node: (
             <li key={d.id} className="flex items-center gap-3 p-3 sm:gap-4 sm:px-5">
               <div className="grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-[#EEEAF8]">
                 {!d.design && <ImageOff className="size-5 text-muted" aria-hidden />}
@@ -60,8 +63,8 @@ export default async function DownloadsPage() {
                 )}
               </span>
             </li>
-          ))}
-        </ul>
+          ),
+        }))} />
       )}
     </>
   );

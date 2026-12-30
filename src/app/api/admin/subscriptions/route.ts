@@ -3,15 +3,6 @@ import { prisma } from "@/lib/db";
 import { HttpError, apiAdmin, handler, ok, parseBody } from "@/lib/http";
 import { logActivity } from "@/lib/activity";
 
-export const GET = handler(async () => {
-  await apiAdmin();
-  const [subscriptions, payments] = await Promise.all([
-    prisma.subscription.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { plan: { select: { name: true, code: true } }, user: { select: { email: true, name: true } } } }),
-    prisma.payment.findMany({ orderBy: { createdAt: "desc" }, take: 100, include: { plan: { select: { name: true } }, user: { select: { email: true } } } }),
-  ]);
-  return ok({ subscriptions, payments });
-});
-
 /** Manually grant (comp) or cancel a plan — e.g. for offline payments, testing, or support. */
 export const POST = handler(async (req: Request) => {
   const admin = await apiAdmin();

@@ -9,6 +9,7 @@ import { includedTier, tierRank } from "@/lib/tiers";
 import { formatIndia, indiaDaysUntil, indiaMonthStart } from "@/lib/india-time";
 import { accountText, dateLocale, dbText, type AccountKey } from "@/lib/i18n-account";
 import { getLocale } from "@/lib/locale";
+import { PagedRows } from "@/components/ui/Paged";
 import { ButtonLink } from "@/components/ui/Button";
 import { Mandala } from "@/components/marketing/Mandala";
 import { QuickRecharge } from "@/components/billing/PricingTable";
@@ -40,7 +41,7 @@ export default async function CreditsPage() {
   const wallet = await getWallet(user.id); // first: it may add this month's entry to the history
   const [prices, history, packs, ent] = await Promise.all([
     getCreditConfig(),
-    prisma.creditTxn.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 100 }),
+    prisma.creditTxn.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 500 }),
     prisma.creditPack.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     getEntitlements(user.id),
   ]);
@@ -69,14 +70,6 @@ export default async function CreditsPage() {
   const planPct = wallet.monthlyCredits > 0 ? Math.min(100, Math.round((wallet.planCredits / wallet.monthlyCredits) * 100)) : 0;
   const resetLabel = formatIndia(indiaMonthStart(1), { day: "numeric", month: "short" }, dateLocale(locale));
   const ownShare = wallet.total > 0 ? Math.round((wallet.credits / wallet.total) * 100) : 0;
-
-  const groups: { label: string; items: typeof history }[] = [];
-  for (const h of history) {
-    const label = dayLabel(h.createdAt);
-    const g = groups[groups.length - 1];
-    if (g && g.label === label) g.items.push(h);
-    else groups.push({ label, items: [h] });
-  }
 
   return (
     <>
@@ -220,23 +213,23 @@ export default async function CreditsPage() {
           <p className="text-sm text-muted">{t("cr.emptySub")}</p>
         </div>
       ) : (
-        <div className="space-y-5">
-          {groups.map((g) => (
-            <section key={g.label}>
-              <h3 className="mb-2 px-1 text-xs font-bold uppercase tracking-widest text-muted">{g.label}</h3>
-              <ul className="divide-y divide-line overflow-hidden rounded-3xl border border-line bg-white">
-                {g.items.map((h) => {
-                  const r = REASON[h.reason] ?? { icon: Coins, tone: "bg-paper text-muted" };
-                  const label = "label" in r ? t(r.label) : h.reason;
-                  const Icon = r.icon;
-                  const plus = h.delta > 0;
-                  return (
+        <PagedRows label={t("cr.history")} locale={locale} rows={history.map((h) => {
+          const r = REASON[h.reason] ?? { icon: Coins, tone: "bg-paper text-muted" };
+          const label = "label" in r ? t(r.label) : h.reason;
+          const Icon = r.icon;
+          const plus = h.delta > 0;
+          const note = h.note ? dbText(h.note, locale) : label;
+          return {
+            key: h.id,
+            group: dayLabel(h.createdAt),
+            text: `${dayLabel(h.createdAt)} ${note} ${label}`,
+            node: (
                     <li key={h.id} className="flex items-center gap-3 px-4 py-3 transition hover:bg-paper sm:px-5">
                       <span className={`grid size-10 shrink-0 place-items-center rounded-2xl ${r.tone}`}>
                         <Icon className="size-[18px]" />
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold">{h.note ? dbText(h.note, locale) : label}</p>
+                        <p className="truncate text-sm font-semibold">{note}</p>
                         <p className="text-xs text-muted">{label} · {date(h.createdAt, { hour: "numeric", minute: "2-digit" })}</p>
                       </div>
                       <div className="text-right">
@@ -246,12 +239,9 @@ export default async function CreditsPage() {
                         <p className="mt-0.5 text-xs text-muted tabular-nums">{t("cr.balanceAfter", { n: n(h.balance) })}</p>
                       </div>
                     </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
+            ),
+          };
+        })} />
       )}
     </>
   );

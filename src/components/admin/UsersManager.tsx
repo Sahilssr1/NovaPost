@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Coins, Crown, Search } from "lucide-react";
+import { Coins, Crown } from "lucide-react";
 import { api } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select } from "@/components/ui/Field";
+import { Pager, ScrollBox, SearchBox, STICKY_HEAD, useServerList } from "@/components/ui/Paged";
 import { StatusPill, dateIN } from "./ui";
 
 type Row = {
@@ -12,36 +13,14 @@ type Row = {
   _count: { designs: number; downloads: number };
   subscriptions: { id: string; currentPeriodEnd: string; plan: { name: string; code: string } }[];
 };
-type Resp = { total: number; page: number; pages: number; items: Row[] };
 
 export function UsersManager({ meId, plans }: { meId: string; plans: { code: string; name: string }[] }) {
   const toast = useToast();
-  const [q, setQ] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [data, setData] = useState<Resp | null>(null);
+  const list = useServerList<Row>("/api/admin/users");
+  const { load, query } = list;
   const [busy, setBusy] = useState<string | null>(null);
   const [grantFor, setGrantFor] = useState<Row | null>(null);
   const [creditsFor, setCreditsFor] = useState<Row | null>(null);
-
-  const load = useCallback(async () => {
-    try {
-      setData(await api<Resp>(`/api/admin/users?page=${page}${query ? `&q=${encodeURIComponent(query)}` : ""}`));
-    } catch (e) {
-      toast.error(e);
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, query]);
-  useEffect(() => void load(), [load]);
-
-  // search as you type, after a short pause
-  useEffect(() => {
-    const t = setTimeout(() => {
-      setPage(1);
-      setQuery(q.trim());
-    }, 300);
-    return () => clearTimeout(t);
-  }, [q]);
 
   async function update(u: Row, patch: Partial<Pick<Row, "role" | "status">>) {
     setBusy(u.id);
@@ -59,17 +38,14 @@ export function UsersManager({ meId, plans }: { meId: string; plans: { code: str
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label className="relative min-w-0 flex-1 sm:max-w-sm">
-          <span className="sr-only">Search users</span>
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search name or email" className="pl-10" />
-        </label>
-        <p className="text-sm text-muted">{data ? `${data.total.toLocaleString("en-IN")} users` : "Loading…"}</p>
+        <SearchBox value={list.q} onChange={list.setQ} label="Search name or email" />
+        <p className="text-sm text-muted">{list.items ? `${list.total.toLocaleString("en-IN")} users` : "Loading…"}</p>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
+      <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+        <ScrollBox label="Users" resetKey={list.resetKey}>
         <table className="w-full min-w-[960px] text-sm">
-          <thead className="border-b border-line bg-paper/60 text-left text-xs font-bold uppercase tracking-wide text-muted">
+          <thead className={STICKY_HEAD}>
             <tr>
               <th className="px-2.5 py-3 first:pl-4 last:pr-4">User</th>
               <th className="px-2.5 py-3 first:pl-4 last:pr-4">Plan</th>
@@ -82,7 +58,7 @@ export function UsersManager({ meId, plans }: { meId: string; plans: { code: str
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
-            {!data &&
+            {!list.items &&
               Array.from({ length: 6 }).map((_, i) => (
                 <tr key={i}>
                   <td colSpan={8} className="px-4 py-4">
@@ -90,14 +66,14 @@ export function UsersManager({ meId, plans }: { meId: string; plans: { code: str
                   </td>
                 </tr>
               ))}
-            {data?.items.length === 0 && (
+            {list.items?.length === 0 && (
               <tr>
                 <td colSpan={8} className="px-4 py-10 text-center text-muted">
                   No users match “{query}”.
                 </td>
               </tr>
             )}
-            {data?.items.map((u) => {
+            {list.items?.map((u) => {
               const sub = u.subscriptions[0];
               const me = u.id === meId;
               return (
@@ -166,21 +142,9 @@ export function UsersManager({ meId, plans }: { meId: string; plans: { code: str
             })}
           </tbody>
         </table>
+        </ScrollBox>
+        <Pager {...list.pager} className="border-t border-line p-3 sm:px-4" />
       </div>
-
-      {data && data.pages > 1 && (
-        <div className="mt-4 flex items-center justify-center gap-2 text-sm">
-          <button disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold disabled:opacity-40">
-            ← Prev
-          </button>
-          <span className="text-muted">
-            Page {data.page} of {data.pages}
-          </span>
-          <button disabled={page >= data.pages} onClick={() => setPage(page + 1)} className="rounded-lg border border-line bg-white px-3 py-1.5 font-semibold disabled:opacity-40">
-            Next →
-          </button>
-        </div>
-      )}
 
       <GrantModal user={grantFor} plans={plans} onClose={() => setGrantFor(null)} onDone={load} />
       <CreditsModal user={creditsFor} onClose={() => setCreditsFor(null)} onDone={load} />

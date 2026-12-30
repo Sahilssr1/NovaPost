@@ -1,10 +1,11 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2 } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { ENTITY_UI, getPath, setPath, type FieldDef } from "@/lib/admin-fields";
 import { useToast } from "@/components/ui/Toast";
 import { Modal } from "@/components/ui/Modal";
+import { Pager, ScrollBox, SearchBox, usePaged } from "@/components/ui/Paged";
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
 
 type ItemT = Record<string, unknown> & { _count?: { templates: number } };
@@ -42,7 +43,6 @@ export function EntityManager({ entity }: { entity: string }) {
   const ui = ENTITY_UI[entity];
   const toast = useToast();
   const [items, setItems] = useState<ItemT[] | null>(null);
-  const [q, setQ] = useState("");
   const [editing, setEditing] = useState<{ id: string | null; form: Record<string, unknown> } | null>(null);
   const [deleting, setDeleting] = useState<ItemT | null>(null);
   const [saving, setSaving] = useState(false);
@@ -59,7 +59,8 @@ export function EntityManager({ entity }: { entity: string }) {
   useEffect(() => void load(), [load]);
 
   const idOf = (i: ItemT) => String(i[ui.idField]);
-  const shown = (items ?? []).filter((i) => !q || `${ui.titleOf(i)} ${ui.subtitleOf(i)}`.toLowerCase().includes(q.toLowerCase()));
+  const list = usePaged(items ?? [], (i) => `${ui.titleOf(i)} ${ui.subtitleOf(i)}`);
+  const { shown } = list;
 
   function openNew() {
     setErrors({});
@@ -117,18 +118,16 @@ export function EntityManager({ entity }: { entity: string }) {
   return (
     <>
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <label className="relative min-w-0 flex-1 sm:max-w-xs">
-          <span className="sr-only">Search {ui.title.toLowerCase()}</span>
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${ui.title.toLowerCase()}`} className="pl-10" />
-        </label>
+        <SearchBox value={list.q} onChange={list.setQ} label={`Search ${ui.title.toLowerCase()}`} />
         <span className="text-sm text-muted">{items ? `${items.length} total` : "Loading…"}</span>
         <button onClick={openNew} className="ml-auto inline-flex items-center gap-1.5 rounded-xl bg-brand px-4 py-2.5 text-sm font-bold text-white shadow-sm hover:bg-brand-deep">
           <Plus className="size-4" /> Add {ui.singular}
         </button>
       </div>
 
-      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
+      <ScrollBox label={ui.title} resetKey={list.resetKey}>
+      <ul className="divide-y divide-line">
         {!items &&
           Array.from({ length: 6 }).map((_, i) => (
             <li key={i} className="p-4">
@@ -158,6 +157,9 @@ export function EntityManager({ entity }: { entity: string }) {
           </li>
         ))}
       </ul>
+      </ScrollBox>
+      <Pager {...list.pager} className="border-t border-line p-3 sm:px-4" />
+      </div>
 
       <Modal open={!!editing} onClose={() => setEditing(null)} title={editing?.id ? `Edit ${ui.singular}` : `Add ${ui.singular}`} width="max-w-2xl">
         {editing && (

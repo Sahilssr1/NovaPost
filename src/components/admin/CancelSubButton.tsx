@@ -5,7 +5,7 @@ import { api } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { Modal } from "@/components/ui/Modal";
 
-export function CancelSubButton({ id, label }: { id: string; label: string }) {
+export function CancelSubButton({ id, label, onDone }: { id: string; label: string; onDone?: () => void }) {
   const toast = useToast();
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -16,6 +16,7 @@ export function CancelSubButton({ id, label }: { id: string; label: string }) {
       await api("/api/admin/subscriptions", { method: "POST", json: { action: "cancel", subscriptionId: id } });
       toast.success(`Cancelled ${label}`);
       setOpen(false);
+      onDone?.();
       router.refresh();
     } catch (e) {
       toast.error(e);

@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Check, FileText, X } from "lucide-react";
 import { getBilling } from "@/lib/invoice";
+import { PagedRows } from "@/components/ui/Paged";
 import { BillingCard } from "@/components/billing/BillingForm";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
@@ -25,7 +26,7 @@ export default async function SubscriptionPage() {
   const [ent, plans, payments, billing, designs, kits, uploads, ai] = await Promise.all([
     getEntitlements(user.id),
     prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
-    prisma.payment.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 50, include: { plan: { select: { name: true } } } }),
+    prisma.payment.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 300, include: { plan: { select: { name: true } }, invoice: { select: { number: true } } } }),
     getBilling(user.id),
     prisma.design.count({ where: { userId: user.id, deletedAt: null } }),
     prisma.brandKit.count({ where: { userId: user.id } }),
@@ -104,25 +105,32 @@ export default async function SubscriptionPage() {
       {payments.length === 0 ? (
         <p className="rounded-3xl border border-dashed border-line bg-white/60 px-6 py-8 text-center text-sm text-muted">{t("sub.none")}</p>
       ) : (
-        <div className="overflow-x-auto rounded-3xl border border-line bg-white">
-          <table className="w-full min-w-[560px] text-left text-sm">
-            <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
-              <tr><th className="px-5 py-3 font-semibold">{t("sub.date")}</th><th className="px-5 py-3 font-semibold">{t("sub.plan")}</th><th className="px-5 py-3 font-semibold">{t("sub.amount")}</th><th className="px-5 py-3 font-semibold">{t("sub.status")}</th><th className="px-5 py-3 font-semibold">{t("sub.ref")}</th><th className="px-5 py-3 font-semibold">{t("sub.invoice")}</th></tr>
-            </thead>
-            <tbody className="divide-y divide-line">
-              {payments.map((p) => (
+        <PagedRows
+          label={t("sub.history")}
+          locale={locale}
+          minWidth={680}
+          head={<tr>{(["sub.date", "sub.plan", "sub.amount", "sub.status", "sub.ref", "sub.invoice"] as const).map((k) => <th key={k} className="px-5 py-3">{t(k)}</th>)}</tr>}
+          rows={payments.map((p) => {
+            const date = formatIndia(p.createdAt, { day: "numeric", month: "short", year: "numeric" }, dateLocale(locale));
+            const what = p.plan ? `${p.plan.name} · ${t(p.interval === "YEARLY" ? "plan.yearly" : "plan.monthly")}` : t("sub.recharge", { n: p.credits });
+            const status = t(p.status === "CREATED" ? "sub.pending" : p.status === "PAID" ? "sub.paid" : p.status === "REFUNDED" ? "sub.refunded" : "sub.failed");
+            const ref = p.razorpayPaymentId ?? p.razorpayOrderId;
+            return {
+              key: p.id,
+              text: `${date} ${what} ${formatINR(p.amountPaise)} ${status} ${ref} ${p.invoice?.number ?? ""}`,
+              node: (
                 <tr key={p.id}>
-                  <td className="px-5 py-3">{formatIndia(p.createdAt, { day: "numeric", month: "short", year: "numeric" }, dateLocale(locale))}</td>
-                  <td className="px-5 py-3">{p.plan ? `${p.plan.name} · ${t(p.interval === "YEARLY" ? "plan.yearly" : "plan.monthly")}` : t("sub.recharge", { n: p.credits })}</td>
+                  <td className="whitespace-nowrap px-5 py-3">{date}</td>
+                  <td className="px-5 py-3">{what}</td>
                   <td className="px-5 py-3 tabular-nums">{formatINR(p.amountPaise)}</td>
-                  <td className="px-5 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[p.status] ?? "bg-paper"}`}>{t(p.status === "CREATED" ? "sub.pending" : p.status === "PAID" ? "sub.paid" : p.status === "REFUNDED" ? "sub.refunded" : "sub.failed")}</span></td>
-                  <td className="px-5 py-3 font-mono text-xs text-muted">{p.razorpayPaymentId ?? p.razorpayOrderId}</td>
+                  <td className="px-5 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[p.status] ?? "bg-paper"}`}>{status}</span></td>
+                  <td className="px-5 py-3 font-mono text-xs text-muted">{ref}</td>
                   <td className="px-5 py-3">{p.paidAt && <Link href={`/invoice/${p.id}`} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"><FileText className="size-4" /> {t("sub.open")}</Link>}</td>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              ),
+            };
+          })}
+        />
       )}
       <div className="mt-12"><BillingCard initial={billing} locale={locale} /></div>
     </>

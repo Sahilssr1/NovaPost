@@ -83,6 +83,9 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Admin template list, bulk bar:** Make live / Back to draft / Remake previews / Set tier (up to 100 per page). "Make live" checks
   that every `/uploads/` picture of a design exists and holds back broken ones. `makeThumbnail` (`src/lib/design/import/thumbnail.ts`)
   puts pictures and Google Fonts inside the SVG and fails if a picture is missing, so half-empty thumbnails are never saved.
+- **Long lists** (`src/components/ui/Paged.tsx`): every list scrolls in its own box (`ScrollBox`, `STICKY_HEAD`) with `SearchBox` and `Pager`. Admin lists that
+  can get very long are searched on the server (`useServerList` + `listQuery`/`listPage` in `src/lib/admin-list.ts`, POST so emails stay out of addresses);
+  short ones in the browser (`usePaged`); a customer's own history uses `PagedRows`. Use these for every new list.
 - **Season:** `src/lib/seasonal.ts` picks Trending, Just added, the hero chip and the search hint from the coming festivals (India
   dates). Never write a festival name into the UI by hand. The library's default order also puts in-season designs first, and
   `searchTemplates` hides last year's copy of a design when the coming year's copy exists.

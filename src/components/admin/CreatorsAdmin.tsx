@@ -6,6 +6,7 @@ import { useToast } from "@/components/ui/Toast";
 import { useConfirm } from "@/components/ui/Confirm";
 import { Button } from "@/components/ui/Button";
 import { Input, Toggle } from "@/components/ui/Field";
+import { Pager, SearchBox, usePaged } from "@/components/ui/Paged";
 import { Panel, StatusPill, dateIN } from "@/components/admin/ui";
 import { rupees, type CreatorConfig } from "@/lib/creator-rules";
 import { TIERS, TIER_INFO } from "@/lib/tiers";
@@ -44,6 +45,8 @@ export function CreatorsAdmin() {
   }, [tab]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => void load(), [load]);
 
+  const list = usePaged(items ?? [], (c) => `${c.displayName} ${c.user.name} ${c.user.email} ${c.upiId} ${c.pan}`, 10);
+
   const decide = async (c: Creator, status: string) => {
     let reviewNote: string | undefined;
     if (status === "REJECTED" || status === "SUSPENDED") {
@@ -79,12 +82,16 @@ export function CreatorsAdmin() {
           ))}
         </div>
 
+        {!!items?.length && <SearchBox value={list.q} onChange={list.setQ} label="Search name, email, UPI ID or PAN" className="sm:w-80" />}
+
         {items === null ? (
           <div className="skeleton h-40 rounded-2xl" />
         ) : items.length === 0 ? (
           <Panel><p className="py-6 text-center text-sm text-muted">{tab === "PENDING" ? "No applications waiting." : "Nobody here yet."}</p></Panel>
+        ) : list.total === 0 ? (
+          <Panel><p className="py-6 text-center text-sm text-muted">Nothing found. Try another word.</p></Panel>
         ) : (
-          items.map((c) => (
+          list.shown.map((c) => (
             <Panel key={c.id}>
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
@@ -119,6 +126,7 @@ export function CreatorsAdmin() {
             </Panel>
           ))
         )}
+        <Pager {...list.pager} />
       </div>
 
       {config && <ConfigPanel config={config} onSaved={setConfig} />}

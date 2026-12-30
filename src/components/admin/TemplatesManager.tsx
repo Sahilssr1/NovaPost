@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Blend, Check, ChevronLeft, ChevronRight, Copy, Eye, EyeOff, FileUp, Layers3, MoreVertical, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
+import { Blend, Check, Copy, Eye, EyeOff, FileUp, Layers3, MoreVertical, Pencil, Plus, Search, Settings2, Trash2, X } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { thumbSrc } from "@/lib/thumbs";
 import { useToast } from "@/components/ui/Toast";
 import { Modal } from "@/components/ui/Modal";
 import { Field, Input, Select, Textarea, Toggle } from "@/components/ui/Field";
+import { Pager } from "@/components/ui/Paged";
 import { SearchSelect } from "@/components/ui/SearchSelect";
 import { StatusPill, dateIN } from "./ui";
 import { makeThumbnail } from "@/lib/design/import/thumbnail";
@@ -338,8 +339,8 @@ export function TemplatesManager({ options, canDelete }: { options: TemplateOpti
         ))}
       </ul>
 
-      {data && data.pages > 1 && (
-        <Pager page={data.page} pages={data.pages} total={data.total} shown={data.items.length} onPage={(p) => (setPage(p), window.scrollTo({ top: 0, behavior: "smooth" }))} />
+      {data && (
+        <Pager page={data.page} size={Number(size)} total={data.total} onPage={(p) => (setPage(p), window.scrollTo({ top: 0, behavior: "smooth" }))} className="mt-6 rounded-2xl border border-line bg-white p-3 shadow-card sm:px-4" />
       )}
 
       <NewTemplateModal open={creating} onClose={() => setCreating(false)} options={options} />
@@ -395,55 +396,6 @@ export function TaxonomySelects({ v, set, options, hints }: { v: Record<string, 
 }
 
 const nullIfEmpty = (s: string) => (s ? s : null);
-
-/** 1 … 4 5 [6] 7 8 … 17 */
-function pageList(page: number, pages: number): (number | "…")[] {
-  const out: (number | "…")[] = [];
-  const add = (n: number) => out[out.length - 1] !== n && out.push(n);
-  const from = Math.max(2, page - 1), to = Math.min(pages - 1, page + 1);
-  add(1);
-  if (from > 2) out.push("…");
-  for (let n = from; n <= to; n++) add(n);
-  if (to < pages - 1) out.push("…");
-  if (pages > 1) add(pages);
-  return out;
-}
-
-function Pager({ page, pages, total, shown, onPage }: { page: number; pages: number; total: number; shown: number; onPage: (p: number) => void }) {
-  const per = Math.max(shown, Math.ceil(total / pages));
-  const first = (page - 1) * per + 1;
-  const btn = "inline-flex h-9 min-w-9 items-center justify-center whitespace-nowrap rounded-xl px-2.5 text-sm font-semibold transition disabled:pointer-events-none disabled:opacity-40";
-  return (
-    <nav aria-label="Pages" className="mt-8 flex flex-col items-center gap-3 sm:flex-row sm:justify-between">
-      <p className="text-sm text-muted">
-        Showing <b className="text-ink">{first}–{first + shown - 1}</b> of <b className="text-ink">{total}</b>
-      </p>
-      <div className="flex items-center gap-1 rounded-2xl border border-line bg-white p-1 shadow-card">
-        <button type="button" disabled={page <= 1} onClick={() => onPage(page - 1)} className={cn(btn, "gap-1 hover:bg-paper")} aria-label="Previous page">
-          <ChevronLeft className="size-4" /><span className="hidden sm:inline">Prev</span>
-        </button>
-        {pageList(page, pages).map((n, i) =>
-          n === "…" ? (
-            <span key={`gap${i}`} className="grid h-9 w-6 place-items-center text-sm text-muted">…</span>
-          ) : (
-            <button
-              key={n}
-              type="button"
-              onClick={() => onPage(n)}
-              aria-current={n === page ? "page" : undefined}
-              className={cn(btn, n === page ? "bg-brand text-white shadow-sm" : "text-ink hover:bg-paper")}
-            >
-              {n}
-            </button>
-          ),
-        )}
-        <button type="button" disabled={page >= pages} onClick={() => onPage(page + 1)} className={cn(btn, "gap-1 hover:bg-paper")} aria-label="Next page">
-          <span className="hidden sm:inline">Next</span><ChevronRight className="size-4" />
-        </button>
-      </div>
-    </nav>
-  );
-}
 
 function NewTemplateModal({ open, onClose, options }: { open: boolean; onClose: () => void; options: TemplateOptions }) {
   const toast = useToast();
