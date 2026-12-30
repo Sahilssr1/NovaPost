@@ -10,13 +10,13 @@ import { escapeHtml, sendMail } from "./mail";
 import { formatINR } from "./plans";
 import { appUrl } from "./site-url";
 
-/** The company behind Kalavix. BUSINESS_ADDRESS and SUPPORT_EMAIL come from .env. */
+/** The company behind Kalavix. Only the city is printed: the owner doesn't want the office address on invoices. */
 function seller(): InvoiceData["seller"] {
   const b = businessInfo();
   return {
     brand: "Kalavix",
     company: "Spark Fusion Technologies Pvt. Ltd.",
-    address: b.address || "Patna, Bihar – 800001",
+    address: "Patna, Bihar – 800001",
     gstin: "10ABPCS9934E1Z5",
     cin: "U62020BR2025PTC075348",
     pan: "ABPCS9934E",

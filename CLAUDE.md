@@ -42,7 +42,7 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Tax invoices** (`src/lib/invoice.ts`, `Invoice` table): one per payment, made right after `markPaymentPaid` (or when first opened, if that failed),
   mailed as a link. `Invoice.data` is a copy of everything printed: never change or delete a row. Numbers `KLV/2026-27/001` run on without gaps per
   financial year (`withLock("invoice")`). Prices include 18% GST: Bihar = CGST + SGST, other states = IGST (`splitGst`). The page and the PDF are
-  one drawing, `drawInvoice` in `src/lib/invoice-doc.ts`. The company's CIN/PAN/GSTIN are in `seller()`; its address is `BUSINESS_ADDRESS` in `.env`.
+  one drawing, `drawInvoice` in `src/lib/invoice-doc.ts`. The company's CIN/PAN/GSTIN are in `seller()`; only the city is printed (owner's choice, no office address).
   The customer's state is asked once before the first payment (`UserProfile.billing`, `BillingForm.tsx`; order route answers 428 until then).
   Only the buyer (`/invoice/<paymentId>`) and full admins can open one. Payments from before invoices (`paidAt` empty) have none.
 - **Brand kits** (`/dashboard/brand`, `src/lib/brand.ts`, `src/components/brand/`): logos, palettes, fonts, voice, photos, graphics and guidelines in
