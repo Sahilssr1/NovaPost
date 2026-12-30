@@ -12,7 +12,7 @@ import { asTier, TIER_INFO } from "@/lib/tiers";
 import { useToast } from "@/components/ui/Toast";
 import { useEditor } from "./store";
 import { aiOn, useEditorCtx, type LeftTab } from "./context";
-import { iconLabel, textEl, resizeDoc } from "./ops";
+import { cloneTemplatePage, iconLabel, textEl, resizeDoc } from "./ops";
 import { fillToCss, iconUrl } from "./render-utils";
 import { UploadsPanel, PhotosPanel } from "./AssetPanels";
 import { ElementsPanel } from "./ElementsPanel";
@@ -99,21 +99,6 @@ type TplCard = {
 
 type Facet = { value: string; label: string };
 type TplSort = "trending" | "popular" | "newest";
-
-/** Clone a template page with fresh element/group ids so applying the same template twice never duplicates ids. */
-function cloneTemplatePage(page: DesignDoc["pages"][number], templateId: string | undefined, keepPageId?: string): DesignDoc["pages"][number] {
-  const groups = new Map<string, string>();
-  return {
-    ...structuredClone(page),
-    id: keepPageId ?? crypto.randomUUID().slice(0, 8),
-    templateId, // remembered so the download costs what this template costs
-    elements: page.elements.map((el) => ({
-      ...structuredClone(el),
-      id: crypto.randomUUID().slice(0, 10),
-      groupId: el.groupId ? (groups.get(el.groupId) ?? groups.set(el.groupId, crypto.randomUUID().slice(0, 8)).get(el.groupId)) : undefined,
-    })),
-  };
-}
 
 function TemplatesPanel() {
   const doc = useEditor((s) => s.doc);

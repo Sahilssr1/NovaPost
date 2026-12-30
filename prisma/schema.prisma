@@ -56,6 +56,8 @@ model UserProfile {
   company   String?
   avatarUrl String?
   jobRole   String?
+  // what goes on the user's tax invoices (lib/billing.ts)
+  billing   Json?
 }
 
 // ── Taxonomy ────────────────────────────────────────────────────────────────
@@ -248,6 +250,8 @@ model Design {
   // view link (kalavix.in/s/<shareToken>): works only while `shared` is on
   shareToken   String?         @unique
   shared       Boolean         @default(false)
+  /// shown under Brand templates: opened as a fresh copy every time
+  brandTemplate Boolean        @default(false)
   deletedAt    DateTime?
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt
@@ -292,6 +296,7 @@ model BrandKit {
   colors       Json // string[]
   fonts        Json // { heading, body }
   socials      Json // { instagram, facebook, youtube, x, linkedin }
+  assets       Json? // more logos, palettes, photos, graphics, saved lines, voice (see lib/brand.ts)
   isDefault    Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
@@ -375,6 +380,21 @@ model Plan {
 }
 
 /// One-time credit recharge packs (Pay as you go), edited in Admin → Credit packs.
+/// A tax invoice. Written once and never changed or deleted: `data` is a copy of everything printed on it.
+model Invoice {
+  id        String   @id @default(cuid())
+  paymentId String   @unique
+  payment   Payment  @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  userId    String
+  number    String   @unique // KLV/2026-27/001
+  year      String // financial year, "2026-27"
+  seq       Int
+  data      Json
+  createdAt DateTime @default(now())
+
+  @@unique([year, seq])
+  @@index([userId])
+}
 model CreditPack {
   id         String    @id @default(cuid())
   code       String    @unique // e.g. PACK_25
@@ -424,6 +444,11 @@ model Payment {
   razorpayPaymentId String?     @unique
   status            String      @default("CREATED") // CREATED | PAID | FAILED | REFUNDED
   failureReason     String?
+  paidAt            DateTime?
+  // the time a plan payment pays for
+  periodStart       DateTime?
+  periodEnd         DateTime?
+  invoice           Invoice?
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 }

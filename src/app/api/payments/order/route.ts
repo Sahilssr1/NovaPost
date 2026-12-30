@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { HttpError, apiUser, handler, ok, parseBody } from "@/lib/http";
 import { createRazorpayOrder } from "@/lib/razorpay";
 import { rateLimit } from "@/lib/rate-limit";
+import { getBilling } from "@/lib/invoice";
 
 /**
  * Starts a Razorpay order for a membership ({ planCode, interval }) or a credit pack ({ packCode }).
@@ -15,6 +16,8 @@ export const POST = handler(async (req: Request) => {
     req,
     z.union([z.object({ packCode: z.string().max(20) }), z.object({ planCode: z.string().max(20), interval: z.enum(["MONTHLY", "YEARLY"]) })]),
   );
+  // the state decides which tax is on the invoice, so it is asked once before the first payment
+  if (!(await getBilling(user.id))) throw new HttpError(428, "Please choose your state for the invoice first.", "BILLING_DETAILS");
   const receipt = `kx_${Date.now().toString(36)}`;
   const buyer = { name: user.name, email: user.email };
 

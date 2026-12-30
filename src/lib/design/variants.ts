@@ -34,9 +34,9 @@ export const isColourway = (k: string): k is ColourwayKey => k in COLOURWAY_MAP;
 /** A colourway this close (in degrees) to the master's own colour adds nothing. */
 export const SAME_HUE_DEGREES = 25;
 
-type RGBA = { r: number; g: number; b: number; a: number }; // r,g,b 0..1
+export type RGBA = { r: number; g: number; b: number; a: number }; // r,g,b 0..1
 
-function parseColor(c: string): RGBA | null {
+export function parseColor(c: string): RGBA | null {
   const s = c.trim().toLowerCase();
   let m = /^#([0-9a-f]{3,8})$/.exec(s);
   if (m) {
@@ -54,7 +54,7 @@ function parseColor(c: string): RGBA | null {
   return null;
 }
 
-function formatColor({ r, g, b, a }: RGBA, original: string): string {
+export function formatColor({ r, g, b, a }: RGBA, original: string): string {
   const to = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 255);
   if (original.trim().toLowerCase().startsWith("rgb")) return a < 1 ? `rgba(${to(r)}, ${to(g)}, ${to(b)}, ${Math.round(a * 1000) / 1000})` : `rgb(${to(r)}, ${to(g)}, ${to(b)})`;
   const hex = (v: number) => to(v).toString(16).padStart(2, "0");
@@ -65,7 +65,7 @@ const toLin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) *
 const toGamma = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
 
 /** sRGB → OKLCH (L 0..1, C ~0..0.37, h degrees). */
-function toOklch({ r, g, b }: RGBA) {
+export function toOklch({ r, g, b }: RGBA) {
   const [lr, lg, lb] = [toLin(r), toLin(g), toLin(b)];
   const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
   const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
@@ -76,7 +76,7 @@ function toOklch({ r, g, b }: RGBA) {
   return { L, C: Math.hypot(A, B), h: ((Math.atan2(B, A) * 180) / Math.PI + 360) % 360 };
 }
 
-function fromOklch(L: number, C: number, h: number): [number, number, number] {
+export function fromOklch(L: number, C: number, h: number): [number, number, number] {
   const A = C * Math.cos((h * Math.PI) / 180);
   const B = C * Math.sin((h * Math.PI) / 180);
   const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
@@ -115,7 +115,7 @@ export function rotateColor(c: string, shift: number, family?: number): string {
   return formatColor({ r: rgb[0], g: rgb[1], b: rgb[2], a: rgba.a }, c);
 }
 
-function mapFill<T extends Fill | Background>(fill: T, fn: (c: string) => string): T {
+export function mapFill<T extends Fill | Background>(fill: T, fn: (c: string) => string): T {
   if (fill.type === "solid") return { ...fill, color: fn(fill.color) };
   if (fill.type === "linear" || fill.type === "radial") return { ...fill, stops: fill.stops.map((s) => ({ ...s, color: fn(s.color) })) };
   if (fill.type === "image") return fill.overlay ? { ...fill, overlay: fn(fill.overlay) } : fill;

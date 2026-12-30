@@ -13,10 +13,10 @@ export const GET = handler(async (req: Request) => {
   const q = sp.get("q")?.trim().slice(0, 80);
   const page = Math.max(1, Number(sp.get("page")) || 1);
   const take = Math.min(60, Number(sp.get("pageSize")) || 24);
-  const where = { userId: user.id, deletedAt: null, ...(q ? { title: { contains: q } } : {}) };
+  const where = { userId: user.id, deletedAt: null, ...(q ? { title: { contains: q } } : {}), ...(sp.get("brandTemplates") === "1" ? { brandTemplate: true } : {}) };
   const [total, items] = await Promise.all([
     prisma.design.count({ where }),
-    prisma.design.findMany({ where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * take, take, select: { id: true, title: true, format: true, width: true, height: true, thumbnailUrl: true, updatedAt: true, createdAt: true, templateId: true } }),
+    prisma.design.findMany({ where, orderBy: { updatedAt: "desc" }, skip: (page - 1) * take, take, select: { id: true, title: true, format: true, width: true, height: true, thumbnailUrl: true, updatedAt: true, createdAt: true, templateId: true, brandTemplate: true } }),
   ]);
   return ok({ total, page, pages: Math.max(1, Math.ceil(total / take)), items });
 });

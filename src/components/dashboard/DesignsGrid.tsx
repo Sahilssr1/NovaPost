@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, MoreVertical, Pencil, Plus, Search, Trash2, ExternalLink, FolderOpen } from "lucide-react";
+import { BadgeCheck, Copy, MoreVertical, Pencil, Plus, Search, Trash2, ExternalLink, FolderOpen } from "lucide-react";
 import { api, cn } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { Modal } from "@/components/ui/Modal";
@@ -11,7 +11,7 @@ import { Input } from "@/components/ui/Field";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FORMATS } from "@/lib/design/formats";
 
-type D = { id: string; title: string; format: string; width: number; height: number; thumbnailUrl: string | null; updatedAt: string };
+type D = { id: string; title: string; format: string; width: number; height: number; thumbnailUrl: string | null; updatedAt: string; brandTemplate: boolean };
 
 function ago(iso: string) {
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
@@ -44,7 +44,7 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
       const r = await api<{ design: { id: string } }>(`/api/designs/${d.id}/duplicate`, { method: "POST" });
       toast.success("Design duplicated");
       router.refresh();
-      setItems((x) => (x.some((y) => y.id === r.design.id) ? x : [{ ...d, id: r.design.id, title: `${d.title} (copy)`, updatedAt: new Date().toISOString() }, ...x]));
+      setItems((x) => (x.some((y) => y.id === r.design.id) ? x : [{ ...d, id: r.design.id, title: `${d.title} (copy)`, brandTemplate: false, updatedAt: new Date().toISOString() }, ...x]));
     } catch (e) {
       toast.error(e);
     }
@@ -60,6 +60,17 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
       toast.error(e);
     } finally {
       setBusy(false);
+    }
+  };
+  const markTemplate = async (d: D) => {
+    setMenu(null);
+    const on = !d.brandTemplate;
+    try {
+      await api(`/api/designs/${d.id}`, { method: "PATCH", json: { brandTemplate: on } });
+      setItems((x) => x.map((y) => (y.id === d.id ? { ...y, brandTemplate: on } : y)));
+      toast.success(on ? "Saved as a brand template. Find it under Brand kit and in the editor's Brand tab." : "Taken out of brand templates.");
+    } catch (e) {
+      toast.error(e);
     }
   };
   /** Moves the design to the Trash. No "are you sure?" needed: Undo, or Restore from the Trash, brings it back. */
@@ -117,6 +128,7 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img decoding="async" src={d.thumbnailUrl ?? `/api/designs/${d.id}/preview?v=${new Date(d.updatedAt).getTime()}`} alt="" loading="lazy" className="max-h-full max-w-full rounded-md object-contain shadow-sm" />
                 </div>
+                {d.brandTemplate && <span className="pointer-events-none absolute left-2 top-2 inline-flex items-center gap-1 rounded-full bg-brand px-2 py-0.5 text-[11px] font-bold text-white"><BadgeCheck className="size-3" /> Brand template</span>}
               </Link>
               <div className="mt-2 flex items-start gap-1">
                 <div className="min-w-0 flex-1">
@@ -130,10 +142,11 @@ export function DesignsGrid({ initial }: { initial: D[] }) {
               {menu === d.id && (
                 <>
                   <button type="button" aria-label="Close menu" className="fixed inset-0 z-30 cursor-default" onClick={() => setMenu(null)} />
-                  <div className="absolute right-0 top-full z-40 mt-1 w-44 rounded-2xl border border-line bg-white p-1.5 shadow-xl" role="menu">
+                  <div className="absolute right-0 top-full z-40 mt-1 w-56 rounded-2xl border border-line bg-white p-1.5 shadow-xl" role="menu">
                     <MenuItem icon={ExternalLink} onClick={() => router.push(`/editor/${d.id}`)}>Open</MenuItem>
                     <MenuItem icon={Pencil} onClick={() => { setMenu(null); setRenaming(d); }}>Rename</MenuItem>
                     <MenuItem icon={Copy} onClick={() => duplicate(d)}>Duplicate</MenuItem>
+                    <MenuItem icon={BadgeCheck} onClick={() => markTemplate(d)}>{d.brandTemplate ? "Remove brand template" : "Save as brand template"}</MenuItem>
                     <MenuItem icon={Trash2} danger onClick={() => remove(d)}>Move to Trash</MenuItem>
                   </div>
                 </>

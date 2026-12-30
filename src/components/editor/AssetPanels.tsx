@@ -14,7 +14,7 @@ import { dragToPage, placeElements, type Spot } from "./place";
 type Upload = { id: string; name: string; url: string; width: number | null; height: number | null; size: number };
 
 /** Place an image: replaces the target element (when replacing) or adds a new one. */
-function usePlaceImage() {
+export function usePlaceImage() {
   const { replaceTarget, setReplaceTarget, openTab } = useEditorCtx();
   return useCallback(
     (src: string, natural: { width?: number | null; height?: number | null }, extra: Record<string, unknown> = {}, at?: Spot) => {

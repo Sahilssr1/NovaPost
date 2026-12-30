@@ -6,6 +6,7 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { prisma } from "@/lib/db";
+import { KIT_COLORS, KIT_FONTS } from "@/lib/brand";
 import { hashPassword, sessionCookie } from "@/lib/auth";
 import { getFlags } from "@/lib/settings";
 import { logActivity } from "@/lib/activity";
@@ -81,7 +82,7 @@ export async function GET(req: Request) {
         passwordHash,
         creditsInitialised: await welcomeUsed(email), // true = no welcome credits this time
         profile: { create: {} },
-        brandKits: { create: { name: "My Brand", isDefault: true, colors: ["#7955E9", "#FF6B4A", "#FFD447"], fonts: { heading: "Bricolage Grotesque", body: "Poppins" }, socials: {} } },
+        brandKits: { create: { name: "My Brand", isDefault: true, colors: KIT_COLORS, fonts: KIT_FONTS, socials: {} } },
       },
     }));
     isNew = true;

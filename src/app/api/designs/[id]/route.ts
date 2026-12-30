@@ -13,7 +13,7 @@ export const GET = handler(async (_req: Request, { params }: Ctx) => {
 
 export const PATCH = handler(async (req: Request, { params }: Ctx) => {
   const user = await apiUser();
-  const body = await parseBody(req, z.object({ title: z.string().trim().min(1).max(120).optional(), data: designDocSchema.optional() }));
+  const body = await parseBody(req, z.object({ title: z.string().trim().min(1).max(120).optional(), data: designDocSchema.optional(), brandTemplate: z.boolean().optional() }));
   const d = await saveDesign(user.id, (await params).id, body);
   return ok({ design: { id: d.id, version: d.version, updatedAt: d.updatedAt, title: d.title } });
 });

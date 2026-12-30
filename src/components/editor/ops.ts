@@ -6,6 +6,7 @@ import type { Badge } from "@/lib/design/badges";
 import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
 import { lottiePoster, type LottieSpec } from "./lottie";
 import { lum } from "@/lib/design/generator";
+import type { Kit } from "@/lib/brand";
 import { useEditor } from "./store";
 
 /** Readable default ink for the current page background. */
@@ -20,22 +21,7 @@ export function inkFor(doc: DesignDoc, pageIndex = 0): string {
   }
 }
 
-export type BrandKit = {
-  id: string;
-  name: string;
-  businessName?: string | null;
-  tagline?: string | null;
-  logoUrl?: string | null;
-  phone?: string | null;
-  whatsapp?: string | null;
-  website?: string | null;
-  email?: string | null;
-  address?: string | null;
-  colors: string[];
-  fonts: { heading?: string; body?: string };
-  socials: Record<string, string | undefined>;
-  isDefault?: boolean;
-};
+export type BrandKit = Kit;
 
 const id = () => nanoid(10);
 const solid = (color: string): Fill => ({ type: "solid", color });
@@ -210,38 +196,56 @@ export function brandValue(kit: BrandKit, role: BrandRole): string | null | unde
   }
 }
 
+/** Puts a logo into the box of another one: shown whole, never cut or stretched. `ratio` = its width / height. */
+export function logoIn(el: DesignElement, src: string, ratio: number): Partial<DesignElement> {
+  const side = Math.max(el.width, el.height);
+  const width = ratio >= 1 ? side : side * ratio;
+  const height = ratio >= 1 ? side / ratio : side;
+  return { src, placeholder: false, crop: undefined, frame: undefined, cornerRadius: 0, width, height, x: el.x + (el.width - width) / 2, y: el.y + (el.height - height) / 2 } as Partial<DesignElement>;
+}
+
+/** Sample words of templates whose texts carry no brand role (the visiting cards). */
+const SAMPLES: [RegExp, BrandRole][] = [
+  [/\bYour Business Name\b/gi, "brand.name"],
+  [/(?:\+91[ -]?)?98765[ -]?43210\b/g, "brand.phone"],
+  [/\b[a-z]+@yourbusiness\.in\b/gi, "brand.email"],
+  [/\b(?:www\.)yourbusiness\.in\b/gi, "brand.website"],
+];
+
 /**
  * Fills every element that has a brand role with the kit's details. Text is set
  * to auto-fit so long names/addresses shrink to their box instead of overflowing.
  * Returns the new doc and how many elements changed.
  */
-export function applyBrand(doc: DesignDoc, kit: BrandKit, opts: { fonts?: boolean } = {}): { doc: DesignDoc; changed: number; missing: BrandRole[] } {
+export function applyBrand(doc: DesignDoc, kit: BrandKit, logoRatio = 1): { doc: DesignDoc; changed: number; missing: BrandRole[] } {
   let changed = 0;
   const missing = new Set<BrandRole>();
   const pages = doc.pages.map((p) => ({
     ...p,
     elements: p.elements.map((el) => {
-      let next = el;
-      if (el.role) {
-        const v = brandValue(kit, el.role);
-        if (!v) missing.add(el.role);
-        else if (el.type === "text" && el.text !== v) {
-          next = { ...el, text: v, autoFit: true };
-          changed++;
-        } else if (el.type === "image" && el.role === "brand.logo" && el.src !== v) {
-          next = { ...el, src: v, placeholder: false, crop: undefined };
-          changed++;
+      if (!el.role) {
+        if (el.type !== "text") return el;
+        let text = el.text;
+        for (const [sample, role] of SAMPLES) {
+          const v = brandValue(kit, role);
+          if (text.search(sample) < 0) continue;
+          if (v) text = text.replace(sample, () => v);
+          else missing.add(role);
         }
+        if (text === el.text) return el;
+        changed++;
+        return { ...el, text, autoFit: true };
       }
-      if (opts.fonts && next.type === "text" && !/devanagari|baloo|mukta|hind|tiro|yatra|rozha|khand/i.test(next.fontFamily)) {
-        const isHeading = next.fontSize >= Math.min(doc.width, doc.height) * 0.06;
-        const font = isHeading ? kit.fonts?.heading : kit.fonts?.body;
-        if (font && font !== next.fontFamily) {
-          next = { ...next, fontFamily: font } as TextElement;
-          changed++;
-        }
+      const v = brandValue(kit, el.role);
+      if (!v) missing.add(el.role);
+      else if (el.type === "text" && el.text !== v) {
+        changed++;
+        return { ...el, text: v, autoFit: true };
+      } else if (el.type === "image" && el.role === "brand.logo" && el.src !== v) {
+        changed++;
+        return { ...el, ...logoIn(el, v, logoRatio) } as DesignElement;
       }
-      return next;
+      return el;
     }),
   }));
   return { doc: { ...doc, pages }, changed, missing: [...missing] };
@@ -260,3 +264,17 @@ export { resizeDoc } from "@/lib/design/resize";
 
 /* ---------- alignment ---------- */
 
+/** Clone a template page with fresh element/group ids so applying the same template twice never duplicates ids. */
+export function cloneTemplatePage(page: DesignDoc["pages"][number], templateId: string | undefined, keepPageId?: string): DesignDoc["pages"][number] {
+  const groups = new Map<string, string>();
+  return {
+    ...structuredClone(page),
+    id: keepPageId ?? crypto.randomUUID().slice(0, 8),
+    templateId, // remembered so the download costs what this template costs
+    elements: page.elements.map((el) => ({
+      ...structuredClone(el),
+      id: crypto.randomUUID().slice(0, 10),
+      groupId: el.groupId ? (groups.get(el.groupId) ?? groups.set(el.groupId, crypto.randomUUID().slice(0, 8)).get(el.groupId)) : undefined,
+    })),
+  };
+}

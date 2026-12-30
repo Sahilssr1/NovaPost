@@ -7,6 +7,7 @@ import { addPurchasedCredits, takeBackCredits } from "./credits";
 import { addInterval, subtractInterval } from "./plan-dates";
 import { formatINR } from "./plans";
 import { mailTeam } from "./creators";
+import { ensureInvoice } from "./invoice";
 
 /**
  * Razorpay integration (Orders API + Checkout). Orders are created server-side
@@ -58,10 +59,10 @@ export function verifyWebhookSignature(rawBody: string, signature: string | null
  * Safe to call from both the checkout callback and the webhook.
  */
 export async function markPaymentPaid(orderId: string, paymentId: string) {
-  return prisma.$transaction(async (tx) => {
+  const result = await prisma.$transaction(async (tx) => {
     const payment = await tx.payment.findUnique({ where: { razorpayOrderId: orderId } });
     if (!payment) throw new HttpError(404, "Payment not found");
-    const flipped = await tx.payment.updateMany({ where: { id: payment.id, status: { notIn: ["PAID", "REFUNDED"] } }, data: { status: "PAID", razorpayPaymentId: paymentId } });
+    const flipped = await tx.payment.updateMany({ where: { id: payment.id, status: { notIn: ["PAID", "REFUNDED"] } }, data: { status: "PAID", razorpayPaymentId: paymentId, paidAt: new Date() } });
     if (flipped.count === 0) return { alreadyProcessed: true, payment };
 
     if (payment.packId) {
@@ -74,6 +75,8 @@ export async function markPaymentPaid(orderId: string, paymentId: string) {
 
     const now = new Date();
     const current = await tx.subscription.findFirst({ where: { userId: payment.userId, status: "ACTIVE", currentPeriodEnd: { gt: now } }, orderBy: { currentPeriodEnd: "desc" } });
+    const start = current && current.planId === payment.planId ? current.currentPeriodEnd : now;
+    await tx.payment.update({ where: { id: payment.id }, data: { periodStart: start, periodEnd: addInterval(start, payment.interval) } });
     if (current && current.planId === payment.planId) {
       await tx.subscription.update({ where: { id: current.id }, data: { currentPeriodEnd: addInterval(current.currentPeriodEnd, payment.interval), interval: payment.interval, reminderSentAt: null } });
     } else {
@@ -85,6 +88,9 @@ export async function markPaymentPaid(orderId: string, paymentId: string) {
     await tx.activityLog.create({ data: { userId: payment.userId, action: "payment.paid", entityType: "payment", entityId: payment.id, meta: { amountPaise: payment.amountPaise } } });
     return { alreadyProcessed: false, payment };
   });
+  // after the payment is safely saved: a problem with the invoice must never undo it (it is made later, when it is opened)
+  await ensureInvoice(result.payment.id).catch((e) => console.error("[invoice] not made yet:", (e as Error).message));
+  return result;
 }
 
 export async function markPaymentFailed(orderId: string, reason: string) {

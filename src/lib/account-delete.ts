@@ -7,6 +7,7 @@ import { HttpError } from "./http";
 import { hashPassword } from "./auth";
 import { storage } from "./storage";
 import { logActivity } from "./activity";
+import { forgetInvoiceNames } from "./invoice";
 import { rememberWelcomeUsed } from "./welcome-credits";
 import { removeSubmissionFiles, uploadsInTemplates } from "./creator-files";
 
@@ -68,6 +69,8 @@ export async function deleteAccount(userId: string) {
       },
     }),
   ]);
+
+  await forgetInvoiceNames(userId);
 
   // files last (the database is the source of truth; a missing file is harmless)
   const keep = await uploadsInTemplates(userId);

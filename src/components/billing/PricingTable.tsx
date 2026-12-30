@@ -6,7 +6,8 @@ import { Check, Coins, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { useToast } from "@/components/ui/Toast";
-import { api, cn, formatINR } from "@/lib/client";
+import { api, cn, formatINR, type ApiError } from "@/lib/client";
+import { BillingForm } from "./BillingForm";
 import { addInterval } from "@/lib/plan-dates";
 import { formatIndia, indiaDaysUntil } from "@/lib/india-time";
 import { accountText, dateLocale, dbText } from "@/lib/i18n-account";
@@ -38,11 +39,16 @@ function loadCheckout(): Promise<void> {
 
 type Order = { orderId: string; amount: number; currency: string; keyId: string; title: string; user: { name: string; email: string } };
 
-/** Opens Razorpay Checkout for a membership or a credit pack; resolves when the window is closed. */
+/**
+ * Opens Razorpay Checkout for a membership or a credit pack, then shows the invoice. The first time, `dialog` (put it on the
+ * page) asks for the customer's state, which the invoice needs.
+ */
 export function useCheckout(locale: Locale) {
   const toast = useToast();
   const showError = (e: unknown) => toast.error({ ...(e as object), message: dbText((e as Error).message, locale) });
-  return async (json: Record<string, unknown>, onPaid: { message: string; go: string }, done: () => void) => {
+  const t = accountText(locale);
+  const [asking, setAsking] = useState<{ go: () => void; stop: () => void } | null>(null);
+  const checkout = async (json: Record<string, unknown>, onPaid: { message: string; go: string }, done: () => void) => {
     try {
       const order = await api<Order>("/api/payments/order", { method: "POST", json });
       await loadCheckout();
@@ -57,10 +63,10 @@ export function useCheckout(locale: Locale) {
         theme: { color: "#7955E9" },
         handler: async (resp: Record<string, string>) => {
           try {
-            await api("/api/payments/verify", { method: "POST", json: resp });
+            const paid = await api<{ invoice: string | null }>("/api/payments/verify", { method: "POST", json: resp });
             toast.success(onPaid.message);
             // full load so the new balance / plan shows everywhere (rail, credits page)
-            window.location.assign(onPaid.go);
+            window.location.assign(paid.invoice ? `${paid.invoice}?paid=1` : onPaid.go);
           } catch (e) {
             showError(e);
           } finally {
@@ -72,10 +78,18 @@ export function useCheckout(locale: Locale) {
       rzp.on("payment.failed", () => toast.error({ message: accountText(locale)("pay.failed") }));
       rzp.open();
     } catch (e) {
+      if ((e as ApiError).code === "BILLING_DETAILS") return setAsking({ go: () => void checkout(json, onPaid, done), stop: done });
       showError(e);
       done();
     }
   };
+  const dialog = (
+    <Modal open={!!asking} onClose={() => { asking?.stop(); setAsking(null); }} title={t("bill.title")}>
+      <p className="-mt-2 mb-4 text-sm text-muted">{t("bill.once")}</p>
+      <BillingForm initial={null} locale={locale} submit={t("bill.continue")} onSaved={() => { asking?.go(); setAsking(null); }} />
+    </Modal>
+  );
+  return { checkout, dialog };
 }
 
 /** The paid plan the user is on now. */
@@ -90,7 +104,7 @@ export function PricingTable({ plans, currentPlan, running = null, paymentsEnabl
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
 
-  const checkout = useCheckout(locale);
+  const { checkout, dialog } = useCheckout(locale);
   const interval = yearly ? "YEARLY" : "MONTHLY";
   const buy = async (plan: PlanView) => {
     if (!loggedIn) return router.push(`/signup?next=/pricing`);
@@ -194,6 +208,7 @@ export function PricingTable({ plans, currentPlan, running = null, paymentsEnabl
           </div>
         )}
       </Modal>
+      {dialog}
     </div>
   );
 }
@@ -205,7 +220,7 @@ export function CreditPacks({ packs, paymentsEnabled, loggedIn, locale }: { pack
   const t = accountText(locale);
   const [busy, setBusy] = useState<string | null>(null);
   const router = useRouter();
-  const checkout = useCheckout(locale);
+  const { checkout, dialog } = useCheckout(locale);
   const buy = async (p: PackView) => {
     if (!loggedIn) return router.push(`/signup?next=/pricing%23credits`);
     setBusy(p.code);
@@ -213,6 +228,7 @@ export function CreditPacks({ packs, paymentsEnabled, loggedIn, locale }: { pack
   };
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {dialog}
       {packs.map((p) => {
         const total = p.credits + p.bonus;
         return (
@@ -237,13 +253,14 @@ export function CreditPacks({ packs, paymentsEnabled, loggedIn, locale }: { pack
 export function QuickRecharge({ packs, paymentsEnabled, locale }: { packs: PackView[]; paymentsEnabled: boolean; locale: Locale }) {
   const t = accountText(locale);
   const [busy, setBusy] = useState<string | null>(null);
-  const checkout = useCheckout(locale);
+  const { checkout, dialog } = useCheckout(locale);
   const buy = async (p: PackView) => {
     setBusy(p.code);
     await checkout({ packCode: p.code }, { message: t("pack.added", { n: p.credits + p.bonus }), go: "/dashboard/credits" }, () => setBusy(null));
   };
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {dialog}
       {packs.map((p) => {
         const total = p.credits + p.bonus;
         return (

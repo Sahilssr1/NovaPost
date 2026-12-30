@@ -12,5 +12,6 @@ export const POST = handler(async (req: Request) => {
   if (!verifyCheckoutSignature(payment.razorpayOrderId, body.razorpay_payment_id, body.razorpay_signature))
     throw new HttpError(400, "Payment verification failed. If money was deducted, it will be confirmed automatically or refunded by Razorpay.");
   const r = await markPaymentPaid(payment.razorpayOrderId, body.razorpay_payment_id);
-  return ok({ ok: true, alreadyProcessed: r.alreadyProcessed });
+  const invoice = await prisma.invoice.count({ where: { paymentId: payment.id } });
+  return ok({ ok: true, alreadyProcessed: r.alreadyProcessed, invoice: invoice ? `/invoice/${payment.id}` : null });
 });

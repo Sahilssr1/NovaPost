@@ -1,6 +1,7 @@
 import "server-only";
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { prisma } from "./db";
+import { KIT_COLORS, KIT_FONTS } from "./brand";
 import { getWallet } from "./credits";
 import { startSession } from "./auth";
 import { logActivity } from "./activity";
@@ -60,7 +61,7 @@ export async function createAccount(input: { email: string; name: string; passwo
       passwordHash: input.passwordHash,
       creditsInitialised: await welcomeUsed(input.email), // true = no welcome credits this time
       profile: { create: {} },
-      brandKits: { create: { name: "My Brand", isDefault: true, colors: ["#7955E9", "#FF6B4A", "#FFD447"], fonts: { heading: "Bricolage Grotesque", body: "Poppins" }, socials: {} } },
+      brandKits: { create: { name: "My Brand", isDefault: true, colors: KIT_COLORS, fonts: KIT_FONTS, socials: {} } },
     },
   }));
   const wallet = await getWallet(user.id).catch(() => null); // welcome credits right away

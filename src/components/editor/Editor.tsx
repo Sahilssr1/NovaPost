@@ -25,6 +25,7 @@ import { Properties } from "./Properties";
 import { openDoc, useAutosave, type SaveState } from "./useAutosave";
 import { EditorCtx, type AiStatus, type LeftTab } from "./context";
 import type { BrandKit } from "./ops";
+import { toKit } from "@/lib/brand";
 import { resizeDoc } from "./ops";
 import { unfinishedQrs } from "@/lib/design/qr";
 import { exportDesign, videoSupported, type ExportFormat, isVideoFormat, mp4Supported } from "./export";
@@ -69,10 +70,11 @@ export function Editor(props: EditorProps) {
 
   const reloadKits = useCallback(() => {
     if (props.mode !== "design") return;
-    api<{ kits: BrandKit[] }>("/api/brand-kits")
+    api<{ kits: object[] }>("/api/brand-kits")
       .then((r) => {
-        setKits(r.kits);
-        setActiveKitId((cur) => cur ?? r.kits.find((k) => k.isDefault)?.id ?? r.kits[0]?.id ?? null);
+        const all = r.kits.map(toKit);
+        setKits(all);
+        setActiveKitId((cur) => (all.some((k) => k.id === cur) ? cur : (all.find((k) => k.isDefault)?.id ?? all[0]?.id ?? null)));
       })
       .catch(() => {});
   }, [props.mode]);
@@ -85,9 +87,12 @@ export function Editor(props: EditorProps) {
       setPropsOpen(false);
       setHistoryOpen(true);
     };
+    // the brand kit is edited in another tab: take over the changes when people come back
+    window.addEventListener("focus", reloadKits);
     window.addEventListener("np:resize", onResize);
     window.addEventListener("np:history", onHistory);
     return () => {
+      window.removeEventListener("focus", reloadKits);
       window.removeEventListener("np:resize", onResize);
       window.removeEventListener("np:history", onHistory);
     };
@@ -104,7 +109,7 @@ export function Editor(props: EditorProps) {
       activeKit,
       setActiveKit: setActiveKitId,
       reloadKits,
-      brandColors: activeKit?.colors ?? [],
+      brandColors: [...new Set([activeKit?.colors, ...(activeKit?.assets.palettes.map((p) => p.colors) ?? [])].flatMap((c) => c ?? []))].slice(0, 24),
       ai,
       tab,
       openTab: setTab,

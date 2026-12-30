@@ -1,6 +1,9 @@
 import { FEATURES } from "@/lib/features";
 import type { Metadata } from "next";
-import { Check, X } from "lucide-react";
+import Link from "next/link";
+import { Check, FileText, X } from "lucide-react";
+import { getBilling } from "@/lib/invoice";
+import { BillingCard } from "@/components/billing/BillingForm";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { aiCreditsUsedThisMonth, formatINR, getEntitlements } from "@/lib/plans";
@@ -19,10 +22,11 @@ export default async function SubscriptionPage() {
   const user = await requireUser("/dashboard/subscription");
   const locale = await getLocale();
   const t = accountText(locale);
-  const [ent, plans, payments, designs, kits, uploads, ai] = await Promise.all([
+  const [ent, plans, payments, billing, designs, kits, uploads, ai] = await Promise.all([
     getEntitlements(user.id),
     prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     prisma.payment.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 50, include: { plan: { select: { name: true } } } }),
+    getBilling(user.id),
     prisma.design.count({ where: { userId: user.id, deletedAt: null } }),
     prisma.brandKit.count({ where: { userId: user.id } }),
     prisma.upload.aggregate({ where: { userId: user.id }, _sum: { size: true } }),
@@ -103,7 +107,7 @@ export default async function SubscriptionPage() {
         <div className="overflow-x-auto rounded-3xl border border-line bg-white">
           <table className="w-full min-w-[560px] text-left text-sm">
             <thead className="border-b border-line text-xs uppercase tracking-wide text-muted">
-              <tr><th className="px-5 py-3 font-semibold">{t("sub.date")}</th><th className="px-5 py-3 font-semibold">{t("sub.plan")}</th><th className="px-5 py-3 font-semibold">{t("sub.amount")}</th><th className="px-5 py-3 font-semibold">{t("sub.status")}</th><th className="px-5 py-3 font-semibold">{t("sub.ref")}</th></tr>
+              <tr><th className="px-5 py-3 font-semibold">{t("sub.date")}</th><th className="px-5 py-3 font-semibold">{t("sub.plan")}</th><th className="px-5 py-3 font-semibold">{t("sub.amount")}</th><th className="px-5 py-3 font-semibold">{t("sub.status")}</th><th className="px-5 py-3 font-semibold">{t("sub.ref")}</th><th className="px-5 py-3 font-semibold">{t("sub.invoice")}</th></tr>
             </thead>
             <tbody className="divide-y divide-line">
               {payments.map((p) => (
@@ -113,12 +117,14 @@ export default async function SubscriptionPage() {
                   <td className="px-5 py-3 tabular-nums">{formatINR(p.amountPaise)}</td>
                   <td className="px-5 py-3"><span className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-bold ${STATUS[p.status] ?? "bg-paper"}`}>{t(p.status === "CREATED" ? "sub.pending" : p.status === "PAID" ? "sub.paid" : p.status === "REFUNDED" ? "sub.refunded" : "sub.failed")}</span></td>
                   <td className="px-5 py-3 font-mono text-xs text-muted">{p.razorpayPaymentId ?? p.razorpayOrderId}</td>
+                  <td className="px-5 py-3">{p.paidAt && <Link href={`/invoice/${p.id}`} className="inline-flex items-center gap-1.5 font-semibold text-brand hover:underline"><FileText className="size-4" /> {t("sub.open")}</Link>}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+      <div className="mt-12"><BillingCard initial={billing} locale={locale} /></div>
     </>
   );
 }

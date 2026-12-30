@@ -79,7 +79,7 @@ const KEEP_VERSIONS = 20;
  * Saves the design. The state being replaced is kept as a DesignVersion at most every 5 minutes
  * (always when `keepCurrent` is set, e.g. before restoring an old version); the latest 20 are kept.
  */
-export async function saveDesign(userId: string, id: string, patch: { title?: string; data?: DesignDoc }, keepCurrent = false) {
+export async function saveDesign(userId: string, id: string, patch: { title?: string; data?: DesignDoc; brandTemplate?: boolean }, keepCurrent = false) {
   const existing = await getOwnedDesign(userId, id);
   // small designs can't fill anything, so an ordinary save doesn't have to add everything up
   if (patch.data && sizeOf(patch.data) > MB / 4) await assertSpace(userId, sizeOf(patch.data));
@@ -88,6 +88,9 @@ export async function saveDesign(userId: string, id: string, patch: { title?: st
     where: { id },
     data: {
       ...(patch.title ? { title: patch.title.slice(0, 120) } : {}),
+      ...(patch.brandTemplate !== undefined ? { brandTemplate: patch.brandTemplate } : {}),
+      // marking a design isn't a change to it: it keeps its place in the list
+      ...(patch.brandTemplate !== undefined && !patch.title && !patch.data ? { updatedAt: existing.updatedAt } : {}),
       ...(patch.data ? { data: patch.data as unknown as Prisma.InputJsonValue, width: patch.data.width, height: patch.data.height, version: nextVersion } : {}),
     },
   });

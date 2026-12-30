@@ -14,7 +14,7 @@ export default function PrivacyPage() {
         <ul>
           <li><b>Account details</b> — your name, email address and a securely hashed password. If you choose “Continue with Google”, we receive your name, email address and whether Google has verified that email. We do not receive your Google password.</li>
           <li><b>Your content</b> — designs you create, images and logos you upload, and your brand kit (business name, phone, address, colours, fonts, social handles).</li>
-          <li><b>Payments</b> — if you buy a plan, payment is processed by Razorpay. We keep the plan, amount, date and Razorpay reference. We never see or store the card, UPI or bank details you pay with.</li>
+          <li><b>Payments</b> — if you buy a plan, payment is processed by Razorpay. We keep the plan, amount, date and Razorpay reference. We never see or store the card, UPI or bank details you pay with. For the tax invoice we also keep your state and, if you give them, your company name, address and GSTIN.</li>
           <li><b>Creators</b> — if you apply to our creator program: your creator name, portfolio link, a short text about you, your UPI ID (to pay you) and your PAN (for tax on payouts). We also keep a record of your earnings and payouts. Your creator name is shown on your templates; your UPI ID and PAN are seen only by Kalavix administrators.</li>
           <li><b>Usage</b> — basic activity such as log-ins, downloads and which templates are used, plus technical data like IP address and browser type, used for security and to improve Kalavix.</li>
         </ul>
@@ -61,7 +61,7 @@ export default function PrivacyPage() {
 
       <section>
         <h2>Keeping and deleting your data</h2>
-        <p>We keep your information while your account is active. You can edit your profile and delete your designs and uploads at any time. You can delete your account yourself in <a href="/dashboard/settings">Settings → Delete my account</a>: your designs, uploads, brand kits and profile are removed straight away. Payment, credit and download records are kept, without your name or email, where tax law requires it. If you were paid as a creator, we also keep your PAN, UPI ID and payout records for tax. Your templates that are already live stay on Kalavix without your name. We also keep a one-way code made from your email address, only so that the free welcome credits are given once; your email can’t be read back from it. You can also ask us at <Contact /> and we will do it within 30 days.</p>
+        <p>We keep your information while your account is active. You can edit your profile and delete your designs and uploads at any time. You can delete your account yourself in <a href="/dashboard/settings">Settings → Delete my account</a>: your designs, uploads, brand kits and profile are removed straight away. Payment, credit and download records are kept, without your name or email, where tax law requires it. Invoices made out to a company with a GSTIN keep the company's name and address. If you were paid as a creator, we also keep your PAN, UPI ID and payout records for tax. Your templates that are already live stay on Kalavix without your name. We also keep a one-way code made from your email address, only so that the free welcome credits are given once; your email can’t be read back from it. You can also ask us at <Contact /> and we will do it within 30 days.</p>
       </section>
 
       <section>

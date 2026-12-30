@@ -14,7 +14,7 @@ export default async function DesignsPage() {
       where: { userId: user.id, deletedAt: null },
       orderBy: { updatedAt: "desc" },
       take: 200,
-      select: { id: true, title: true, format: true, width: true, height: true, thumbnailUrl: true, updatedAt: true },
+      select: { id: true, title: true, format: true, width: true, height: true, thumbnailUrl: true, updatedAt: true, brandTemplate: true },
     }),
     getEntitlements(user.id),
     prisma.download.count({ where: { userId: user.id } }),

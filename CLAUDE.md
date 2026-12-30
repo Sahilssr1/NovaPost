@@ -39,6 +39,15 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   handles plans and packs. Live keys only on the server; local dev uses `rzp_test_` keys in `.env.local`.
 - **Refunds:** a full refund in Razorpay (`refund.processed` webhook, must be ticked in the dashboard) ends the plan time or takes
   the credits back (`markPaymentRefunded`), never below zero. A part refund changes nothing. PAID/REFUNDED never flip back.
+- **Tax invoices** (`src/lib/invoice.ts`, `Invoice` table): one per payment, made right after `markPaymentPaid` (or when first opened, if that failed),
+  mailed as a link. `Invoice.data` is a copy of everything printed: never change or delete a row. Numbers `KLV/2026-27/001` run on without gaps per
+  financial year (`withLock("invoice")`). Prices include 18% GST: Bihar = CGST + SGST, other states = IGST (`splitGst`). The page and the PDF are
+  one drawing, `drawInvoice` in `src/lib/invoice-doc.ts`. The company's CIN/PAN/GSTIN are in `seller()`; its address is `BUSINESS_ADDRESS` in `.env`.
+  The customer's state is asked once before the first payment (`UserProfile.billing`, `BillingForm.tsx`; order route answers 428 until then).
+  Only the buyer (`/invoice/<paymentId>`) and full admins can open one. Payments from before invoices (`paidAt` empty) have none.
+- **Brand kits** (`/dashboard/brand`, `src/lib/brand.ts`, `src/components/brand/`): logos, palettes, fonts, voice, photos, graphics and guidelines in
+  `BrandKit.assets`, saved while typing. The editor's Brand tab applies them (`brand-apply.ts`, colours through `src/lib/design/brand-colors.ts`,
+  which keeps texts readable). Brand templates are designs with `Design.brandTemplate`; "Use" opens a copy.
 - **Sessions:** 30-day JWT cookie, re-checked against the DB on each request; `User.sessionsValidAfter`
   signs out other devices after a password reset/change (`restartSessions`). Logging out ends that one login (`RevokedSession`).
 - **Email:** SMTP via `src/lib/mail.ts` (`SMTP_*`, `MAIL_FROM`). Without SMTP, dev prints emails to the console.
@@ -198,5 +207,6 @@ Done recently: credit packs + memberships, refund/contact pages, credits redesig
 settings redesign, forgot password + SMTP, MP4 export, QR codes, speed pass, creator marketplace, template variant engine, PSD/SVG importer.
 Also done: share links, photo frames, Hindi typing, sign-up OTP, delete account, plan reminders, About/Help, 404, OG image,
 Trash, version history, curved text + text effects, photo filters.
-Next: receipts · invoice/GST PDF (on hold until the owner asks) · team seats (later) · template/festival landing pages (SEO) · onboarding ·
+Also: tax invoices, brand kits with brand templates.
+Next: team seats (later) · template/festival landing pages (SEO) · onboarding ·
 dark-mode pass on editor + admin.

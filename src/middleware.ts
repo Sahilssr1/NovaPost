@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { ADMIN_SESSION_COOKIE, SESSION_COOKIE, verifySession } from "@/lib/session";
 import { ADMIN_HOST, isAdminHost } from "@/lib/admin-host";
 
-const PROTECTED = ["/dashboard", "/editor", "/create", "/admin"];
+const PROTECTED = ["/dashboard", "/editor", "/create", "/invoice", "/admin"];
 
 /** The host the visitor typed. Behind the VPS proxy, req.nextUrl points at the container instead. */
 const hostOf = (req: NextRequest) => req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? req.nextUrl.host;
