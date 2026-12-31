@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
+import { HttpError } from "./http-error";
 
 /**
  * Outgoing email over SMTP (Hostinger, Zoho, Resend, Brevo, Gmail …).
@@ -21,7 +22,7 @@ function getTransport() {
     host: process.env.SMTP_HOST,
     port,
     secure: port === 465,
-    requireTLS: port !== 465,
+    requireTLS: port !== 465 && process.env.SMTP_HOST !== "127.0.0.1", // this computer: local tests only
     auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     disableFileAccess: true,
     disableUrlAccess: true,
@@ -47,6 +48,21 @@ export async function sendMail(m: Mail): Promise<boolean> {
     console.error("[mail] send failed:", (err as Error).message);
     return false;
   }
+}
+
+/** Sends one email and gives back exactly what was sent, to keep a copy in the mailbox. Throws when it couldn't be sent. */
+export async function sendPrepared(m: Mail & { messageId: string; inReplyTo?: string; references?: string }): Promise<Buffer> {
+  if (!mailConfigured()) throw new HttpError(503, "Sending email isn't set up on this server.", "MAIL_OFF");
+  const from = process.env.MAIL_FROM || process.env.SMTP_USER!;
+  const built = await nodemailer.createTransport({ streamTransport: true, buffer: true, newline: "windows" }).sendMail({ ...m, from, disableFileAccess: true, disableUrlAccess: true });
+  const raw = built.message as Buffer;
+  try {
+    await getTransport().sendMail({ envelope: { from: process.env.SMTP_USER!, to: m.to }, raw });
+  } catch (err) {
+    console.error("[mail] reply failed:", (err as Error).message);
+    throw new HttpError(502, "The email could not be sent. Please try again in a minute.", "MAIL_FAILED");
+  }
+  return raw;
 }
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);

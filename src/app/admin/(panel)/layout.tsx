@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { AdminNav, type AdminNavItem } from "@/components/admin/AdminNav";
 import { adminLinks } from "@/lib/admin-host-server";
 import { creatorTodo } from "@/lib/creators";
+import { unreadMail } from "@/lib/mailbox";
 
 export const metadata = { title: { default: "Admin", template: "%s · Kalavix Admin" }, robots: { index: false } };
 
@@ -21,6 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           { href: "/admin/catalog/industries", label: "Industries", icon: "Store", group: "Content" },
           { href: "/admin/catalog/languages", label: "Languages", icon: "Languages", group: "Content" },
           { href: "/admin/catalog/licenses", label: "Licences", icon: "ScrollText", group: "Content" },
+          { href: "/admin/messages", label: "Messages", icon: "Mail", group: "People & money", count: unreadMail() },
           { href: "/admin/users", label: "Users", icon: "Users", group: "People & money" },
           { href: "/admin/subscriptions", label: "Subscriptions", icon: "Crown", group: "People & money" },
           { href: "/admin/catalog/plans", label: "Plans & pricing", icon: "IndianRupee", group: "People & money" },

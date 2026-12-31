@@ -41,7 +41,7 @@ const nextConfig: NextConfig = {
     ];
   },
   // used from its own thread (src/lib/password.ts), so it must stay a real package in the server bundle
-  serverExternalPackages: ["bcryptjs"],
+  serverExternalPackages: ["bcryptjs", "imapflow"],
   experimental: {
     serverActions: { bodySizeLimit: "12mb" },
     // the middleware cuts request bodies at 10 MB by default; the importer sends layers of up to 14 MB

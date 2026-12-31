@@ -52,6 +52,9 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 - **Sessions:** 30-day JWT cookie, re-checked against the DB on each request; `User.sessionsValidAfter`
   signs out other devices after a password reset/change (`restartSessions`). Logging out ends that one login (`RevokedSession`).
 - **Email:** SMTP via `src/lib/mail.ts` (`SMTP_*`, `MAIL_FROM`). Without SMTP, dev prints emails to the console.
+- **Support inbox:** Admin → Messages (full admins) reads the support mailbox over IMAP (`src/lib/mailbox.ts`, `IMAP_*`, by default the SMTP mailbox).
+  Nothing is stored in our database: read/answered/sent live in the mailbox. The receiver of a reply always comes from the email itself. HTML emails
+  are only shown through `lockedPage` in a sandboxed iframe (no scripts, nothing loaded from the internet). Never show email HTML any other way.
 - **Theme:** light/dark/system, stored per device in localStorage (`kx-theme`). Dark mode is done mostly by
   overrides in `src/app/globals.css` (`.dark .bg-white` etc.); new colours may need a dark override there.
 - **Creators:** users apply (`/dashboard/creator`), admin approves (Admin → Creators), creators submit designs made

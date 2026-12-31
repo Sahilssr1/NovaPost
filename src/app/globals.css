@@ -174,7 +174,7 @@ html.lenis, html.lenis body { height: auto; }
 .dark .bg-\[\#FFF6D1\], .dark .bg-\[\#FFF3C4\] { background-color: #2a2410; }
 .dark .bg-\[\#FFE0E3\] { background-color: #2e1519; }
 .dark .bg-\[\#E3F2FF\] { background-color: #0f2236; }
-.dark .bg-\[\#D9F2E6\] { background-color: #0f2a22; }
+.dark .bg-\[\#D9F2E6\], .dark .bg-\[\#E3F7EC\] { background-color: #0f2a22; }
 .dark .from-\[\#EFEAFD\], .dark .from-\[\#F1EAFE\] { --tw-gradient-from: #241c45; }
 .dark .from-\[\#E7F8F0\] { --tw-gradient-from: #10302a; }
 .dark .from-\[\#FFF6D1\] { --tw-gradient-from: #332a12; }

@@ -109,6 +109,7 @@ export function useServerList<T>(url: string, filters: Record<string, string> = 
   const [page, setPage] = useState(1);
   const [size, setSizeOnly] = useState(startSize);
   const [data, setData] = useState<{ items: T[]; total: number; page: number } | null>(null);
+  const [failed, setFailed] = useState(false);
   const latest = useRef(0);
   const extra = JSON.stringify(filters);
 
@@ -116,9 +117,13 @@ export function useServerList<T>(url: string, filters: Record<string, string> = 
     const mine = ++latest.current;
     try {
       const r = await api<{ items: T[]; total: number; page: number }>(url, { method: "POST", json: { ...JSON.parse(extra), q: query, page, size } });
-      if (mine === latest.current) setData(r); // an older, slower answer must not replace a newer one
+      if (mine !== latest.current) return; // an older, slower answer must not replace a newer one
+      setData(r);
+      setFailed(false);
     } catch (e) {
-      if (mine === latest.current) toast.error(e);
+      if (mine !== latest.current) return;
+      setFailed(true);
+      toast.error(e);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [url, extra, query, page, size]);
@@ -132,7 +137,7 @@ export function useServerList<T>(url: string, filters: Record<string, string> = 
   }, [q, query]);
 
   return {
-    q, setQ, query, load, items: data?.items ?? null, total: data?.total ?? 0,
+    q, setQ, query, load, failed, items: data?.items ?? null, total: data?.total ?? 0,
     /** call when a filter changes */
     first: () => setPage(1),
     resetKey: `${query}|${extra}|${data?.page}|${size}`,
