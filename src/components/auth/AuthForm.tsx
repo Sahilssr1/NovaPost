@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { api, ApiError, cn } from "@/lib/client";
 import { safeNext } from "@/lib/safe-next";
+import { referralText } from "@/lib/i18n-referral";
 import { SignupConsent } from "./SignupConsent";
 
 const GOOGLE_ERRORS: Record<string, string> = {
@@ -33,12 +34,12 @@ function GoogleG() {
   );
 }
 
-export function AuthForm({ mode, google = false, home = "/dashboard", locale = "en" }: { mode: "login" | "signup"; google?: boolean; home?: string; locale?: "en" | "hi" }) {
+export function AuthForm({ mode, google = false, home = "/dashboard", locale = "en", invite }: { mode: "login" | "signup"; google?: boolean; home?: string; locale?: "en" | "hi"; invite?: { code: string; note: string } | null }) {
   const router = useRouter();
   const sp = useSearchParams();
   const asked = sp.get("next"); // only used through safeNext, so a link can't send anyone to another website
   const next = safeNext(asked, home);
-  const [form, setForm] = useState({ name: "", email: "", password: "", consent: false });
+  const [form, setForm] = useState({ name: "", email: "", password: "", consent: false, ref: invite?.code ?? "" });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(() => GOOGLE_ERRORS[sp.get("error") ?? ""] ?? null);
   const [leaving, setLeaving] = useState(false);
@@ -72,6 +73,7 @@ export function AuthForm({ mode, google = false, home = "/dashboard", locale = "
       const e2 = err as ApiError;
       const issues = (e2.data as { issues?: { fieldErrors?: Record<string, string[]> } })?.issues?.fieldErrors;
       if (issues) setErrors(Object.fromEntries(Object.entries(issues).map(([k, v]) => [k, v[0]])));
+      else if ((e2.data as { code?: string })?.code === "BAD_CODE") setErrors({ ref: e2.message });
       else setError(e2.message);
       setLoading(false);
     }
@@ -101,12 +103,13 @@ export function AuthForm({ mode, google = false, home = "/dashboard", locale = "
 
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
+      {mode === "signup" && invite && <p className="rounded-2xl bg-mint-soft px-4 py-3 text-sm font-semibold text-[#0F6B4F]">{invite.note}</p>}
       {/* before both ways to sign up, because it counts for both */}
       {google && consentBox}
       {google && (
         <>
           <a
-            href={`/api/auth/google?${new URLSearchParams({ ...(asked && { next }), ...(mode === "signup" && form.consent && { consent: "1" }) })}`}
+            href={`/api/auth/google?${new URLSearchParams({ ...(asked && { next }), ...(mode === "signup" && form.consent && { consent: "1" }), ...(mode === "signup" && form.ref.trim() && { ref: form.ref.trim() }) })}`}
             onClick={(e) => {
               if (needConsent) {
                 e.preventDefault();
@@ -152,6 +155,11 @@ export function AuthForm({ mode, google = false, home = "/dashboard", locale = "
           </button>
         </div>
       </Field>
+      {mode === "signup" && (
+        <Field label={referralText(locale)("su.code")} htmlFor="ref" error={errors.ref}>
+          <Input id="ref" value={form.ref} onChange={(e) => setForm({ ...form, ref: e.target.value })} maxLength={30} autoComplete="off" spellCheck={false} className="uppercase" />
+        </Field>
+      )}
       {!google && consentBox}
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{error}</p>}
       <Button type="submit" size="lg" className="w-full" loading={loading}>

@@ -5,6 +5,7 @@ import { signupSchema } from "@/lib/validation";
 import { clientIp, giveBack, rateLimit } from "@/lib/rate-limit";
 import { getFlags } from "@/lib/settings";
 import { mailConfigured } from "@/lib/mail";
+import { inviteForSignup } from "@/lib/referral/signup";
 import { CODE_TTL_MINUTES, createAccount, hashCode, newCode, sendSignupCode } from "@/lib/signup-code";
 
 const HOUR = 60 * 60 * 1000;
@@ -27,15 +28,16 @@ export const POST = handler(async (req: Request) => {
   if (existing) throw new HttpError(409, "An account with this email already exists. Try logging in.");
   const passwordHash = await hashPassword(body.password);
 
+  const invite = await inviteForSignup(body.ref, true);
   if (!mailConfigured()) {
-    const user = await createAccount({ email: body.email, name: body.name, passwordHash });
+    const user = await createAccount({ email: body.email, name: body.name, passwordHash }, { req, invite, verified: false });
     giveBack(`signup:${ip}`);
     return ok({ user: { id: user.id, name: user.name, email: user.email } }, { status: 201 });
   }
 
   if (!rateLimit(`signup-code:${body.email}`, 5, HOUR).ok) throw new HttpError(429, "We've sent several codes to this email. Please wait a while, or check your spam folder.");
   const code = newCode();
-  const data = { name: body.name, passwordHash, codeHash: hashCode(body.email, code), attempts: 0, expiresAt: new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000), ip };
+  const data = { name: body.name, passwordHash, codeHash: hashCode(body.email, code), attempts: 0, expiresAt: new Date(Date.now() + CODE_TTL_MINUTES * 60 * 1000), ip, ref: invite };
   await prisma.signupCode.upsert({ where: { email: body.email }, create: { email: body.email, ...data }, update: { ...data, sends: { increment: 1 } } });
   const sent = await sendSignupCode(body.email, body.name, code);
   if (!sent) {

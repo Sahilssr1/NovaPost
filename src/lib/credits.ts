@@ -5,12 +5,14 @@ import { getEntitlements } from "./plans";
 import { HttpError } from "./http";
 import { tierRank, type Tier } from "./tiers";
 import { indiaMonth } from "./india-time";
+import { trimLots, useLots as spendLots } from "./referral/lots";
 
 /**
  * Credits wallet.
  *
  * Two balances per user:
- *  - `credits`      bonus / purchased / admin-given. Never expire.
+ *  - `credits`      bonus / purchased / admin-given / referral rewards. Never expire, except rewards when an admin sets a date
+ *                   (CreditGrant rows, src/lib/referral/lots.ts, know how many reward credits are left).
  *  - `planCredits`  the paid plan's monthly allowance for `planCreditsPeriod` ("YYYY-MM").
  *                   Reset to the plan's `monthlyCredits` when a new month starts; spent first.
  *
@@ -120,6 +122,7 @@ export async function chargeDownload(userId: string, cost: number, label: string
       data: { planCredits: { decrement: fromPlan }, credits: { decrement: fromWallet } },
     });
     if (!r.count) throw new HttpError(409, "Your balance just changed. Please try again.", "CREDITS_CHANGED");
+    await spendLots(tx, userId, fromWallet);
     const d = await record(tx);
     if (cost > 0) await tx.creditTxn.create({ data: { userId, delta: -cost, reason: "DOWNLOAD", note: label, downloadId: d.id, balance: u.credits + u.planCredits - cost } });
     return { downloadId: d.id, balance: u.credits + u.planCredits - cost, fromPlan, fromWallet };
@@ -134,6 +137,7 @@ export async function adjustCredits(userId: string, delta: number, note: string,
     const next = Math.max(0, u.credits + delta);
     const applied = next - u.credits;
     await tx.user.update({ where: { id: userId }, data: { credits: next } });
+    if (applied < 0) await trimLots(tx, userId);
     if (applied !== 0) await tx.creditTxn.create({ data: { userId, delta: applied, reason: "ADMIN", note, actorId, balance: next + u.planCredits } });
     return { credits: next, planCredits: u.planCredits, total: next + u.planCredits, applied };
   });
@@ -145,6 +149,7 @@ export async function takeBackCredits(tx: Prisma.TransactionClient, userId: stri
   const taken = Math.max(0, Math.min(credits, u.credits));
   if (!taken) return 0;
   await tx.user.update({ where: { id: userId }, data: { credits: { decrement: taken } } });
+  await trimLots(tx, userId);
   await tx.creditTxn.create({ data: { userId, delta: -taken, reason: "REFUND", note: `Refund: ${taken} credits`, balance: u.credits + u.planCredits - taken } });
   return taken;
 }

@@ -50,6 +50,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...(FEATURES.aiDesign ? [page("/ai", 0.6)] : []),
     page("/pricing", 0.7),
     page("/creators", 0.5),
+    page("/partners", 0.5),
     page("/help", 0.6),
     page("/about", 0.5),
     page("/contact", 0.4),

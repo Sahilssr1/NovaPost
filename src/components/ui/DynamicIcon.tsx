@@ -1,6 +1,6 @@
 import {
   BadgeCheck, BadgePercent, Briefcase, CalendarHeart, Clapperboard, Coins, Crown, Download, FileText, Film,
-  FolderOpen, Heart, IdCard, IndianRupee, Instagram, Languages, LayoutDashboard, LayoutTemplate, Mail, MessageCircle,
+  FolderOpen, Gift, Heart, IdCard, IndianRupee, Instagram, Languages, LayoutDashboard, LayoutTemplate, Mail, MessageCircle,
   Palette, PanelTop, Play, Presentation, RectangleVertical, ScrollText, Settings, Shapes, Smartphone, Sparkles, Store, Sun,
   Upload, Users, Youtube,
 } from "lucide-react";
@@ -90,7 +90,7 @@ export const isBrandIcon = (name?: string | null) => !!name && name in BRAND;
  */
 const ICONS: Record<string, LucideIcon> = {
   BadgeCheck, BadgePercent, Briefcase, CalendarHeart, Clapperboard, Coins, Crown, Download, FileText, Film,
-  FolderOpen, Heart, IdCard, IndianRupee, Instagram, Languages, LayoutDashboard, LayoutTemplate, Mail, MessageCircle,
+  FolderOpen, Gift, Heart, IdCard, IndianRupee, Instagram, Languages, LayoutDashboard, LayoutTemplate, Mail, MessageCircle,
   Palette, PanelTop, Play, Presentation, RectangleVertical, ScrollText, Settings, Shapes, Smartphone, Sparkles, Store, Sun,
   Upload, Users, Youtube,
 };

@@ -4,7 +4,7 @@ import { FEATURES } from "@/lib/features";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import {
-  Coins, Plus, Home, FolderOpen, LayoutTemplate, BadgeCheck, MoreHorizontal, Bell, PartyPopper, Store, Clapperboard, Sparkles, Crown, Upload, Download, Heart,
+  Coins, Gift, Plus, Home, FolderOpen, LayoutTemplate, BadgeCheck, MoreHorizontal, Bell, PartyPopper, Store, Clapperboard, Sparkles, Crown, Upload, Download, Heart,
   Settings, Shield, LogOut, Languages, CalendarDays, X, ChevronRight, UserRound, Contrast, LifeBuoy, Receipt, Palette,
 } from "lucide-react";
 import { cn } from "@/lib/client";
@@ -13,7 +13,7 @@ import { ThemeSwitch } from "@/components/ThemeSwitch";
 
 export type RailUser = { name: string; email: string; staff: boolean; plan: string; credits: number };
 export type RailNotice = { id: string; title: string; body: string; href: string; date: string };
-type Labels = Record<"create" | "home" | "projects" | "templates" | "brand" | "more" | "festivals" | "business" | "video" | "ai" | "pricing" | "uploads" | "downloads" | "favorites" | "settings" | "admin" | "logout" | "notifications", string>;
+type Labels = Record<"create" | "home" | "projects" | "templates" | "brand" | "more" | "festivals" | "business" | "video" | "ai" | "pricing" | "uploads" | "downloads" | "favorites" | "settings" | "admin" | "logout" | "refer" | "notifications", string>;
 
 /**
  * Signed-in navigation: a slim icon rail on tablets/desktops, a bottom tab bar
@@ -114,6 +114,7 @@ export function AppRail({ user, labels, notices, locale }: { user: RailUser; lab
             <Tile href="/dashboard/uploads" icon={Upload} label={labels.uploads} tint="bg-mint/60 text-emerald-700" />
             <Tile href="/dashboard/downloads" icon={Download} label={labels.downloads} tint="bg-sky-100 text-sky-700" />
             <Tile href="/dashboard/credits" icon={Coins} label={`${user.credits} credits`} tint="bg-sun-soft text-[#8A5A00]" />
+            <Tile href="/dashboard/refer" icon={Gift} label={labels.refer} tint="bg-emerald-100 text-emerald-700" />
             <Tile href="/pricing" icon={Crown} label={labels.pricing} tint="bg-amber-100 text-amber-700" />
             <Tile href="/dashboard/brand" icon={BadgeCheck} label={labels.brand} tint="bg-indigo-100 text-indigo-700" className="md:hidden" />
           </div>
@@ -203,6 +204,7 @@ function AccountMenu({ user, initial, labels, locale }: { user: RailUser; initia
       <div className="grid border-t border-line p-1.5">
         <Item href="/pricing" icon={Crown}>Plans and pricing</Item>
         <Item href="/dashboard/credits" icon={Receipt}>Purchase history</Item>
+        <Item href="/dashboard/refer" icon={Gift}>{labels.refer}</Item>
         <Item href="/dashboard/creator" icon={Palette}>Sell your designs</Item>
         <Item href="/help" icon={LifeBuoy}>Help and support</Item>
         {user.staff && <Item href="/admin" icon={Shield}>{labels.admin}</Item>}

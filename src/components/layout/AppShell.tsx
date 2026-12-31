@@ -45,7 +45,7 @@ export async function AppShell({ user, children }: { user: CurrentUser; children
     create: t("rail.create"), home: t("rail.home"), projects: t("rail.projects"), templates: t("nav.templates"), brand: t("rail.brand"), more: t("rail.more"),
     festivals: t("nav.festivals"), business: t("nav.business"), video: t("nav.video"), ai: t("nav.ai"), pricing: t("nav.pricing"),
     uploads: t("dash.uploads"), downloads: t("dash.downloads"), favorites: t("dash.favorites"), settings: t("dash.settings"), admin: t("nav.admin"),
-    logout: t("rail.logout"), notifications: t("rail.notifications"),
+    logout: t("rail.logout"), refer: t("dash.refer"), notifications: t("rail.notifications"),
   };
   return (
     <>

@@ -8,6 +8,7 @@ import { hashPassword } from "./auth";
 import { storage } from "./storage";
 import { logActivity } from "./activity";
 import { forgetInvoiceNames } from "./invoice";
+import { openMoney } from "./referral/partners";
 import { rememberWelcomeUsed } from "./welcome-credits";
 import { removeSubmissionFiles, uploadsInTemplates } from "./creator-files";
 
@@ -30,6 +31,10 @@ export async function deleteAccount(userId: string) {
   if (user.role !== "USER") throw new HttpError(403, "Staff accounts can't be deleted here. Ask the site owner to remove your staff access first.");
   if (user.creatorProfile && user.creatorProfile._count.earnings > 0)
     throw new HttpError(409, "You have creator earnings that haven't been paid yet. Contact us first so we can pay you, then delete your account.");
+  if ((await openMoney(userId)) > 0)
+    throw new HttpError(409, "You have commission that hasn't been paid yet. Withdraw it or contact us first, then delete your account.");
+  const partners = await prisma.partnerProfile.findMany({ where: { userId }, select: { id: true, _count: { select: { withdrawals: { where: { status: "PAID" } } } } } });
+  const wallet = user.credits + user.planCredits;
 
   const [uploads, designs] = await Promise.all([
     prisma.upload.findMany({ where: { userId }, select: { storageKey: true, url: true } }),
@@ -56,6 +61,18 @@ export async function deleteAccount(userId: string) {
         ? [prisma.creatorProfile.update({ where: { id: user.creatorProfile.id }, data: { status: "SUSPENDED", displayName: "Deleted creator", bio: null, portfolioUrl: null } })]
         : [prisma.creatorProfile.delete({ where: { id: user.creatorProfile.id } })]
       : []),
+    // invites: the counts stay for the other person, the links stop, the signs against misuse go
+    prisma.accountSignal.deleteMany({ where: { userId } }),
+    prisma.referralCode.updateMany({ where: { userId }, data: { status: "SUSPENDED", statusReason: "Account deleted" } }),
+    prisma.premiumGrant.updateMany({ where: { userId, status: "QUEUED" }, data: { status: "REVOKED" } }),
+    prisma.creditGrant.updateMany({ where: { userId, status: "ACTIVE" }, data: { status: "EXPIRED", remaining: 0 } }),
+    ...(wallet ? [prisma.creditTxn.create({ data: { userId, delta: -wallet, reason: "CLOSED", note: "Account deleted", balance: 0 } })] : []),
+    // a partner who was paid keeps a record for tax (TDS); otherwise the partner profile goes
+    ...partners.map((p) =>
+      p._count.withdrawals > 0
+        ? prisma.partnerProfile.update({ where: { id: p.id }, data: { status: "SUSPENDED", displayName: "Deleted partner", phone: null, about: null, promoUrl: null } })
+        : prisma.partnerProfile.delete({ where: { id: p.id } }),
+    ),
     prisma.user.update({
       where: { id: userId },
       data: {

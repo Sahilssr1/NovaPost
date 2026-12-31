@@ -4,10 +4,12 @@ import { prepareTemplateFonts } from "./lib/template-fonts";
 import { sendPlanReminders } from "./lib/reminders";
 import { forgetOldCodes } from "./lib/signup-code";
 import { forgetOldRevoked } from "./lib/revoked";
+import { sweep } from "./lib/referral/engine";
 
 const run = () => {
   forgetOldRevoked().catch((e) => console.error("[jobs] clearing old log-outs failed:", (e as Error).message));
   forgetOldCodes().catch((e) => console.error("[jobs] clearing old codes failed:", (e as Error).message));
+  sweep().catch((e) => console.error("[jobs] referral check failed:", (e as Error).message));
   purgeOldTrash()
     .then((n) => n && console.info(`[jobs] old designs removed from Trash: ${n}`))
     .catch((e) => console.error("[jobs] emptying Trash failed:", (e as Error).message));

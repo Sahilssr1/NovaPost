@@ -28,3 +28,9 @@ export const indiaMonthStart = (add = 0, now: Date | number = Date.now()) => {
 /** Formats a date (and time, if asked for) as seen in India. */
 export const formatIndia = (d: Date | string | number, options: Intl.DateTimeFormatOptions, locale = "en-IN") =>
   new Intl.DateTimeFormat(locale, { ...options, timeZone: INDIA_TZ }).format(new Date(d));
+
+/** The calendar day in India, as "YYYY-MM-DD". */
+export const indiaDay = (d: Date | string | number = Date.now()) => new Date(new Date(d).getTime() + OFFSET).toISOString().slice(0, 10);
+
+/** The moment this India day ("YYYY-MM-DD") began. */
+export const indiaDayStart = (day: string) => new Date(Date.parse(`${day}T00:00:00Z`) - OFFSET);

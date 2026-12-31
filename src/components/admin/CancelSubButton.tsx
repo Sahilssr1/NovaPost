@@ -30,7 +30,7 @@ export function CancelSubButton({ id, label, onDone }: { id: string; label: stri
         Cancel
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title="Cancel this subscription?">
-        <p className="text-sm text-muted">{label} ends now and the user goes back to the Free plan. No money is sent back by this. To send money back, use Refund in the Payments list below: a full refund also ends the plan.</p>
+        <p className="text-sm text-muted">{label} ends now and the user goes back to the Free plan. No money is sent back by this. To send money back, use Refund in the Payments list below: a full refund also ends the plan. If someone earned a referral reward or commission for this plan, it is taken back (you can change this in Referral &amp; Affiliate, Settings).</p>
         <div className="mt-5 flex justify-end gap-2">
           <button onClick={() => setOpen(false)} className="rounded-xl px-4 py-2.5 text-sm font-semibold hover:bg-paper">
             Keep it

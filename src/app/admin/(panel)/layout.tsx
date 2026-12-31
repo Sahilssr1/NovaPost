@@ -2,6 +2,7 @@ import { requireAdmin } from "@/lib/auth";
 import { AdminNav, type AdminNavItem } from "@/components/admin/AdminNav";
 import { adminLinks } from "@/lib/admin-host-server";
 import { creatorTodo } from "@/lib/creators";
+import { adminTodo } from "@/lib/referral/stats";
 import { unreadMail } from "@/lib/mailbox";
 
 export const metadata = { title: { default: "Admin", template: "%s · Kalavix Admin" }, robots: { index: false } };
@@ -10,7 +11,7 @@ export const metadata = { title: { default: "Admin", template: "%s · Kalavix Ad
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const user = await requireAdmin();
   const full = user.role === "ADMIN";
-  const [{ href, siteUrl }, todo] = await Promise.all([adminLinks(), creatorTodo()]);
+  const [{ href, siteUrl }, todo, referrals] = await Promise.all([adminLinks(), creatorTodo(), full ? adminTodo() : null]);
   const all: AdminNavItem[] = [
     { href: "/admin", label: "Overview", icon: "LayoutDashboard" },
     { href: "/admin/templates", label: "Templates", icon: "LayoutTemplate", group: "Content" },
@@ -29,6 +30,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           { href: "/admin/catalog/creditPacks", label: "Credit packs", icon: "Coins", group: "People & money" },
           { href: "/admin/creators", label: "Creators", icon: "Palette", group: "People & money", count: todo.applications },
           { href: "/admin/creators/payouts", label: "Creator payouts", icon: "Wallet", group: "People & money", count: todo.payouts },
+          { href: "/admin/referrals", label: "Referral & Affiliate", icon: "Gift", group: "People & money", count: referrals?.all },
           { href: "/admin/settings", label: "Settings", icon: "Settings", group: "System" },
         ]
       : []),

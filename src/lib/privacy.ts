@@ -3,7 +3,7 @@
  * Change NOTICE_VERSION whenever the Privacy Policy changes what is collected, why, or who gets it: every consent is
  * saved with the version the person saw (ActivityLog "consent.given").
  */
-export const NOTICE_VERSION = "2026-12-31";
+export const NOTICE_VERSION = "2026-12-31-2";
 export const LEGAL_UPDATED = "31 December 2026";
 
 /** What someone can ask for in Settings → Your privacy. */

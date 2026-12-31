@@ -6,6 +6,7 @@ import { passwordSchema } from "@/lib/validation";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { hashResetToken } from "@/lib/password-reset";
 import { logActivity } from "@/lib/activity";
+import { onVerified } from "@/lib/referral/engine";
 
 const EXPIRED = "This reset link has expired or was already used. Please request a new one.";
 
@@ -28,5 +29,6 @@ export const POST = handler(async (req: Request) => {
   await prisma.passwordReset.deleteMany({ where: { userId: row.user.id, usedAt: null } });
   await restartSessions(row.user); // signs out other devices, logs this browser in
   await logActivity(row.user.id, "user.password.reset", "user", row.user.id);
+  void onVerified(row.user.id); // the link came by email, so the address is theirs
   return ok({ ok: true });
 });

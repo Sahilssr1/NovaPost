@@ -4,6 +4,7 @@ import { ToastProvider } from "@/components/ui/Toast";
 import { ConfirmProvider } from "@/components/ui/Confirm";
 import { getLocale } from "@/lib/locale";
 import { Analytics } from "@/components/Analytics";
+import { RefBeacon } from "@/components/referral/RefBeacon";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { THEME_SCRIPT } from "@/lib/theme";
 import { verificationCode } from "@/lib/seo";
@@ -52,6 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </ToastProvider>
         <Analytics />
         <ThemeWatcher />
+        <RefBeacon />
       </body>
     </html>
   );

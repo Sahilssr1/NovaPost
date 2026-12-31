@@ -7,6 +7,7 @@ import { storage } from "./storage";
 import { rateLimit } from "./rate-limit";
 import { withLock } from "./lock";
 import type { DesignDoc } from "./design/types";
+import { onDesign } from "./referral/engine";
 
 /* ---------- limits that keep one account from filling the server's disk ---------- */
 
@@ -58,7 +59,7 @@ export async function createDesign(userId: string, input: { title: string; forma
   return designsLock(userId, async () => {
     await assertCanCreateDesign(userId);
     await assertSpace(userId, bytes);
-    return prisma.design.create({
+    const made = await prisma.design.create({
       data: {
         userId,
         title: input.title.slice(0, 120),
@@ -69,6 +70,8 @@ export async function createDesign(userId: string, input: { title: string; forma
         templateId: input.templateId,
       },
     });
+    void onDesign(userId); // the first design is the last step of an invite
+    return made;
   });
 }
 

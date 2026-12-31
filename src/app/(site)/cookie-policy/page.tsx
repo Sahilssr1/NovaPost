@@ -36,6 +36,8 @@ export default function CookiePolicyPage() {
             ["np_lang", "Remembers English or Hindi", "1 year"],
             ["kx-theme", "Remembers the light or dark look", "1 year"],
             ["kx_google", "Protects the log-in while you use “Continue with Google”", "10 minutes"],
+            ["kx_ref", "Set only when you open an invite link. Remembers whose link it was, so the invite counts when you sign up", "30 days, or until you sign up"],
+            ["kx_did", "Set when you sign up or log in. A random number that helps us notice one person with several accounts. It isn’t used for advertising or to follow what you do", "180 days"],
           ]}
         />
       </section>
@@ -53,7 +55,7 @@ export default function CookiePolicyPage() {
         <ul>
           <li>your cookie choice and the light or dark look,</li>
           <li>colours you used lately and whether Hindi typing is on in the editor,</li>
-          <li>until you close the tab: whether you have seen the opening animation, and the email you typed before pressing “Forgot password”.</li>
+          <li>until you close the tab: whether you have seen the opening animation, that an invite link was already counted, and the email you typed before pressing “Forgot password”.</li>
         </ul>
       </section>
 

@@ -46,13 +46,16 @@ export default async function PrivacyPage() {
             ["Payment records: plan or credits, amount, date, Razorpay reference", "To give you what you bought, help with problems and make refunds", "Only if you buy"],
             ["State, and if you give them company name, address and GSTIN", "To make a correct tax invoice", "State: if you buy. The rest: no"],
             ["Creators: creator name, portfolio, short text, UPI ID, PAN, earnings", "To review your designs, pay you and follow tax rules", "Only in the creator program"],
+            ["Invites: your code, how often your link was opened, who joined with it and the steps they finished", "To count invites and give both people their rewards. The person who invited you sees only the first letter of your name, the dates, the steps you finished and your plan", "Yes, if you join with an invite or share your link"],
+            ["Affiliate partners and ambassadors: name, phone, page, state and district, UPI ID or bank account, PAN, commission", "To check your application, pay you and follow tax rules. Payout details are stored encrypted", "Only in these programmes"],
+            ["Signs that two accounts belong to one person: one-way codes of the internet address, of a random number in your browser and, for invited people and those who invite them, of the UPI ID and phone number used to pay", "To stop fake accounts and people inviting themselves. Nobody is blocked by a computer alone: a person decides", "Yes"],
             ["Log-ins, downloads and templates used", "To run credits, give support and stop misuse", "Yes"],
             ["Internet address (IP) and browser type", "To keep the site safe: limit wrong passwords, fake accounts and attacks", "Yes"],
             ["Visit statistics (Google Analytics)", "To see which pages are useful", "No, only if you allow it"],
             ["Emails and requests you send us", "To answer you", "Only if you write"],
           ]}
         />
-        <p className="mt-4">We never see or store the card, UPI or bank details you pay with; Razorpay handles those.</p>
+        <p className="mt-4">Razorpay handles your payment. We never store the card, UPI or bank details you pay with. For the check against fake invites we read the UPI ID and phone number of a payment once and keep only one-way codes of them.</p>
       </section>
 
       <section>
@@ -78,7 +81,7 @@ export default async function PrivacyPage() {
             ["Google", "Google sign-in, if you use it. Google Analytics, if you allow it. Google Fonts in the editor, which shows Google your internet address. Google Input Tools for Hindi typing, which gets the words you type while it is on, without your name"],
             ["Photo libraries (Openverse, Wikimedia Commons, Pixabay, Pexels, Unsplash)", "Get the search words. Their small preview pictures load straight from them, so they can see your internet address"],
             ["AI and background removal services", "Only when such a feature is offered and you use it: the text or picture you choose"],
-            ["Our bank or UPI app, accountant and the tax department", "Creator payouts and tax, for creators who are paid"],
+            ["Our bank or UPI app, accountant and the tax department", "Payouts and tax, for creators, affiliate partners and ambassadors who are paid"],
             ["Courts, police and other authorities", "Only when the law requires it"],
           ]}
         />
@@ -106,6 +109,10 @@ export default async function PrivacyPage() {
             ["Sign-ups that were never finished", "About a day after the code runs out"],
             ["Payments, invoices and credit history", "As long as tax and company law requires (usually 8 years), without your name and email once you delete your account. Invoices made out to a company with a GSTIN keep its name and address"],
             ["Creator PAN, UPI ID and payouts", "As long as tax law requires, if you were paid"],
+            ["Invites and rewards", "As long as your account exists. After you delete it, the invite stays in the counts without your name and email"],
+            ["Openings of invite links", "Counted per day with a code that changes daily, so nobody can be followed with it"],
+            ["Signs against fake accounts", "180 days after they were last seen, or until you delete your account"],
+            ["Partner PAN, UPI ID or bank account and payouts", "As long as tax law requires, if you were paid. Otherwise until you delete your account"],
             ["Activity and security records", "At least one year where the law requires it; after you delete your account, without your name and email"],
             ["Emails you sent us", "As long as needed to answer you and to show how a request was handled"],
           ]}

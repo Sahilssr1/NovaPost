@@ -9,6 +9,8 @@ import { addInterval, subtractInterval } from "./plan-dates";
 import { formatINR } from "./plans";
 import { mailTeam } from "./creators";
 import { ensureInvoice } from "./invoice";
+import { onChange, onPartRefund, onRefund, type ReversalReason } from "./referral/engine";
+import { requeuePremium, shiftPremium } from "./referral/premium";
 
 /**
  * Razorpay integration (Orders API + Checkout). Orders are created server-side
@@ -79,8 +81,9 @@ export async function markPaymentPaid(orderId: string, paymentId: string) {
     const start = current && current.planId === payment.planId ? current.currentPeriodEnd : now;
     await tx.payment.update({ where: { id: payment.id }, data: { periodStart: start, periodEnd: addInterval(start, payment.interval) } });
     if (current && current.planId === payment.planId) {
-      await tx.subscription.update({ where: { id: current.id }, data: { currentPeriodEnd: addInterval(current.currentPeriodEnd, payment.interval), interval: payment.interval, reminderSentAt: null } });
+      await tx.subscription.update({ where: { id: current.id }, data: { currentPeriodEnd: addInterval(current.currentPeriodEnd, payment.interval), interval: payment.interval, reminderSentAt: null, source: "PAID" } });
     } else {
+      if (current) await requeuePremium(tx, payment.userId); // reward days that weren't used yet wait until this plan ends
       if (current) await tx.subscription.updateMany({ where: { userId: payment.userId, status: "ACTIVE" }, data: { status: "CANCELLED" } });
       await tx.subscription.create({ data: { userId: payment.userId, planId: payment.planId, status: "ACTIVE", interval: payment.interval, currentPeriodStart: now, currentPeriodEnd: addInterval(now, payment.interval) } });
       // new plan: its monthly credits are given on the next wallet read, not next month
@@ -91,6 +94,7 @@ export async function markPaymentPaid(orderId: string, paymentId: string) {
   });
   // after the payment is safely saved: a problem with the invoice must never undo it (it is made later, when it is opened)
   await ensureInvoice(result.payment.id).catch((e) => console.error("[invoice] not made yet:", (e as Error).message));
+  void onChange(result.payment.userId); // invite rewards and commission, in the background; the hourly job repeats what is missed
   return result;
 }
 
@@ -112,12 +116,17 @@ export async function creditsAlreadyTaken(tx: Prisma.TransactionClient, paymentI
  * the credits that are still there, or the paid month/year. For a partial refund the team decides, so it only gets an email.
  * Safe to call more than once for the same payment.
  */
-export async function markPaymentRefunded(p: { id: string; order_id?: string | null; amount: number; amount_refunded?: number }) {
+export async function markPaymentRefunded(p: { id: string; order_id?: string | null; amount: number; amount_refunded?: number }, reason: ReversalReason = "REFUND") {
   const payment = await prisma.payment.findFirst({ where: { OR: [{ razorpayPaymentId: p.id }, ...(p.order_id ? [{ razorpayOrderId: p.order_id }] : [])] } });
-  if (!payment || payment.status === "REFUNDED") return { ignored: true };
+  if (!payment) return { ignored: true };
+  if (payment.status === "REFUNDED") {
+    await onRefund(payment.id, reason); // does nothing when it was already worked through
+    return { ignored: true };
+  }
   const refunded = p.amount_refunded ?? 0;
   if (refunded < payment.amountPaise) {
     await logActivity(payment.userId, "payment.refund.partial", "payment", payment.id, { refundedPaise: refunded });
+    await onPartRefund(payment.id, refunded);
     await mailTeam("Part of a payment was refunded", "Part of a payment was refunded", [`Payment ${p.id}: ${formatINR(refunded)} of ${formatINR(payment.amountPaise)} was refunded.`, "If you made it with the Refund button, the credits you chose are already taken back. If you made it in Razorpay, the customer still has everything: change their credits or plan yourself if needed."], "Admin → Users");
     return { partial: true };
   }
@@ -141,6 +150,8 @@ export async function markPaymentRefunded(p: { id: string; order_id?: string | n
         const end = subtractInterval(sub.currentPeriodEnd, payment.interval);
         // the only paid period: months differ in length, so a few days either way still mean "the start"
         const over = end <= now || end.getTime() - sub.currentPeriodStart.getTime() < 5 * 86_400_000;
+        if (over) await requeuePremium(tx, payment.userId);
+        else await shiftPremium(tx, sub.id, payment.periodEnd ?? sub.currentPeriodStart, sub.currentPeriodEnd.getTime() - end.getTime());
         await tx.subscription.update({ where: { id: sub.id }, data: over ? { status: "CANCELLED" } : { currentPeriodEnd: end } });
         if (over) await tx.user.update({ where: { id: payment.userId }, data: { planCreditsPeriod: null } }); // the plan's credits go with the next wallet read
         what = over ? "The plan was ended." : "The plan was shortened by the refunded period.";
@@ -149,7 +160,9 @@ export async function markPaymentRefunded(p: { id: string; order_id?: string | n
     await tx.activityLog.create({ data: { userId: payment.userId, action: "payment.refunded", entityType: "payment", entityId: payment.id, meta: { amountPaise: payment.amountPaise } } });
     return what;
   });
+  await onRefund(payment.id, reason);
+  await onChange(payment.userId);
   if (taken)
-    await mailTeam("A payment was refunded", "A payment was refunded", [`Payment ${p.id}: ${formatINR(payment.amountPaise)} was refunded in full. ${taken}`, "If this customer downloaded creators' designs, use “Refunded a customer?” so the creators aren't paid for them."], "Admin → Creator payouts");
+    await mailTeam(reason === "CHARGEBACK" ? "A payment dispute was lost" : "A payment was refunded", reason === "CHARGEBACK" ? "A payment dispute was lost" : "A payment was refunded", [`Payment ${p.id}: ${formatINR(payment.amountPaise)} ${reason === "CHARGEBACK" ? "went back to the customer through their bank" : "was refunded in full"}. ${taken}`, "If this customer downloaded creators' designs, use “Refunded a customer?” so the creators aren't paid for them."], "Admin → Creator payouts");
   return { refunded: true };
 }

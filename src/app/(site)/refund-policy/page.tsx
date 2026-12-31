@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default function RefundPolicyPage() {
   const biz = businessInfo();
   return (
-    <LegalPage title="Refund & Cancellation Policy" updated="15 December 2026" path="/refund-policy">
+    <LegalPage title="Refund & Cancellation Policy" updated="31 December 2026" path="/refund-policy">
       <p>
         This policy explains how payments, cancellations and refunds work for memberships and credit recharges on Kalavix (kalavix.in){biz.name ? `, operated by ${biz.name}` : ""}. Prices are shown on the{" "}
         <Link href="/pricing">Pricing</Link> page. Kalavix sells digital services only; nothing is shipped.
@@ -40,6 +40,11 @@ export default function RefundPolicyPage() {
           <li>If money was deducted but the payment failed, Razorpay or your bank usually returns it automatically within 5–7 working days.</li>
           <li>If you were charged twice for the same thing, or charged without receiving credits or a membership, contact us and we’ll fix it or refund the extra amount in full.</li>
         </ul>
+      </section>
+
+      <section>
+        <h2>Refunds and invite rewards</h2>
+        <p>If a payment that brought an invite reward or a commission is refunded, that reward or commission is taken back as far as it wasn’t used. Credits and plan days from invites are free, so they can’t be refunded or paid out in money.</p>
       </section>
 
       <section>

@@ -140,6 +140,11 @@ const en = {
   "reason.recharge": "Recharge",
   "reason.refund": "Refund",
   "reason.admin": "Adjusted by Kalavix",
+  "reason.referral": "Invite reward",
+  "reason.milestone": "Milestone reward",
+  "reason.reversal": "Reward taken back",
+  "reason.expired": "Expired",
+  "reason.pass": "Swapped for a plan",
 
   // Subscription page
   "sub.title": "Subscription",
@@ -411,6 +416,11 @@ const hi: Record<AccountKey, string> = {
   "reason.recharge": "रिचार्ज",
   "reason.refund": "रिफ़ंड",
   "reason.admin": "Kalavix ने बदले",
+  "reason.referral": "रेफ़रल इनाम",
+  "reason.milestone": "माइलस्टोन इनाम",
+  "reason.reversal": "इनाम वापस लिया गया",
+  "reason.expired": "ख़त्म हो गए",
+  "reason.pass": "प्लान के बदले दिए",
 
   "sub.title": "सब्सक्रिप्शन",
   "sub.sub": "आपका प्लान, आपका इस्तेमाल और पेमेंट हिस्ट्री।",
@@ -602,6 +612,9 @@ const HI_EXACT: Record<string, string> = {
   // credit history
   "Welcome bonus": "वेलकम बोनस",
   "Plan credits ended": "प्लान के क्रेडिट ख़त्म हुए",
+  "Friend joined with your link": "दोस्त आपके लिंक से जुड़ा",
+  "Welcome reward for joining with an invite": "इनवाइट से जुड़ने का इनाम",
+  "Taken back: the payment behind this reward was cancelled": "वापस लिया गया: इस इनाम का पेमेंट रद्द हुआ",
   // messages from the server
   "Your current password is incorrect.": "मौजूदा पासवर्ड सही नहीं है।",
   "Use at least 8 characters": "कम से कम 8 अक्षर रखें",
@@ -609,6 +622,7 @@ const HI_EXACT: Record<string, string> = {
   "Include at least one number": "कम से कम एक नंबर रखें",
   "Something went wrong. Please try again.": "कुछ गड़बड़ हो गई। कृपया दोबारा कोशिश करें।",
   "Please log in to continue.": "आगे बढ़ने के लिए लॉग इन करें।",
+  "You have commission that hasn't been paid yet. Withdraw it or contact us first, then delete your account.": "आपका कमीशन अभी बाकी है। पहले उसे निकालें या हमसे संपर्क करें, फिर अकाउंट डिलीट करें।",
   "Type DELETE to confirm.": "पक्का करने के लिए DELETE लिखें।",
   "We've already sent you 3 links in the last hour. Please check your inbox and spam folder.": "पिछले एक घंटे में हम आपको 3 लिंक भेज चुके हैं। कृपया अपना इनबॉक्स और स्पैम फ़ोल्डर देखें।",
   "We couldn't send the email just now. Please try again in a minute.": "अभी ईमेल नहीं भेजा जा सका। कृपया एक मिनट बाद फिर कोशिश करें।",
@@ -635,6 +649,9 @@ const HI_PATTERNS: [RegExp, (m: RegExpMatchArray) => string][] = [
   [/^HD up to (\d+)× included$/, (m) => `${m[1]}× तक HD शामिल`],
   [/^Recharge anytime from (₹[\d,]+)$/, (m) => `${m[1]} से कभी भी रिचार्ज करें`],
   [/^Recharge: ([\d,]+) credits$/, (m) => `रिचार्ज: ${m[1]} क्रेडिट`],
+  [/^Milestone: ([\d,]+) referrals$/, (m) => `माइलस्टोन: ${m[1]} रेफ़रल`],
+  [/^Reward credits expired: ([\d,]+)$/, (m) => `इनाम के ${m[1]} क्रेडिट ख़त्म हुए`],
+  [/^(.+) for (\d+) days$/, (m) => `${m[1]}, ${m[2]} दिन`],
   [/^Refund: ([\d,]+) credits$/, (m) => `रिफ़ंड: ${m[1]} क्रेडिट`],
   [/^(.+) plan: ([\d,]+) credits for (\d{4}-\d{2})$/, (m) => `${m[1]} प्लान: ${formatIndia(`${m[3]}-15T12:00:00Z`, { month: "long", year: "numeric" }, "hi-IN")} के ${m[2]} क्रेडिट`],
   [/^(Standard download|HD download|Premium template|Exclusive template|Corporate template|Transparent PNG|Video download)( · .*)?$/, (m) => hi[DOWNLOAD_LABELS[m[1]]] + (m[2] ?? "")],

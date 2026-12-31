@@ -43,6 +43,7 @@ ${link("Business categories", "/business", "designs by type of business")}
 ${link("Pricing", "/pricing")}
 ${link("Help and FAQ", "/help")}
 ${link("Creator program", "/creators", "designers earn from their templates")}
+${link("Refer, affiliate and ambassador programmes", "/partners", "invite friends for free credits, or earn commission as a partner")}
 ${link("About", "/about")}
 ${link("Contact", "/contact")}
 

@@ -14,6 +14,8 @@ import { NOTICE_VERSION } from "@/lib/privacy";
 import { cleanName } from "@/lib/person-name";
 import { withLock } from "@/lib/lock";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { afterSignup, rememberDevice } from "@/lib/referral/signup";
+import { onVerified } from "@/lib/referral/engine";
 import { GOOGLE_STATE_COOKIE, appUrl, googleConfigured, googleRedirectUri, safeNext } from "@/lib/google";
 
 const GOOGLE_KEYS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
@@ -31,7 +33,7 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   if (url.searchParams.get("error")) return fail("google_cancelled"); // closed the chooser / said no
-  let saved: { state: string; verifier: string; next: string; consent?: boolean } | null = null;
+  let saved: { state: string; verifier: string; next: string; consent?: boolean; invite?: string | null } | null = null;
   try { saved = JSON.parse(jar.get(GOOGLE_STATE_COOKIE)?.value ?? "null"); } catch { saved = null; }
   const code = url.searchParams.get("code");
   if (!saved || !code || url.searchParams.get("state") !== saved.state) return fail("google_expired");
@@ -102,6 +104,11 @@ export async function GET(req: Request) {
   res.cookies.set(GOOGLE_STATE_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
   const wallet = await getWallet(user.id).catch(() => null); // welcome credits right away
   if (isNew) void sendWelcomeEmail({ email: user.email, name: user.name, credits: wallet?.total ?? 0 }); // in the background
+  if (isNew) await afterSignup(user, { req, invite: saved.invite ?? null, verified: true, repeat: user.creditsInitialised });
+  else {
+    await rememberDevice(user.id, req);
+    void onVerified(user.id); // Google checked the address
+  }
   const session = await sessionCookie(user);
   res.cookies.set(session.name, session.value, session.options);
   return res;

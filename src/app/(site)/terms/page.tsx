@@ -5,13 +5,14 @@ import { COMPANY } from "@/lib/business";
 import { LEGAL_UPDATED } from "@/lib/privacy";
 import { pageMeta } from "@/lib/seo";
 import { getCreatorConfig } from "@/lib/creators";
+import { getReferralConfig } from "@/lib/referral/config";
 import { rupees } from "@/lib/creator-rules";
 
 export const metadata: Metadata = pageMeta({ title: "Terms & Conditions", description: "The rules for using Kalavix: accounts, your designs, templates, payments, the creator program, complaints and the law that applies.", path: "/terms" });
 export const dynamic = "force-dynamic"; // the creator rates can change in Admin
 
 export default async function TermsPage() {
-  const cfg = await getCreatorConfig();
+  const [cfg, ref] = await Promise.all([getCreatorConfig(), getReferralConfig()]);
   return (
     <LegalPage title="Terms & Conditions" updated={LEGAL_UPDATED} path="/terms">
       <p>These terms are an agreement between you and {COMPANY.name}, India (“Kalavix”, “we”), and apply to your use of kalavix.in. By creating an account or using the website, you agree to them. Please also read our <Link href="/privacy">Privacy Policy</Link>, <Link href="/cookie-policy">Cookie Policy</Link>, <Link href="/refund-policy">Refund & Cancellation Policy</Link> and <Link href="/disclaimer">Disclaimer</Link>.</p>
@@ -80,6 +81,21 @@ export default async function TermsPage() {
           <li><b>Payouts.</b> We pay monthly to your UPI ID once at least {rupees(cfg.minPayoutPaise)} is ready. You are responsible for giving the right UPI ID and PAN. We hold back tax where Indian law requires it, and you are responsible for your own taxes.</li>
           <li><b>Changes.</b> We may change the rates or end the program. New rates apply to later downloads only. We pay what you had already earned under these terms.</li>
           <li><b>Pausing.</b> We may pause creator accounts that break these rules.</li>
+        </ul>
+      </section>
+
+      <section id="referral" className="scroll-mt-24">
+        <h2>Refer &amp; Earn, affiliate partners and ambassadors</h2>
+        <p>These extra terms apply when you share an invite link or join a partner programme. The current rewards and rates are on the <Link href="/partners">programmes page</Link>.</p>
+        <ul>
+          <li><b>When an invite counts.</b> The new person signs up with your link or code, has a checked email address, makes a first payment of at least {rupees(ref.refer.minPaymentPaise)} and makes a first design. Only signing up brings no reward. The first link or code saved at sign-up counts and can’t be changed later.</li>
+          <li><b>Rewards.</b> Reward credits and free plan days have no cash value and can’t be transferred.{ref.refer.creditExpiryDays ? ` Reward credits run out ${ref.refer.creditExpiryDays} days after you get them.` : ""} Each milestone is rewarded once.</li>
+          <li><b>Affiliate partners and ambassadors.</b> You can take part after we accept your application. You are independent and not an employee or agent of Kalavix, and you can’t make promises in our name.</li>
+          <li><b>Commission.</b> You earn a share of {ref.commission.exGst ? "the plan price without GST" : "the plan price"} for {ref.commission.renewalMonths ? `plans a customer buys within ${ref.commission.renewalMonths} months of joining` : "the first plan a customer buys"}. Credit packs don’t count. {ref.affiliate.levelPolicy === "ALL" ? "When an affiliate partner reaches a higher level, its rate counts for earlier sales too." : "When an affiliate partner reaches a higher level, its rate counts for new sales only."} An ambassador’s incentive is paid when the agreed monthly target is reached.</li>
+          <li><b>Waiting time and refunds.</b> Commission is pending for {ref.commission.holdDays} days. If a payment is refunded, disputed with the bank or cancelled, we take back the commission and the unused rewards for it. If the commission was already paid to you, it is taken off your next commission.</li>
+          <li><b>Withdrawals.</b> You can ask for a payout from {rupees(ref.payout.minPaise)}. You are responsible for giving the right payout details and PAN. We hold back tax where Indian law requires it, and you are responsible for your own taxes.</li>
+          <li><b>Fair play.</b> No invites to yourself or your own other accounts, no fake accounts or payments, no spam, no advertising with the Kalavix name as a search word, no false claims. Tell people that you earn from your link, as Indian advertising rules ask. We may hold rewards while we check something unusual, and take them back when these rules were broken. A person decides about this, and you can ask us to look again.</li>
+          <li><b>Changes.</b> We may change rewards and rates, or end a programme. Changes count for later sign-ups and sales only. We pay what you had already earned under these terms.</li>
         </ul>
       </section>
 

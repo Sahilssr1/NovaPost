@@ -22,7 +22,7 @@ export const POST = handler(async (req: Request) => {
   const used = await prisma.signupCode.deleteMany({ where: { id: row.id, codeHash: row.codeHash } });
   if (!used.count) throw new HttpError(410, "This code has expired. Tap “Send a new code”.");
   if (await prisma.user.findUnique({ where: { email }, select: { id: true } })) throw new HttpError(409, "An account with this email already exists. Try logging in.");
-  const user = await createAccount({ email, name: row.name, passwordHash: row.passwordHash });
+  const user = await createAccount({ email, name: row.name, passwordHash: row.passwordHash }, { req, invite: row.ref, verified: true });
   if (row.ip) giveBack(`signup:${row.ip}`); // finished, so it no longer counts for that address
   return ok({ user: { id: user.id, name: user.name, email: user.email } }, { status: 201 });
 });

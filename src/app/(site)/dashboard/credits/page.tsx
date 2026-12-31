@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowDownToLine, Building2, Clapperboard, Coins, Crown, Gem, Gift, Image as ImageIcon, Layers, RefreshCw, ShieldCheck, Sparkles, Undo2, Wand2 } from "lucide-react";
+import { ArrowDownToLine, Building2, Clapperboard, Coins, Crown, Gem, Gift, Hourglass, Image as ImageIcon, Layers, RefreshCw, ShieldCheck, Sparkles, Trophy, Undo2, Wand2 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getCreditConfig, getWallet } from "@/lib/credits";
@@ -25,6 +25,11 @@ const REASON: Record<string, { label: AccountKey; icon: typeof Coins; tone: stri
   RECHARGE: { label: "reason.recharge", icon: Coins, tone: "bg-sun-soft text-[#8A5A00]" },
   REFUND: { label: "reason.refund", icon: Undo2, tone: "bg-paper text-muted" },
   ADMIN: { label: "reason.admin", icon: ShieldCheck, tone: "bg-paper text-muted" },
+  REFERRAL: { label: "reason.referral", icon: Gift, tone: "bg-mint-soft text-[#0F6B4F]" },
+  MILESTONE: { label: "reason.milestone", icon: Trophy, tone: "bg-sun-soft text-[#8A5A00]" },
+  REVERSAL: { label: "reason.reversal", icon: Undo2, tone: "bg-paper text-muted" },
+  EXPIRED: { label: "reason.expired", icon: Hourglass, tone: "bg-paper text-muted" },
+  PASS: { label: "reason.pass", icon: Crown, tone: "bg-brand-soft text-brand-deep" },
 };
 
 const n = (v: number) => v.toLocaleString("en-IN");
@@ -62,10 +67,10 @@ export default async function CreditsPage() {
   // this month at a glance
   const monthStart = indiaMonthStart();
   const thisMonth = history.filter((h) => h.createdAt >= monthStart);
-  const used = thisMonth.filter((h) => h.delta < 0 && h.reason !== "REFUND").reduce((s, h) => s - h.delta, 0);
+  const used = thisMonth.filter((h) => h.delta < 0 && !["REFUND", "REVERSAL", "EXPIRED"].includes(h.reason)).reduce((s, h) => s - h.delta, 0);
   const downloads = thisMonth.filter((h) => h.reason === "DOWNLOAD").length;
   // credits taken back after a refund weren't used: they come off what was added
-  const added = Math.max(0, thisMonth.filter((h) => (h.delta > 0 && h.reason !== "MONTHLY") || h.reason === "REFUND").reduce((s, h) => s + h.delta, 0));
+  const added = Math.max(0, thisMonth.filter((h) => (h.delta > 0 && h.reason !== "MONTHLY") || h.reason === "REFUND" || h.reason === "REVERSAL").reduce((s, h) => s + h.delta, 0));
 
   const planPct = wallet.monthlyCredits > 0 ? Math.min(100, Math.round((wallet.planCredits / wallet.monthlyCredits) * 100)) : 0;
   const resetLabel = formatIndia(indiaMonthStart(1), { day: "numeric", month: "short" }, dateLocale(locale));

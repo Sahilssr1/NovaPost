@@ -28,8 +28,8 @@ export async function setCreatorConfig(next: CreatorConfig) {
 export async function creditsValuePaise(userId: string, fromPlan: number, fromWallet: number): Promise<number> {
   let value = 0;
   if (fromPlan > 0) {
-    const sub = await prisma.subscription.findFirst({ where: { userId, status: "ACTIVE", currentPeriodEnd: { gt: new Date() } }, orderBy: { createdAt: "desc" }, select: { planId: true } });
-    const pay = sub && (await prisma.payment.findFirst({ where: { userId, planId: sub.planId, status: "PAID" }, orderBy: { createdAt: "desc" }, select: { amountPaise: true, interval: true } }));
+    const sub = await prisma.subscription.findFirst({ where: { userId, status: "ACTIVE", currentPeriodEnd: { gt: new Date() } }, orderBy: { createdAt: "desc" }, select: { planId: true, source: true } });
+    const pay = sub?.source === "PAID" && (await prisma.payment.findFirst({ where: { userId, planId: sub.planId, status: "PAID" }, orderBy: { createdAt: "desc" }, select: { amountPaise: true, interval: true } }));
     if (pay) {
       const { monthlyCredits } = await getWallet(userId);
       if (monthlyCredits > 0) value += (fromPlan * pay.amountPaise) / (pay.interval === "YEARLY" ? 12 : 1) / monthlyCredits;
@@ -38,7 +38,7 @@ export async function creditsValuePaise(userId: string, fromPlan: number, fromWa
   if (fromWallet > 0) {
     const [paid, got] = await Promise.all([
       prisma.payment.aggregate({ where: { userId, packId: { not: null }, status: "PAID" }, _sum: { amountPaise: true } }),
-      prisma.creditTxn.aggregate({ where: { userId, OR: [{ delta: { gt: 0 }, reason: { not: "MONTHLY" } }, { reason: "REFUND" }] }, _sum: { delta: true } }),
+      prisma.creditTxn.aggregate({ where: { userId, OR: [{ delta: { gt: 0 }, reason: { not: "MONTHLY" } }, { reason: { in: ["REFUND", "REVERSAL", "EXPIRED"] } }] }, _sum: { delta: true } }),
     ]);
     if (got._sum.delta) value += (fromWallet * (paid._sum.amountPaise ?? 0)) / got._sum.delta;
   }

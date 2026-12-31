@@ -5,14 +5,14 @@ import Link from "next/link";
 const TEXT = {
   en: {
     head: "What we use your details for",
-    items: ["Name and email: to make your account, log you in and send account emails.", "Password: saved only as a one-way code.", "Internet address: to stop fake accounts and misuse."],
+    items: ["Name and email: to make your account, log you in and send account emails.", "Password: saved only as a one-way code.", "Internet address and a random number in your browser: to stop fake accounts and misuse.", "If you join with an invite: the person who invited you sees the first letter of your name, the steps you finish and your plan."],
     after: "You can download your data, correct it, or withdraw your consent by deleting your account at any time in Settings. You can complain to us, and then to the Data Protection Board of India.",
     agree: ["I am 18 or older. I agree to the ", "Terms & Conditions", ", and to Kalavix using my details as described here and in the ", "Privacy Policy", "."],
     other: "हिंदी में पढ़ें",
   },
   hi: {
     head: "आपकी जानकारी किस काम आती है",
-    items: ["नाम और ईमेल: अकाउंट बनाने, लॉग-इन कराने और अकाउंट से जुड़े ईमेल भेजने के लिए।", "पासवर्ड: सिर्फ़ एक कोड के रूप में सेव होता है, जिसे वापस पढ़ा नहीं जा सकता।", "इंटरनेट एड्रेस (IP): नकली अकाउंट और दुरुपयोग रोकने के लिए।"],
+    items: ["नाम और ईमेल: अकाउंट बनाने, लॉग-इन कराने और अकाउंट से जुड़े ईमेल भेजने के लिए।", "पासवर्ड: सिर्फ़ एक कोड के रूप में सेव होता है, जिसे वापस पढ़ा नहीं जा सकता।", "इंटरनेट एड्रेस (IP) और ब्राउज़र में रखा एक रैंडम नंबर: नकली अकाउंट और दुरुपयोग रोकने के लिए।", "अगर आप किसी के इनवाइट से जुड़ते हैं: बुलाने वाले को आपके नाम का पहला अक्षर, पूरे किए गए स्टेप और आपका प्लान दिखता है।"],
     after: "आप Settings में कभी भी अपना डेटा डाउनलोड कर सकते हैं, ठीक कर सकते हैं, या अकाउंट डिलीट करके सहमति वापस ले सकते हैं। आप हमसे, और उसके बाद भारत के डेटा संरक्षण बोर्ड से शिकायत कर सकते हैं।",
     agree: ["मेरी उम्र 18 साल या उससे ज़्यादा है। मैं ", "नियम और शर्तें", " मानता/मानती हूँ, और सहमत हूँ कि Kalavix मेरी जानकारी यहाँ और ", "प्राइवेसी पॉलिसी", " में बताए अनुसार इस्तेमाल करे।"],
     other: "Read in English",

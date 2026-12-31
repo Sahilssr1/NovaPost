@@ -13,6 +13,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     { href: "/dashboard/uploads", label: t("dash.uploads"), icon: "Upload" },
     { href: "/dashboard/downloads", label: t("dash.downloads"), icon: "Download" },
     { href: "/dashboard/credits", label: t("dash.credits"), icon: "Coins" },
+    { href: "/dashboard/refer", label: t("dash.refer"), icon: "Gift" },
     { href: "/dashboard/subscription", label: t("dash.subscription"), icon: "Crown" },
     { href: "/dashboard/creator", label: t("dash.creator"), icon: "Palette" },
     { href: "/dashboard/settings", label: t("dash.settings"), icon: "Settings" },

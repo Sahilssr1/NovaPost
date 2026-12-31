@@ -3,7 +3,7 @@ import { faqSchema, pageMeta } from "@/lib/seo";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { isValidElement } from "react";
 import Link from "next/link";
-import { CreditCard, Download, LifeBuoy, Palette, PenTool, Rocket, UserCog } from "lucide-react";
+import { CreditCard, Download, Gift, LifeBuoy, Palette, PenTool, Rocket, UserCog } from "lucide-react";
 import { FAQS } from "@/components/marketing/Sections";
 import { supportEmail } from "@/components/legal/LegalPage";
 
@@ -71,6 +71,18 @@ const GROUPS: { id: string; icon: typeof Rocket; title: string; items: QA[] }[] 
       { q: "When do creators get paid?", a: <>Earnings are held first in case of refunds, then sent to your UPI ID with the monthly payout once you reach the minimum. Your <Link href="/dashboard/creator">creator page</Link> shows what is on hold, ready and paid.</> },
       { q: "Why do you ask creators for a PAN?", a: <>Tax may have to be held back from payouts under Indian law. Only Kalavix administrators can see your PAN. Read more in our <Link href="/privacy">Privacy Policy</Link>.</> },
       { q: "Why can't I submit my design?", a: "Designs that started from a Kalavix template, or from a design someone shared with you, can't be submitted. Start from a blank page and use your own pictures or ones from the Photos panel." },
+    ],
+  },
+  {
+    id: "invites",
+    icon: Gift,
+    title: "Invites, affiliates & ambassadors",
+    items: [
+      { q: "How do I invite friends?", a: <>Open <Link href="/dashboard/refer">Refer &amp; Earn</Link> and share your link or code on WhatsApp, Telegram, Facebook or Instagram. The current rewards are on the <Link href="/partners">programmes page</Link>.</> },
+      { q: "Why is my invite still pending?", a: "An invite counts after three steps: your friend has a checked account, has paid for the first time, and has made a first design. Only signing up gives no reward." },
+      { q: "How do I earn money as an affiliate partner or ambassador?", a: <>Apply on the <Link href="/partners">programmes page</Link>. Once we accept you, you get your own link and earn commission when your customers buy a plan.</> },
+      { q: "When can I withdraw my commission?", a: <>Commission waits first in case of refunds. After that it becomes your available balance, and you can ask for a payout to your UPI ID or bank account once you reach the minimum.</> },
+      { q: "What happens when an invited customer gets a refund?", a: "The commission and the unused rewards for that payment are taken back." },
     ],
   },
   {

@@ -17,6 +17,15 @@ const noindex = (res: NextResponse) => {
   return res;
 };
 
+/** Someone opened an invite link: its code is kept for 30 days, so it still counts when they sign up later. The last link wins. */
+function keepInvite(req: NextRequest, res: NextResponse) {
+  const code = req.nextUrl.searchParams.get("ref")?.trim().toUpperCase() ?? "";
+  if (req.method !== "GET" || !/^[A-Z0-9]{5,20}$/.test(code) || req.nextUrl.pathname.startsWith("/api/") || req.cookies.has(SESSION_COOKIE)) return res;
+  const via = req.nextUrl.searchParams.get("via") ?? "";
+  res.cookies.set("kx_ref", `${code}|${/^[a-z]{2,12}$/.test(via) ? via : ""}|${Date.now()}`, { httpOnly: true, sameSite: "lax", secure: protoOf(req) === "https", path: "/", maxAge: 30 * 86_400 });
+  return res;
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname, search } = req.nextUrl;
   const host = hostOf(req);
@@ -72,7 +81,7 @@ export async function middleware(req: NextRequest) {
       return NextResponse.redirect(publicUrl(req, "/dashboard"));
     }
   }
-  return NextResponse.next();
+  return keepInvite(req, NextResponse.next());
 }
 
 // Every page (the admin subdomain needs to see all of them), but not Next's static files.

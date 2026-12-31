@@ -6,6 +6,7 @@ import { loginSchema } from "@/lib/validation";
 import { clientIp, giveBack, rateLimit } from "@/lib/rate-limit";
 import { withSlot } from "@/lib/lock";
 import { logActivity } from "@/lib/activity";
+import { rememberDevice } from "@/lib/referral/signup";
 
 const WINDOW = 15 * 60 * 1000;
 
@@ -30,6 +31,7 @@ export const POST = handler(async (req: Request) => {
   giveBack(shared);
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await startSession(user);
+  if (!(await onAdminHost())) await rememberDevice(user.id, req);
   await logActivity(user.id, "user.login", "user", user.id);
   return ok({ user: { id: user.id, name: user.name, role: user.role } });
 });

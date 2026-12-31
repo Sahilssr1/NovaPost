@@ -148,8 +148,22 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   earlier versions. `withLock` (`src/lib/lock.ts`) makes "count, then create" safe; use it for every new limit.
 - **Changing plans:** same plan = time added after the end date; another plan starts at once and the old plan's days are lost
   (PricingTable warns before paying).
+- **Referral, affiliate, ambassador** (`src/lib/referral/`, texts en + hi in `src/lib/i18n-referral.ts`; user pages `/dashboard/refer`, public `/partners`,
+  Admin → Referral & Affiliate). One invited person belongs to one programme, fixed by the code they joined with (`Referral`), and it never changes.
+  Every number (rewards, milestones, levels, rates, hold, minimum) is in the Setting `referrals` (`rules.ts` has the defaults and checks).
+  - Refer & Earn pays (`settle` in `engine.ts`) only after verified account + first PAID payment ≥ minimum + first design, and not flagged or blocked.
+    Partner programmes earn commission on plan payments only (default: first plan, without GST, 30-day hold).
+  - Reward credits go in and out only through `lots.ts`, always with a `CreditTxn`. Rewards, commissions and reversals have a unique `key`, so nothing is given twice.
+  - Commission: PENDING → APPROVED → PAID, or REVERSED. A refund after payout adds a negative CLAWBACK row. Withdrawals: PENDING → UNDER_REVIEW → APPROVED → PAID/REJECTED.
+    Admin pays by hand and records the UTR; the site never moves money.
+  - Refunds, lost bank disputes and admin cancels run through `onRefund`, `onPartRefund`, `onDispute` and `onAdminCancel` in `engine.ts` (called from `razorpay.ts`, the webhook and Admin → Subscriptions).
+    Razorpay's webhook must have `payment.dispute.created/won/lost/closed` ticked.
+  - The same mailbox or a repeated sign-up blocks the invite (never the account); other strong signs wait for an admin; a shared IP address alone does neither (`WEIGHT` in `signals.ts`). Signals are stored as hashes for 180 days.
+  - Inside `prisma.$transaction` use only `tx` and never start another transaction (it would lock up).
+  - Payout details are encrypted with a key from `AUTH_SECRET`: if that changes, partners must enter them again. Admin views of them are logged.
+  - `sweep()` runs hourly (approvals, expiry, waiting plan days). Excel files are written by `sheet.ts`, without a package.
 - **Delete my account** (Settings, `src/lib/account-delete.ts`): removes designs/uploads/kits/profile, keeps payment
-  records anonymised (user row → "Deleted user", status DELETED). Staff and creators with unpaid earnings are blocked.
+  records anonymised (user row → "Deleted user", status DELETED). Staff, creators with unpaid earnings and partners with open commission are blocked.
 - **Welcome credits are given once per mailbox** (`name+1@` and Gmail dots count as the same, `src/lib/welcome-credits.ts`): deleting an account leaves a keyed hash of the
   email in the activity log; every place that creates a user must set `creditsInitialised: await welcomeUsed(email)`.
 - **Hindi:** short labels in `src/lib/i18n.ts`; Pricing, Credits, Subscription, Settings and Downloads texts in

@@ -12,6 +12,7 @@ import { welcomeKey, welcomeUsed } from "./welcome-credits";
 import { firstName } from "./person-name";
 import { withLock } from "./lock";
 import { NOTICE_VERSION } from "./privacy";
+import { afterSignup } from "./referral/signup";
 
 /** Sign-up with an email code: the account is only created once the 6-digit code from the email is entered. */
 export const CODE_TTL_MINUTES = 15;
@@ -61,7 +62,7 @@ export async function forgetOldCodes() {
 }
 
 /** Creates the account (with the starter brand kit and welcome credits) and logs the browser in. */
-export async function createAccount(input: { email: string; name: string; passwordHash: string }) {
+export async function createAccount(input: { email: string; name: string; passwordHash: string }, from: { req: Request; invite: string | null; verified: boolean }) {
   const user = await withLock(welcomeKey(input.email), async () => prisma.user.create({
     data: {
       email: input.email,
@@ -73,6 +74,7 @@ export async function createAccount(input: { email: string; name: string; passwo
     },
   }));
   const wallet = await getWallet(user.id).catch(() => null); // welcome credits right away
+  await afterSignup(user, { ...from, repeat: user.creditsInitialised });
   void sendWelcomeEmail({ email: user.email, name: user.name, credits: wallet?.total ?? 0 }); // in the background
   await startSession(user);
   await logActivity(user.id, "user.signup", "user", user.id);
