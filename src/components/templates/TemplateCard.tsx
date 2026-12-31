@@ -141,7 +141,7 @@ export function TemplateCard({ t, layout = "grid", labels, tile }: { t: CardTemp
         </div>
       </div>
       <div className="mt-2 px-1">
-        <p className="truncate text-sm font-semibold">{t.title}</p>
+        <Link href={`/templates/${t.id}`} prefetch={false} className="block truncate text-sm font-semibold hover:text-brand">{t.title}</Link>
         <p className="flex items-center gap-1.5 text-xs text-muted">
           {!paid && <span className="font-bold text-[#0F7B5C]">{TIER_INFO.ESSENTIALS.label}</span>}
           {!paid && meta && <span>·</span>}

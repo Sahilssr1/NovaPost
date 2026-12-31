@@ -2,16 +2,18 @@ import Link from "next/link";
 import { Mail, MessageCircle, Phone } from "lucide-react";
 import { FEATURES } from "@/lib/features";
 import { getLocale } from "@/lib/locale";
-import { businessInfo, socialLinks, whatsappLink } from "@/lib/business";
+import { COMPANY, businessInfo, socialLinks, whatsappLink } from "@/lib/business";
+import { LEGAL_LINKS } from "@/components/legal/LegalPage";
 import { analyticsId } from "@/components/Analytics";
 import { CookieSettingsLink } from "@/components/CookieConsent";
 import { Logo } from "./Logo";
 
 /** [English, Hindi, link] */
 const cols: { title: [string, string]; links: [string, string, string][] }[] = [
-  { title: ["Create", "बनाएँ"], links: [["Instagram posts", "Instagram पोस्ट", "/templates?format=instagram-post"], ["Stories & status", "स्टोरी और स्टेटस", "/templates?format=instagram-story"], ["Business posters", "बिज़नेस पोस्टर", "/templates?format=business-poster"], ["Invitations", "निमंत्रण", "/templates?category=invitation"], ["Visiting cards", "विज़िटिंग कार्ड", "/templates?category=visiting-card"], ["Video & reels", "वीडियो और रील", "/templates?kind=VIDEO"]] },
+  { title: ["Create", "बनाएँ"], links: [["Instagram posts", "Instagram पोस्ट", "/templates?format=instagram-post"], ["Stories & status", "स्टोरी और स्टेटस", "/templates?format=instagram-story"], ["Business posters", "बिज़नेस पोस्टर", "/templates?format=business-poster"], ["Invitations", "निमंत्रण", "/templates/category/invitation"], ["Visiting cards", "विज़िटिंग कार्ड", "/templates/category/visiting-card"], ["Video & reels", "वीडियो और रील", "/templates?kind=VIDEO"]] },
   { title: ["Discover", "खोजें"], links: [["Festival calendar", "त्योहार कैलेंडर", "/festivals"], ["Business categories", "बिज़नेस कैटेगरी", "/business"], ["Essentials templates", "एसेंशियल टेम्पलेट", "/templates?tier=ESSENTIALS"], ["New arrivals", "नए टेम्पलेट", "/templates?sort=newest"], ["Hindi templates", "हिन्दी टेम्पलेट", "/templates?lang=hi"]] },
   { title: ["Product", "प्रोडक्ट"], links: [...(FEATURES.aiDesign ? [["AI Design", "AI डिज़ाइन", "/ai"] as [string, string, string]] : []), ["Pricing", "प्राइसिंग", "/pricing"], ["Become a creator", "क्रिएटर बनें", "/creators"], ["Brand kit", "ब्रांड किट", "/dashboard/brand"], ["My designs", "मेरे डिज़ाइन", "/dashboard"], ["About Kalavix", "Kalavix के बारे में", "/about"], ["Help & FAQ", "मदद और सवाल-जवाब", "/help"], ["Contact us", "संपर्क करें", "/contact"]] },
+  { title: ["Legal", "क़ानूनी"], links: LEGAL_LINKS },
 ];
 
 export async function Footer() {
@@ -27,8 +29,8 @@ export async function Footer() {
       <div className="absolute -right-24 -top-24 size-80 rounded-full bg-brand/40 blur-3xl" aria-hidden />
       <div className="absolute -bottom-32 left-10 size-80 rounded-full bg-coral/25 blur-3xl" aria-hidden />
       <div className="relative mx-auto max-w-[1320px] px-4 py-16 sm:px-6">
-        <div className="grid gap-12 lg:grid-cols-[1.4fr_repeat(3,1fr)]">
-          <div>
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 lg:grid-cols-[1.5fr_repeat(4,1fr)]">
+          <div className="max-lg:col-span-2">
             <Logo dark />
             <p className="mt-4 max-w-sm text-white/70">{L("Design festival wishes, business promotions and everyday marketing in minutes — in English and हिन्दी.", "त्योहार की शुभकामनाएँ, बिज़नेस ऑफ़र और रोज़ की मार्केटिंग मिनटों में बनाएँ — हिन्दी और English में।")}</p>
             <p className="mt-6 font-display text-3xl font-bold leading-tight">
@@ -47,24 +49,20 @@ export async function Footer() {
             )}
           </div>
           {cols.map((c) => (
-            <div key={c.title[0]}>
-              <h3 className="mb-4 text-sm font-bold uppercase tracking-widest text-white/50">{L(...c.title)}</h3>
+            <nav key={c.title[0]} aria-label={L(...c.title)}>
+              <h2 className="mb-4 text-sm font-bold uppercase tracking-widest text-white/50">{L(...c.title)}</h2>
               <ul className="space-y-2.5">
                 {c.links.map(([en, h, href]) => (
                   <li key={href}><Link href={href} className="text-white/80 transition hover:text-sun">{L(en, h)}</Link></li>
                 ))}
               </ul>
-            </div>
+            </nav>
           ))}
         </div>
         <div className="mt-14 flex flex-col gap-3 border-t border-white/10 pt-6 text-sm text-white/50 sm:flex-row sm:justify-between">
-          <p>{`© ${new Date().getFullYear()} Kalavix. ${L("Templates are original designs by Kalavix and its creators.", "सभी टेम्पलेट Kalavix और उसके क्रिएटर के अपने डिज़ाइन हैं।")}`}</p>
+          <p>{`© ${new Date().getFullYear()} Kalavix. ${L("Templates are original designs by Kalavix and its creators.", "सभी टेम्पलेट Kalavix और उसके क्रिएटर के अपने डिज़ाइन हैं।")}`}<br />{`${COMPANY.name} · CIN ${COMPANY.cin}`}</p>
           <p className="flex flex-wrap items-center gap-x-5">
-            <Link href="/privacy" className={legal}>{L("Privacy Policy", "प्राइवेसी पॉलिसी")}</Link>
-            <Link href="/terms" className={legal}>{L("Terms of Service", "सेवा की शर्तें")}</Link>
-            <Link href="/refund-policy" className={legal}>{L("Refunds & Cancellation", "रिफ़ंड और कैंसिलेशन")}</Link>
-            <Link href="/contact" className={legal}>{L("Contact us", "संपर्क करें")}</Link>
-            {analyticsId() && <CookieSettingsLink className={legal} />}
+            {analyticsId() && <CookieSettingsLink className={legal}>{L("Cookie settings", "कुकी सेटिंग")}</CookieSettingsLink>}
           </p>
         </div>
       </div>

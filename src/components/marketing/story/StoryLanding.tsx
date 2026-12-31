@@ -572,7 +572,7 @@ export function StoryLanding({ locale, total, startHref, labels, season }: { loc
   return (
     <>
       <section ref={root} className={`kx-story relative -mt-[72px] ${reduced ? "kx-reduced" : ""}`} style={{ height: reduced ? "100svh" : `${(STORY_SCREENS + 1) * 100}vh` }}>
-        <h1 className="sr-only">{c.headline} — Kalavix</h1>
+        <h1 className="sr-only">{locale === "hi" ? "Kalavix: त्योहार पोस्टर और बिज़नेस पोस्ट बनाएँ" : "Kalavix: make festival posters and business posts"}. {c.headline}</h1>
 
         {/* ---------- hero (scrolls away over the pinned stage) ---------- */}
         <header className="pointer-events-none absolute inset-x-0 top-0 z-[9] h-[100svh]">

@@ -9,6 +9,9 @@ import { getT } from "@/lib/locale";
 import { getCreditConfig, tierCost } from "@/lib/credits";
 import { getFormat } from "@/lib/design/formats";
 import { templateCardSelect, templatesFor } from "@/lib/templates";
+import { pageMeta, templateSchema } from "@/lib/seo";
+import { categoryPath, festivalPath, industryPath } from "@/lib/topics";
+import { Breadcrumbs, JsonLd } from "@/components/seo/JsonLd";
 import { TIER_INFO, asTier } from "@/lib/tiers";
 import { thumbSrc } from "@/lib/thumbs";
 import { SectionHead, TemplateRow } from "@/components/marketing/Sections";
@@ -16,11 +19,24 @@ import { SectionHead, TemplateRow } from "@/components/marketing/Sections";
 export const dynamic = "force-dynamic";
 type Props = { params: Promise<{ id: string }> };
 
-const find = cache((id: string) => prisma.template.findFirst({ where: { id, status: "PUBLISHED" }, select: { ...templateCardSelect, description: true, festivalId: true, industryId: true, categoryId: true, submittedAt: true, createdBy: { select: { status: true, creatorProfile: { select: { displayName: true } } } } } }));
+const find = cache((id: string) => prisma.template.findFirst({ where: { id, status: "PUBLISHED" }, select: { ...templateCardSelect, description: true, publishedAt: true, variantOfId: true, festivalId: true, industryId: true, categoryId: true, submittedAt: true, createdBy: { select: { status: true, creatorProfile: { select: { displayName: true } } } } } }));
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const t = await find((await params).id);
-  return t ? { title: t.title, description: t.description || `${t.title}: edit it online and download for WhatsApp, Instagram or print.` } : {};
+  if (!t) return { title: "Template not found", robots: { index: false } };
+  return pageMeta({
+    title: `${t.title}: ${t.kind === "VIDEO" ? "video" : (getFormat(t.format)?.name ?? "design")} template`,
+    description: about(t),
+    path: `/templates/${t.variantOfId ?? t.id}`, // colour and size versions point to the design they come from
+    image: { url: thumbSrc(t), width: t.width, height: t.height, alt: t.title },
+  });
+}
+
+/** What the design is, in a sentence or two. */
+function about(t: NonNullable<Awaited<ReturnType<typeof find>>>) {
+  const what = getFormat(t.format)?.name ?? "Design";
+  const own = t.description?.trim().replace(/([^.!?।])$/, "$1.") ?? `${t.title}.`;
+  return `${own} ${what}, ${t.width} × ${t.height} px${t.languageCode === "hi" ? ", in Hindi" : ""}. Edit the text and photo online, add your logo and number, and download it.`;
 }
 
 /** One template before logging in: the design, its size and what a download costs. */
@@ -39,12 +55,15 @@ export default async function TemplatePreviewPage({ params }: Props) {
   const fmt = getFormat(t.format);
   // designs sent in by a creator carry their name (not after they deleted their account)
   const creator = t.submittedAt && t.createdBy?.status !== "DELETED" ? t.createdBy?.creatorProfile?.displayName : null;
+  const topic = t.festival ? { name: t.festival.name, path: festivalPath(t.festival.slug) } : t.industry ? { name: t.industry.name, path: industryPath(t.industry.slug) } : t.category ? { name: hi && t.category.nameHi ? t.category.nameHi : t.category.name, path: categoryPath(t.category.slug) } : null;
+  const parent = [{ name: hi ? "टेम्पलेट" : "Templates", path: "/templates" }, ...(topic ? [topic] : [])];
   const points = hi
     ? ["टेक्स्ट, रंग और फ़ोटो सब बदल सकते हैं", "डिज़ाइन बनाना मुफ़्त है, क्रेडिट सिर्फ़ डाउनलोड पर लगते हैं", "डाउनलोड पर कोई वॉटरमार्क नहीं", `${prices.freeRedownloadHours} घंटे में बिना बदले वही डाउनलोड दोबारा मुफ़्त`]
     : ["Change all the text, colours and photos", "Editing is free: credits are used only when you download", "No watermark on downloads", `The same download again within ${prices.freeRedownloadHours} hours is free, if nothing was changed`];
   return (
     <div className="mx-auto max-w-[1320px] px-4 pb-16 pt-8 sm:px-6">
-      <Link href="/templates" className="text-sm font-semibold text-muted hover:text-ink">← {hi ? "सभी टेम्पलेट" : "All templates"}</Link>
+      <Breadcrumbs locale={locale} crumbs={[...parent, { name: t.title, path: `/templates/${t.id}` }]} />
+      <JsonLd data={templateSchema({ id: t.id, title: t.title, description: about(t), image: thumbSrc(t), width: t.width, height: t.height, language: t.languageCode, creator, published: t.publishedAt, updated: t.updatedAt })} />
       <div className="mt-5 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_400px]">
         <div className="grid place-items-center rounded-3xl border border-line bg-white p-4 sm:p-8">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -54,6 +73,7 @@ export default async function TemplatePreviewPage({ params }: Props) {
           <span className={`inline-block rounded-full px-3 py-1 text-xs font-bold ${TIER_INFO[tier].badge}`}>{hi ? TIER_INFO[tier].labelHi : TIER_INFO[tier].label}</span>
           <h1 className="mt-3 font-display text-3xl font-extrabold leading-tight sm:text-4xl">{t.title}</h1>
           <p className="mt-2 text-muted">{fmt ? `${hi ? fmt.nameHi : fmt.name} · ` : ""}{t.width} × {t.height}{video ? ` · ${hi ? "वीडियो" : "Video"}` : ""}</p>
+          {t.description && <p className="mt-3">{t.description}</p>}
           {creator && <p className="mt-1 text-sm text-muted">{hi ? "डिज़ाइन बनाया:" : "Design by"} <b className="text-ink">{creator}</b></p>}
 
           <div className="mt-5 rounded-2xl bg-brand-soft p-5">
@@ -82,7 +102,7 @@ export default async function TemplatePreviewPage({ params }: Props) {
       </div>
       {more.length > 1 && (
         <section className="mt-16">
-          <SectionHead title={hi ? "ऐसे और डिज़ाइन" : "More like this"} href="/templates" linkLabel={tr("common.viewAll")} />
+          <SectionHead title={hi ? "ऐसे और डिज़ाइन" : "More like this"} href={topic?.path ?? "/templates"} linkLabel={tr("common.viewAll")} />
           <TemplateRow items={more} labels={{ use: tr("common.useTemplate"), free: tr("common.free"), premium: tr("common.premium") }} />
         </section>
       )}

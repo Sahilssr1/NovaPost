@@ -29,7 +29,8 @@ const TEXT = {
   },
 };
 
-export function TemplateLibrary({ facets, loggedIn, labels, locale }: { facets: Facets; loggedIn: boolean; locale: "en" | "hi"; labels: { use: string; free: string; premium: string } }) {
+/** `initial` = the first results, already in the page when it arrives (faster, and search engines can read them). */
+export function TemplateLibrary({ initial, facets, loggedIn, labels, locale }: { initial: Result | null; facets: Facets; loggedIn: boolean; locale: "en" | "hi"; labels: { use: string; free: string; premium: string } }) {
   const L = TEXT[locale];
   const tierName = (x: (typeof TIERS)[number]) => (locale === "hi" ? TIER_INFO[x].labelHi : TIER_INFO[x].label);
   // the next festivals come first, so the ideas always fit the season
@@ -39,11 +40,13 @@ export function TemplateLibrary({ facets, loggedIn, labels, locale }: { facets: 
   const router = useRouter();
   const pathname = usePathname();
   const params = useMemo(() => Object.fromEntries(FILTER_KEYS.map((k) => [k, sp.get(k) ?? ""])) as Record<(typeof FILTER_KEYS)[number], string>, [sp]);
-  const [items, setItems] = useState<CardTemplate[]>([]);
-  const [total, setTotal] = useState(0);
+  const [items, setItems] = useState<CardTemplate[]>(initial?.items ?? []);
+  const [total, setTotal] = useState(initial?.total ?? 0);
   const [page, setPage] = useState(1);
-  const [pages, setPages] = useState(1);
-  const [loading, setLoading] = useState(true);
+  const [pages, setPages] = useState(initial?.pages ?? 1);
+  const [loading, setLoading] = useState(!initial);
+  /** the filters the results on screen belong to; the ones that came with the page need no second request */
+  const shown = useRef(initial ? params : null);
   const [error, setError] = useState<string | null>(null);
   const [view, setView] = useState<"grid" | "list">("grid");
   const [q, setQ] = useState(params.q);
@@ -99,6 +102,8 @@ export function TemplateLibrary({ facets, loggedIn, labels, locale }: { facets: 
 
   useEffect(() => {
     setQ(params.q);
+    if (shown.current === params) return;
+    shown.current = params;
     load(1, false);
   }, [load, params.q]);
 

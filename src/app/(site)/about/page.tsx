@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { Globe2, IndianRupee, Languages, Palette, ShieldCheck, Sparkles } from "lucide-react";
 
-export const metadata: Metadata = {
-  title: "About Kalavix",
-  description: "Kalavix helps Indian shops, small businesses and creators make festival wishes, offers, invites and reels in minutes, in Hindi and English.",
-};
+export const metadata: Metadata = pageMeta({ title: "About Kalavix", fullTitle: true, description: "Kalavix helps Indian shops, small businesses and creators make festival wishes, offers, invites and reels in minutes, in Hindi and English.", path: "/about" });
 
 const POINTS = [
   { icon: Sparkles, title: "Ready in minutes", body: "Pick a template, change the words and photo, add your logo and number in one click, and download." },

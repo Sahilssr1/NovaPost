@@ -11,6 +11,7 @@ import { sendWelcomeEmail } from "./welcome-email";
 import { welcomeKey, welcomeUsed } from "./welcome-credits";
 import { firstName } from "./person-name";
 import { withLock } from "./lock";
+import { NOTICE_VERSION } from "./privacy";
 
 /** Sign-up with an email code: the account is only created once the 6-digit code from the email is entered. */
 export const CODE_TTL_MINUTES = 15;
@@ -52,6 +53,13 @@ export async function sendSignupCode(email: string, name: string, code: string) 
   });
 }
 
+/** Hourly job: names, emails and internet addresses of sign-ups and password links that ran out more than a day ago aren't kept. */
+export async function forgetOldCodes() {
+  const before = { expiresAt: { lt: new Date(Date.now() - 86_400_000) } };
+  await prisma.signupCode.deleteMany({ where: before });
+  await prisma.passwordReset.deleteMany({ where: before });
+}
+
 /** Creates the account (with the starter brand kit and welcome credits) and logs the browser in. */
 export async function createAccount(input: { email: string; name: string; passwordHash: string }) {
   const user = await withLock(welcomeKey(input.email), async () => prisma.user.create({
@@ -68,5 +76,7 @@ export async function createAccount(input: { email: string; name: string; passwo
   void sendWelcomeEmail({ email: user.email, name: user.name, credits: wallet?.total ?? 0 }); // in the background
   await startSession(user);
   await logActivity(user.id, "user.signup", "user", user.id);
+  // the sign-up form can't be sent without the consent box (signupSchema)
+  await logActivity(user.id, "consent.given", "user", user.id, { notice: NOTICE_VERSION, adult: true, via: "email" });
   return user;
 }

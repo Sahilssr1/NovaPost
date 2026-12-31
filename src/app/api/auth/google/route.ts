@@ -5,7 +5,9 @@ import { GOOGLE_STATE_COOKIE, appUrl, googleConfigured, googleRedirectUri, safeN
 /** Step 1: send the visitor to Google's account chooser. */
 export async function GET(req: Request) {
   if (!googleConfigured()) return NextResponse.redirect(`${appUrl()}/login?error=google_off`);
-  const next = safeNext(new URL(req.url).searchParams.get("next"));
+  const asked = new URL(req.url).searchParams;
+  const next = safeNext(asked.get("next"));
+  const consent = asked.get("consent") === "1"; // the box on the sign-up page was ticked
   const state = randomBytes(24).toString("base64url");
   const verifier = randomBytes(48).toString("base64url");
   const challenge = createHash("sha256").update(verifier).digest("base64url");
@@ -23,7 +25,7 @@ export async function GET(req: Request) {
   }).toString();
 
   const res = NextResponse.redirect(auth.toString());
-  res.cookies.set(GOOGLE_STATE_COOKIE, JSON.stringify({ state, verifier, next }), {
+  res.cookies.set(GOOGLE_STATE_COOKIE, JSON.stringify({ state, verifier, next, consent }), {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",

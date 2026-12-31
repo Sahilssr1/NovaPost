@@ -32,6 +32,8 @@ export const signupSchema = z.object({
   name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
+  /** the notice was shown and the box ticked (DPDP Act s.6) */
+  consent: z.literal(true, "Please tick this box to create your account."),
 });
 export const loginSchema = z.object({ email: emailSchema, password: z.string().min(1, "Enter your password").max(128) });
 

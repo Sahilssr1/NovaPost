@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { Mail, MapPin, MessageCircle, Phone } from "lucide-react";
-import { LegalPage, businessInfo } from "@/components/legal/LegalPage";
+import { LegalPage, OfficerCard, businessInfo } from "@/components/legal/LegalPage";
 import { socialLinks, whatsappLink } from "@/lib/business";
 
-export const metadata: Metadata = { title: "Contact us", description: "Get help with Kalavix: payments, credits, memberships and your account." };
+export const metadata: Metadata = pageMeta({ title: "Contact us", description: "Get help with Kalavix: payments, credits, memberships, privacy requests and your account.", path: "/contact" });
 export const dynamic = "force-dynamic";
 
 export default function ContactPage() {
@@ -18,7 +19,7 @@ export default function ContactPage() {
     biz.address && { icon: MapPin, label: "Address", value: <span className="whitespace-pre-line">{biz.address}</span> },
   ].filter(Boolean) as { icon: typeof Mail; label: string; value: React.ReactNode }[];
   return (
-    <LegalPage title="Contact us" updated="15 December 2026">
+    <LegalPage title="Contact us">
       <p>Need help with a design, a payment, credits or your membership? Get in touch and we’ll reply within 2 working days (Monday to Saturday, 10 am – 6 pm IST).</p>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -41,10 +42,16 @@ export default function ContactPage() {
       </section>
 
       <section>
+        <h2>Privacy requests and complaints</h2>
+        <p>To see, correct or delete your personal data, open <Link href="/dashboard/settings#privacy">Settings → Your privacy</Link>. For a complaint about your data, a design or our service, write to:</p>
+        <OfficerCard />
+      </section>
+
+      <section>
         <h2>Payments and refunds</h2>
         <p>
           For a payment problem, include the date, amount and the Razorpay payment ID from <Link href="/dashboard/subscription">Dashboard → Subscription</Link>. Read the{" "}
-          <Link href="/refund-policy">Refund & Cancellation Policy</Link>, <Link href="/terms">Terms of Service</Link> and <Link href="/privacy">Privacy Policy</Link>.
+          <Link href="/refund-policy">Refund & Cancellation Policy</Link>, <Link href="/terms">Terms & Conditions</Link> and <Link href="/privacy">Privacy Policy</Link>.
         </p>
       </section>
     </LegalPage>

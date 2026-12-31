@@ -100,6 +100,9 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
   drawing in `svg.ts` changes, raise `PREVIEW_VERSION` and the `f=` in `src/lib/thumbs.ts` and `FeatureBento.tsx` together. Users' own designs ask Google only for
   a fixed set of letters, never for what was typed.
 - **Template page** `/templates/[id]` (public): design + credit cost before login. `/create?template=ID` sends visitors there.
+- **SEO**: every public page takes its title, description, canonical address and share picture from `pageMeta` (`src/lib/seo.ts`); structured data comes from the `*Schema` helpers there, printed with `JsonLd`. Topic pages: `/festivals/<name without year>`, `/business/<slug>`, `/templates/category/<slug>` (paths in `src/lib/topics.ts`; link to these, not to `/templates?festival=…`). Searches and mixed filters are noindex. `sitemap.ts`, `robots.ts` and `llms.txt` build themselves from the database.
+- **Privacy (DPDP Act 2023, Rules 2025)**: sign-up (email and Google) needs the consent box; it is logged as `consent.given` with `NOTICE_VERSION` (`src/lib/privacy.ts`). Change that version and `LEGAL_UPDATED` when the Privacy Policy changes what is collected, why, or who gets it, and add any new cookie to `/cookie-policy`. Settings → Your privacy: export, requests (emailed to support, answer within 30 days). GRIEVANCE_OFFICER in `.env` = name shown on the policy pages.
+- **Company** name and CIN: `COMPANY` in `src/lib/business.ts` (invoice, footer, policies).
 - **Contact details** (`src/lib/business.ts`): SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_WHATSAPP, SOCIAL_* in `.env`; empty = hidden.
 - **Word spacing** is widened for the whole site in `globals.css` (the font's own space is too narrow).
 - **Editor Elements tab** (`ElementsPanel.tsx`): one search over everything, "Recommended for you" (coming festivals + shop items),

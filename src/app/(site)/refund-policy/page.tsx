@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { pageMeta } from "@/lib/seo";
 import { Contact, LegalPage, businessInfo } from "@/components/legal/LegalPage";
 
-export const metadata: Metadata = { title: "Refund & Cancellation Policy", description: "How refunds, cancellations and credits work on Kalavix." };
+export const metadata: Metadata = pageMeta({ title: "Refund & Cancellation Policy", description: "How refunds, cancellations and credits work on Kalavix, and how to ask for a refund.", path: "/refund-policy" });
 export const dynamic = "force-dynamic";
 
 export default function RefundPolicyPage() {
   const biz = businessInfo();
   return (
-    <LegalPage title="Refund & Cancellation Policy" updated="15 December 2026">
+    <LegalPage title="Refund & Cancellation Policy" updated="15 December 2026" path="/refund-policy">
       <p>
         This policy explains how payments, cancellations and refunds work for memberships and credit recharges on Kalavix (kalavix.in){biz.name ? `, operated by ${biz.name}` : ""}. Prices are shown on the{" "}
         <Link href="/pricing">Pricing</Link> page. Kalavix sells digital services only; nothing is shipped.
@@ -51,7 +52,7 @@ export default function RefundPolicyPage() {
       <section>
         <h2>Questions</h2>
         <p>
-          See our <Link href="/terms">Terms of Service</Link> or <Link href="/contact">contact us</Link>.
+          See our <Link href="/terms">Terms & Conditions</Link> or <Link href="/contact">contact us</Link>.
         </p>
       </section>
     </LegalPage>

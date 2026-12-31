@@ -1031,7 +1031,7 @@ function LottieBody({ el, shadow }: { el: ImageElement; shadow: Extra }) {
     return () => cancelAnimationFrame(raf);
   }, [player, playTime]);
   const image = player?.canvas ?? poster;
-  return image ? <KImage ref={ref} image={image} width={el.width} height={el.height} {...shadow} /> : <Rect width={el.width} height={el.height} fill="#e4e2ee" opacity={0.4} />;
+  return image ? <KImage ref={ref} image={image} width={el.width} height={el.height} {...shadow} /> : <Rect width={el.width} height={el.height} name="loading" fill="#e4e2ee" opacity={0.4} />;
 }
 
 function ImageBody({ el, shadow, stroke }: { el: ImageElement; shadow: Extra; stroke: Extra }) {
@@ -1072,7 +1072,7 @@ function ImageBody({ el, shadow, stroke }: { el: ImageElement; shadow: Extra; st
     <>
       {shadow.shadowColor ? (framed ? <Path data={framed} fill="#000" {...shadow} /> : <Rect width={w} height={h} cornerRadius={r} fill="#000" {...shadow} />) : null}
       <Group clipFunc={clip ? () => [clip] : r > 0 ? (ctx) => { ctx.beginPath(); ctx.roundRect(0, 0, w, h, r); ctx.closePath(); } : undefined}>
-        {img ? <KImage ref={ref} name="photo" image={img} width={w} height={h} crop={cropFor(img, w, h, el.crop)} /> : <Rect width={w} height={h} fill="#e4e2ee" />}
+        {img ? <KImage ref={ref} name="photo" image={img} width={w} height={h} crop={cropFor(img, w, h, el.crop)} /> : <Rect name="loading" width={w} height={h} fill="#e4e2ee" />}
       </Group>
       {stroke.stroke ? (framed ? <Path data={framed} {...stroke} lineJoin="round" /> : <Rect width={w} height={h} cornerRadius={r} {...stroke} />) : null}
     </>
@@ -1081,7 +1081,7 @@ function ImageBody({ el, shadow, stroke }: { el: ImageElement; shadow: Extra; st
 
 function IconBody({ el, shadow }: { el: IconElement; shadow: Extra }) {
   const img = useImage(iconUrl(el.icon, el.color));
-  if (!img) return <Rect width={el.width} height={el.height} fill={el.color} opacity={0.15} cornerRadius={8} />;
+  if (!img) return <Rect name="loading" width={el.width} height={el.height} fill={el.color} opacity={0.15} cornerRadius={8} />;
   return <KImage image={img} width={el.width} height={el.height} {...shadow} />;
 }
 

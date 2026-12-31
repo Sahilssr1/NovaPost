@@ -30,7 +30,7 @@ function getTransport() {
   return transport;
 }
 
-export type Mail = { to: string; subject: string; text: string; html: string };
+export type Mail = { replyTo?: string; to: string; subject: string; text: string; html: string };
 
 export async function sendMail(m: Mail): Promise<boolean> {
   if (!mailConfigured()) {
@@ -42,7 +42,7 @@ export async function sendMail(m: Mail): Promise<boolean> {
     return false;
   }
   try {
-    await getTransport().sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to: m.to, subject: m.subject, text: m.text, html: m.html });
+    await getTransport().sendMail({ from: process.env.MAIL_FROM || process.env.SMTP_USER, to: m.to, replyTo: m.replyTo, subject: m.subject, text: m.text, html: m.html });
     return true;
   } catch (err) {
     console.error("[mail] send failed:", (err as Error).message);

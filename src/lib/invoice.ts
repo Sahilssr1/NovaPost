@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "./db";
 import { billingSchema, type Billing } from "./billing";
-import { businessInfo } from "./business";
+import { COMPANY, businessInfo } from "./business";
 import { brandedEmail, emailButton } from "./email-brand";
 import { formatIndia, indiaMonth } from "./india-time";
 import { financialYear, HOME_STATE, invoiceNumber, splitGst, type InvoiceData } from "./invoice-doc";
@@ -15,10 +15,10 @@ function seller(): InvoiceData["seller"] {
   const b = businessInfo();
   return {
     brand: "Kalavix",
-    company: "Spark Fusion Technologies Pvt. Ltd.",
+    company: COMPANY.name,
     address: "Patna, Bihar – 800001",
     gstin: "10ABPCS9934E1Z5",
-    cin: "U62020BR2025PTC075348",
+    cin: COMPANY.cin,
     pan: "ABPCS9934E",
     email: b.email || "support@kalavix.in",
     web: appUrl().replace(/^https?:\/\//, ""),

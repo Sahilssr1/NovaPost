@@ -6,6 +6,7 @@ import { getLocale } from "@/lib/locale";
 import { Analytics } from "@/components/Analytics";
 import { ThemeWatcher } from "@/components/ThemeWatcher";
 import { THEME_SCRIPT } from "@/lib/theme";
+import { verificationCode } from "@/lib/seo";
 import "./globals.css";
 
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-display", display: "swap" });
@@ -23,6 +24,9 @@ export const metadata: Metadata = {
   // link previews (WhatsApp, Facebook, X): the picture comes from app/opengraph-image.tsx
   openGraph: { type: "website", siteName: "Kalavix", locale: "en_IN", title: "Kalavix — Design posts, festival wishes & business creatives", description: "Festival posts, shop offers and invites in minutes. Add your logo and number in one click. Hindi & English." },
   twitter: { card: "summary_large_image" },
+  // proves to Google Search Console and Bing Webmaster Tools that the site is ours (.env)
+  verification: { google: verificationCode("GOOGLE_SITE_VERIFICATION"), other: verificationCode("BING_SITE_VERIFICATION") ? { "msvalidate.01": verificationCode("BING_SITE_VERIFICATION")! } : undefined },
+  formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {

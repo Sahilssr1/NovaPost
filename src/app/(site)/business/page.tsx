@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { getT } from "@/lib/locale";
 import { BusinessGrid, SectionHead, TemplateRow } from "@/components/marketing/Sections";
 import { templatesFor } from "@/lib/templates";
 
-export const metadata: Metadata = { title: "Business categories", description: "Posters, offers, visiting cards and ads for restaurants, real estate, healthcare, education and more." };
+export const metadata: Metadata = pageMeta({ title: "Business posters & offers by industry", description: "Ready posters, offers, visiting cards and ads for restaurants, real estate, healthcare, education, salons, shops and more. Add your logo and number in one click.", path: "/business" });
 export const dynamic = "force-dynamic";
 
 export default async function BusinessPage() {

@@ -56,7 +56,7 @@ async function shapeFilter(ratio: number): Promise<Prisma.TemplateWhereInput> {
  * Yearly festivals have a copy of the same design for each year. Once a festival is over, its copy is hidden when
  * the same design (title and size) exists for a coming one, so search never shows a design twice.
  */
-async function pastTwins(): Promise<string[]> {
+export async function pastTwins(): Promise<string[]> {
   const today = indiaToday();
   const pick = { id: true, title: true, format: true } as const;
   const past = await prisma.template.findMany({ where: { status: "PUBLISHED", festival: { is: { date: { lt: today } } } }, select: pick });

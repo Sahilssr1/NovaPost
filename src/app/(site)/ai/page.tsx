@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { Captions, Eraser, Maximize2, Languages, Layers, Sparkles } from "lucide-react";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
@@ -7,7 +8,7 @@ import { aiConfigured } from "@/lib/ai";
 import { AIStudio } from "@/components/ai/AIStudio";
 import { Badge } from "@/components/ui/Badge";
 
-export const metadata: Metadata = { title: "AI Design", description: "Generate editable posters, captions and copy with AI." };
+export const metadata: Metadata = pageMeta({ title: "AI Design", description: "Generate editable posters, captions and copy with AI.", path: "/ai", index: FEATURES.aiDesign });
 export const dynamic = "force-dynamic";
 
 export default async function AIPage() {

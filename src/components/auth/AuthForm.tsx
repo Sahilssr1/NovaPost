@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/Button";
 import { Field, Input } from "@/components/ui/Field";
 import { api, ApiError, cn } from "@/lib/client";
 import { safeNext } from "@/lib/safe-next";
+import { SignupConsent } from "./SignupConsent";
 
 const GOOGLE_ERRORS: Record<string, string> = {
   google_cancelled: "Google sign-in was cancelled. Try again, or use your email below.",
@@ -16,6 +17,7 @@ const GOOGLE_ERRORS: Record<string, string> = {
   google_busy: "Too many attempts. Please wait a few minutes and try again.",
   google_off: "Google sign-in isn't available right now. Please use your email.",
   suspended: "This account has been suspended. Contact support.",
+  google_consent: "You don't have a Kalavix account yet. Read the notice, tick the box and press Continue with Google again.",
   signups_closed: "New sign-ups are temporarily closed.",
 };
 
@@ -31,12 +33,12 @@ function GoogleG() {
   );
 }
 
-export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: "login" | "signup"; google?: boolean; home?: string }) {
+export function AuthForm({ mode, google = false, home = "/dashboard", locale = "en" }: { mode: "login" | "signup"; google?: boolean; home?: string; locale?: "en" | "hi" }) {
   const router = useRouter();
   const sp = useSearchParams();
   const asked = sp.get("next"); // only used through safeNext, so a link can't send anyone to another website
   const next = safeNext(asked, home);
-  const [form, setForm] = useState({ name: "", email: "", password: "" });
+  const [form, setForm] = useState({ name: "", email: "", password: "", consent: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(() => GOOGLE_ERRORS[sp.get("error") ?? ""] ?? null);
   const [leaving, setLeaving] = useState(false);
@@ -45,11 +47,18 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
   // sign-up step 2: the email we sent a code to
   const [pending, setPending] = useState<string | null>(null);
 
+  const needConsent = mode === "signup" && !form.consent;
+  const askConsent = () => {
+    setErrors((x) => ({ ...x, consent: "Please tick this box to create your account." }));
+    document.getElementById("consent")?.focus();
+  };
+
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setErrors({});
+    if (needConsent) return askConsent();
     setLoading(true);
     setError(null);
-    setErrors({});
     try {
       const r = await api<{ verify?: boolean; email?: string }>(`/api/auth/${mode}`, { method: "POST", json: mode === "login" ? { email: form.email, password: form.password } : form });
       if (r?.verify) {
@@ -78,13 +87,33 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
       />
     );
 
+  const consentBox = mode === "signup" && (
+    <SignupConsent
+      locale={locale}
+      checked={form.consent}
+      error={errors.consent}
+      onChange={(consent) => {
+        setForm({ ...form, consent });
+        setErrors(({ consent: _, ...rest }) => rest);
+      }}
+    />
+  );
+
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
+      {/* before both ways to sign up, because it counts for both */}
+      {google && consentBox}
       {google && (
         <>
           <a
-            href={`/api/auth/google${asked ? `?next=${encodeURIComponent(next)}` : ""}`}
-            onClick={() => setLeaving(true)}
+            href={`/api/auth/google?${new URLSearchParams({ ...(asked && { next }), ...(mode === "signup" && form.consent && { consent: "1" }) })}`}
+            onClick={(e) => {
+              if (needConsent) {
+                e.preventDefault();
+                return askConsent();
+              }
+              setLeaving(true);
+            }}
             aria-busy={leaving}
             className={`flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-line bg-white text-[15px] font-semibold text-ink shadow-sm transition hover:border-ink/30 hover:bg-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand ${leaving ? "pointer-events-none opacity-60" : ""}`}
           >
@@ -123,15 +152,11 @@ export function AuthForm({ mode, google = false, home = "/dashboard" }: { mode: 
           </button>
         </div>
       </Field>
+      {!google && consentBox}
       {error && <p className="rounded-xl bg-red-50 px-4 py-3 text-sm font-medium text-red-700" role="alert">{error}</p>}
       <Button type="submit" size="lg" className="w-full" loading={loading}>
         {mode === "login" ? "Log in" : "Create free account"}
       </Button>
-      {mode === "signup" && (
-        <p className="text-center text-xs text-muted">
-          By continuing you agree to our <Link href="/terms" className="font-semibold underline">Terms</Link> and <Link href="/privacy" className="font-semibold underline">Privacy Policy</Link>.
-        </p>
-      )}
       <p className="text-center text-sm text-muted">
         {mode === "login" ? (
           <>New to Kalavix? <Link href={`/signup${asked ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-bold text-brand">Create an account</Link></>

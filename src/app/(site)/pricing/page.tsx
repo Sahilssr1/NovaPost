@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { getEntitlements } from "@/lib/plans";
@@ -12,7 +13,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { Rich } from "@/components/ui/Rich";
 
-export const metadata: Metadata = { title: "Pricing", description: "Start free with 20 credits. Recharge from ₹19 or pick a membership with monthly credits. No subscription needed." };
+export const metadata: Metadata = pageMeta({ title: "Pricing: free to start, recharge from ₹19", description: "Designing is free and new accounts get free credits. Recharge from ₹19 or pick a monthly membership. No automatic renewal. Pay by UPI, card or netbanking.", path: "/pricing" });
 export const dynamic = "force-dynamic";
 
 const DEFAULT_MONTHLY: Record<string, number> = { LITE: 200, PLUS: 500, PRO: 1500, PREMIUM: 4000 };

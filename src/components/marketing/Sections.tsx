@@ -106,12 +106,15 @@ export type FestivalWithTemplates = {
   templates: { id: string; title: string; width: number; height: number; thumbnailUrl: string | null; updatedAt: Date }[];
 };
 
+/** /festivals/diwali for "diwali-2027" (same as festivalPath in lib/topics.ts, which is server-only) */
+const festivalHref = (slug: string) => `/festivals/${slug.replace(/-\d{4}$/, "")}`;
+
 export function FestivalCard({ f, locale }: { f: FestivalWithTemplates; locale: "en" | "hi" }) {
   const days = indiaDaysUntil(f.date);
   const hi = locale === "hi";
   const when = days === 0 ? (hi ? "आज" : "Today") : days === 1 ? (hi ? "कल" : "Tomorrow") : hi ? `${days} दिन में` : `In ${days} days`;
   return (
-    <Link href={`/templates?festival=${f.slug}`} className="group flex h-full w-full flex-col overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-lift">
+    <Link href={festivalHref(f.slug)} className="group flex h-full w-full flex-col overflow-hidden rounded-3xl bg-white shadow-card ring-1 ring-ink/5 transition hover:-translate-y-1 hover:shadow-lift">
       <div className="flex items-start gap-4 p-5">
         <div className="grid w-16 shrink-0 place-items-center rounded-2xl py-2 ring-1 ring-inset ring-ink/10" style={{ background: f.color ?? "#7955E9", color: inkOn(f.color ?? "#7955E9") }}>
           <span className="text-2xl font-extrabold leading-none">{formatIndia(f.date, { day: "numeric" })}</span>
@@ -144,7 +147,7 @@ export function BusinessGrid({ industries, locale }: { industries: { slug: strin
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
       {industries.map((ind, i) => (
         <Reveal key={ind.slug} delay={(i % 4) * 0.05}>
-          <Link href={`/templates?industry=${ind.slug}`} className="group relative flex h-36 flex-col justify-between overflow-hidden rounded-3xl p-5 text-white transition hover:-translate-y-1 hover:shadow-lift" style={{ background: `linear-gradient(140deg, ${ind.color ?? "#7955E9"}, ${shade(ind.color ?? "#7955E9")})` }}>
+          <Link href={`/business/${ind.slug}`} className="group relative flex h-36 flex-col justify-between overflow-hidden rounded-3xl p-5 text-white transition hover:-translate-y-1 hover:shadow-lift" style={{ background: `linear-gradient(140deg, ${ind.color ?? "#7955E9"}, ${shade(ind.color ?? "#7955E9")})` }}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img decoding="async" loading="lazy" src={`/api/icons/svg?name=${encodeURIComponent(ind.icon ?? "ph:storefront-fill")}&color=%23ffffff`} alt="" className="absolute -bottom-4 -right-4 size-28 opacity-25 transition duration-500 group-hover:rotate-[-8deg] group-hover:scale-110" />
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -195,10 +198,12 @@ const FAQS_HI: typeof FAQS = [
   { q: "त्योहारों की तारीखें कैसे तय होती हैं?", a: "कैलेंडर में आने वाले भारतीय त्योहार और ख़ास दिन दिखते हैं। चाँद के हिसाब से आने वाले त्योहारों पर “tentative” लिखा होता है, क्योंकि जगह या चाँद दिखने के हिसाब से तारीख एक दिन आगे-पीछे हो सकती है।" },
 ];
 
+export const faqsFor = (locale: "en" | "hi") => (locale === "hi" ? FAQS_HI : FAQS);
+
 export function FAQ({ locale }: { locale: "en" | "hi" }) {
   return (
     <div className="mx-auto max-w-3xl divide-y divide-line rounded-3xl border border-line bg-white">
-      {(locale === "hi" ? FAQS_HI : FAQS).map((f) => (
+      {faqsFor(locale).map((f) => (
         <details key={f.q} className="group p-6 [&_summary::-webkit-details-marker]:hidden">
           <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-bold">
             {f.q}

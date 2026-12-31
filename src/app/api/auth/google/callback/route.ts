@@ -10,6 +10,7 @@ import { KIT_COLORS, KIT_FONTS } from "@/lib/brand";
 import { hashPassword, sessionCookie } from "@/lib/auth";
 import { getFlags } from "@/lib/settings";
 import { logActivity } from "@/lib/activity";
+import { NOTICE_VERSION } from "@/lib/privacy";
 import { cleanName } from "@/lib/person-name";
 import { withLock } from "@/lib/lock";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
@@ -30,7 +31,7 @@ export async function GET(req: Request) {
 
   const url = new URL(req.url);
   if (url.searchParams.get("error")) return fail("google_cancelled"); // closed the chooser / said no
-  let saved: { state: string; verifier: string; next: string } | null = null;
+  let saved: { state: string; verifier: string; next: string; consent?: boolean } | null = null;
   try { saved = JSON.parse(jar.get(GOOGLE_STATE_COOKIE)?.value ?? "null"); } catch { saved = null; }
   const code = url.searchParams.get("code");
   if (!saved || !code || url.searchParams.get("state") !== saved.state) return fail("google_expired");
@@ -74,6 +75,12 @@ export async function GET(req: Request) {
   if (user && user.status !== "ACTIVE") return fail("suspended");
   if (!user) {
     if (!(await getFlags()).signupsOpen) return fail("signups_closed");
+    // a new person who came from the log-in page hasn't seen the privacy notice yet: show it first
+    if (!saved.consent) {
+      const res = NextResponse.redirect(`${appUrl()}/signup?error=google_consent&next=${encodeURIComponent(safeNext(saved.next))}`);
+      res.cookies.set(GOOGLE_STATE_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });
+      return res;
+    }
     const passwordHash = await hashPassword(randomBytes(32).toString("base64url")); // unusable; they sign in with Google
     user = await withLock(welcomeKey(email), async () => prisma.user.create({
       data: {
@@ -89,6 +96,7 @@ export async function GET(req: Request) {
   }
   await prisma.user.update({ where: { id: user.id }, data: { lastLoginAt: new Date() } });
   await logActivity(user.id, isNew ? "user.signup" : "user.login", "user", user.id, { via: "google" });
+  if (isNew) await logActivity(user.id, "consent.given", "user", user.id, { notice: NOTICE_VERSION, adult: true, via: "google" });
 
   const res = NextResponse.redirect(`${appUrl()}${safeNext(saved.next)}`);
   res.cookies.set(GOOGLE_STATE_COOKIE, "", { path: "/api/auth/google", maxAge: 0 });

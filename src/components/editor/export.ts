@@ -101,13 +101,23 @@ export async function exportDesign(opts: { title: string; format: ExportFormat; 
   }
 }
 
-/** Small JPEG of page 1 for dashboards. */
+/** Pictures of the open page that are still loading (drawn as a grey box until they arrive). */
+const stillLoading = () => editorRuntime.stage?.find(".loading") ?? [];
+
+/**
+ * Small JPEG of page 1 for dashboards. Waits a moment for pictures that are still loading, so their grey boxes don't end
+ * up in it; one that never loads is left out.
+ */
 export async function captureThumbnail(maxWidth = 480): Promise<string | null> {
+  const id = useEditor.getState().docId;
+  for (let i = 0; i < 32 && stillLoading().length; i++) await new Promise((r) => setTimeout(r, 250));
   const s = useEditor.getState();
-  if (!editorRuntime.stage || s.playTime != null) return null;
+  if (!editorRuntime.stage || s.docId !== id || s.playTime != null) return null;
   if (s.pageIndex !== 0) return null; // only snapshot while the first page is on screen (no flicker)
   const ui = editorRuntime.uiLayer;
+  const grey = stillLoading();
   ui?.visible(false);
+  grey.forEach((n) => n.visible(false));
   try {
     const { doc, zoom } = s;
     const { x, y } = editorRuntime.origin;
@@ -116,6 +126,7 @@ export async function captureThumbnail(maxWidth = 480): Promise<string | null> {
   } catch {
     return null;
   } finally {
+    grey.forEach((n) => n.visible(true));
     ui?.visible(true);
   }
 }

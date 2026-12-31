@@ -9,7 +9,8 @@ import { captureThumbnail } from "./export";
 export type SaveState = "saved" | "saving" | "dirty" | "error";
 
 const WAIT_MS = 1200; // quiet time after a change before it is saved
-const THUMB_EVERY_MS = 20_000;
+/** quiet time after a save before the picture for My designs is made again */
+const THUMB_WAIT_MS = 4_000;
 const RETRY_MS = [4_000, 10_000, 30_000];
 /** browsers allow a request to outlive its page up to 64 KB */
 const KEEPALIVE_MAX = 60_000;
@@ -56,7 +57,15 @@ export function useAutosave(id: string, mode: "design" | "template") {
   const again = useRef(false);
   const fails = useRef(0);
   const retry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  const lastThumb = useRef(0);
+  // the picture on the home page and in My designs: made again after the last save, never left at an earlier state
+  const thumbDue = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sendThumb = useCallback(async () => {
+    if (thumbDue.current) clearTimeout(thumbDue.current);
+    thumbDue.current = null;
+    if (useEditor.getState().docId !== id) return;
+    const dataUrl = await captureThumbnail(720);
+    if (dataUrl) await api(`/api/${mode === "design" ? "designs" : "admin/templates"}/${id}/thumbnail`, { method: "POST", json: { dataUrl } }).catch(() => undefined);
+  }, [id, mode]);
   const open = useRef(true);
 
   const start = useCallback(
@@ -86,9 +95,9 @@ export function useAutosave(id: string, mode: "design" | "template") {
           savedAt.current = d;
           fails.current = 0;
           setState(read()?.dirty === d ? "saved" : "dirty");
-          if (open.current && Date.now() - lastThumb.current > THUMB_EVERY_MS && useEditor.getState().docId === id) {
-            lastThumb.current = Date.now();
-            void captureThumbnail(720).then((dataUrl) => dataUrl && api(`${url}/thumbnail`, { method: "POST", json: { dataUrl } }).catch(() => undefined));
+          if (open.current) {
+            if (thumbDue.current) clearTimeout(thumbDue.current);
+            thumbDue.current = setTimeout(() => void sendThumb(), THUMB_WAIT_MS);
           }
           if (again.current) return start();
         },
@@ -104,7 +113,7 @@ export function useAutosave(id: string, mode: "design" | "template") {
       );
       return mine.done;
     },
-    [id, mode, read],
+    [id, mode, read, sendThumb],
   );
 
   /** Saves now. While a save is running it waits for that one, then saves what changed since. */
@@ -126,8 +135,13 @@ export function useAutosave(id: string, mode: "design" | "template") {
       await saveNow();
       if (fails.current) break;
     }
-    return !unsaved();
-  }, [id, saveNow, unsaved]);
+    if (unsaved()) return false;
+    if (thumbDue.current) await Promise.race([sendThumb(), new Promise((r) => setTimeout(r, 3000))]);
+    return true;
+  }, [id, saveNow, sendThumb, unsaved]);
+
+  /** Something to finish before leaving: a change to save, or the picture for My designs. */
+  const busy = useCallback(() => unsaved() || !!thumbDue.current, [unsaved]);
 
   useEffect(() => {
     if (dirty === savedAt.current) return;
@@ -160,6 +174,7 @@ export function useAutosave(id: string, mode: "design" | "template") {
       window.removeEventListener("online", onOnline);
       open.current = false;
       clearTimeout(retry.current);
+      if (thumbDue.current) clearTimeout(thumbDue.current);
       // text still being typed is put in the design when its box closes, which is just after this
       setTimeout(() => {
         stopWatching();
@@ -168,9 +183,5 @@ export function useAutosave(id: string, mode: "design" | "template") {
     };
   }, [id, read, saveNow, start, unsaved]);
 
-  const refreshThumb = useCallback(() => {
-    lastThumb.current = 0;
-  }, []);
-
-  return useMemo(() => ({ state, saveNow, saveAll, unsaved, refreshThumb }), [state, saveNow, saveAll, unsaved, refreshThumb]);
+  return useMemo(() => ({ state, saveNow, saveAll, unsaved, busy }), [state, saveNow, saveAll, unsaved, busy]);
 }

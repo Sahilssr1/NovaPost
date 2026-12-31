@@ -21,6 +21,11 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return { beforeFiles: [{ source: "/uploads/:path*", destination: "/api/files/:path*" }], afterFiles: [], fallback: [] };
   },
+  // other usual addresses of the policy pages
+  async redirects() {
+    const to = { "/privacy": ["/privacy-policy"], "/terms": ["/terms-and-conditions", "/terms-of-service"], "/cookie-policy": ["/cookies", "/cookies-policy"], "/refund-policy": ["/refund", "/refunds"] };
+    return Object.entries(to).flatMap(([destination, from]) => from.map((source) => ({ source, destination, permanent: true })));
+  },
   // Protection the browser adds when we ask for it. No script-src here: Razorpay, Google sign-in and Analytics load their own scripts.
   async headers() {
     return [

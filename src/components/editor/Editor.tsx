@@ -125,7 +125,7 @@ export function Editor(props: EditorProps) {
     [photoQuery, props.id, props.mode, title, kits, activeKit, reloadKits, ai, tab, replaceTarget],
   );
 
-  const { state: save, saveNow, saveAll, unsaved, refreshThumb } = useAutosave(props.id, props.mode);
+  const { state: save, saveNow, saveAll, unsaved, busy } = useAutosave(props.id, props.mode);
 
   const renameTitle = async (t: string) => {
     const clean = t.trim().slice(0, 120);
@@ -165,7 +165,6 @@ export function Editor(props: EditorProps) {
       const st = useEditor.getState();
       st.setPage(0);
       st.commitDoc(() => r.data);
-      refreshThumb(); // refresh the picture shown in My designs with the next save
       toast.success("Version restored");
       return true;
     } catch (e) {
@@ -187,7 +186,7 @@ export function Editor(props: EditorProps) {
       {/* eslint-disable-next-line @next/next/no-page-custom-font */}
       <link rel="stylesheet" href={googleFontsHref()} />
       <div className="flex h-dvh select-none flex-col overflow-hidden bg-paper text-ink [&_input]:select-text [&_textarea]:select-text">
-        <TopBar backHref={props.backHref} unsaved={unsaved} saveAll={saveAll} title={title} onRename={renameTitle} save={save} onSave={saveNow} onExport={() => setExportOpen(true)} onShare={props.mode === "design" ? () => setShareOpen(true) : undefined} onResize={() => setResizeOpen(true)} onDuplicate={props.mode === "design" ? duplicateDesign : undefined} duplicating={duplicating} onHistory={props.mode === "design" ? () => setHistoryOpen(true) : undefined} mode={props.mode} isPremium={props.isPremium} />
+        <TopBar backHref={props.backHref} unsaved={busy} saveAll={saveAll} title={title} onRename={renameTitle} save={save} onSave={saveNow} onExport={() => setExportOpen(true)} onShare={props.mode === "design" ? () => setShareOpen(true) : undefined} onResize={() => setResizeOpen(true)} onDuplicate={props.mode === "design" ? duplicateDesign : undefined} duplicating={duplicating} onHistory={props.mode === "design" ? () => setHistoryOpen(true) : undefined} mode={props.mode} isPremium={props.isPremium} />
         <div className="flex min-h-0 flex-1">
           <LeftPanel />
           <main className="relative flex min-w-0 flex-1 flex-col pb-[60px] md:pb-0">

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { prisma } from "@/lib/db";
 import { getT } from "@/lib/locale";
@@ -6,7 +7,7 @@ import { FestivalCard, typeLabel } from "@/components/marketing/Sections";
 import { FESTIVAL_TYPES } from "@/lib/validation";
 import { formatIndia, indiaToday } from "@/lib/india-time";
 
-export const metadata: Metadata = { title: "Festival calendar", description: "Upcoming Indian festivals and important days with ready-made greeting designs." };
+export const metadata: Metadata = pageMeta({ title: "Indian festival calendar with ready posters", description: "Dates of upcoming Indian festivals, national days and awareness days, each with ready posters and wishes in Hindi and English. Lunar dates are marked tentative.", path: "/festivals" });
 export const dynamic = "force-dynamic";
 
 const GROUPS: Record<string, string> = { HINDU: "Hindu", MUSLIM: "Muslim", SIKH: "Sikh", CHRISTIAN: "Christian", JAIN: "Jain", BUDDHIST: "Buddhist", NATIONAL: "National days", INTERNATIONAL: "International days", REGIONAL: "Regional", ANNIVERSARY: "Birth anniversaries", AWARENESS: "Awareness days" };

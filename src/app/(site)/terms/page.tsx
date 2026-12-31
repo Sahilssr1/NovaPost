@@ -1,17 +1,25 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Contact, LegalPage } from "@/components/legal/LegalPage";
+import { Contact, LegalPage, OfficerCard } from "@/components/legal/LegalPage";
+import { COMPANY } from "@/lib/business";
+import { LEGAL_UPDATED } from "@/lib/privacy";
+import { pageMeta } from "@/lib/seo";
 import { getCreatorConfig } from "@/lib/creators";
 import { rupees } from "@/lib/creator-rules";
 
-export const metadata: Metadata = { title: "Terms of Service", description: "The rules for using Kalavix." };
+export const metadata: Metadata = pageMeta({ title: "Terms & Conditions", description: "The rules for using Kalavix: accounts, your designs, templates, payments, the creator program, complaints and the law that applies.", path: "/terms" });
 export const dynamic = "force-dynamic"; // the creator rates can change in Admin
 
 export default async function TermsPage() {
   const cfg = await getCreatorConfig();
   return (
-    <LegalPage title="Terms of Service" updated="29 December 2026">
-      <p>These terms apply to your use of Kalavix (kalavix.in). By creating an account or using the website, you agree to them. Please also read our <Link href="/privacy">Privacy Policy</Link>.</p>
+    <LegalPage title="Terms & Conditions" updated={LEGAL_UPDATED} path="/terms">
+      <p>These terms are an agreement between you and {COMPANY.name}, India (“Kalavix”, “we”), and apply to your use of kalavix.in. By creating an account or using the website, you agree to them. Please also read our <Link href="/privacy">Privacy Policy</Link>, <Link href="/cookie-policy">Cookie Policy</Link>, <Link href="/refund-policy">Refund & Cancellation Policy</Link> and <Link href="/disclaimer">Disclaimer</Link>.</p>
+
+      <section>
+        <h2>Who can use Kalavix</h2>
+        <p>You must be 18 or older and able to enter into a contract under Indian law to have an account. If you use Kalavix for a business, you confirm that you may accept these terms for it.</p>
+      </section>
 
       <section>
         <h2>Your account</h2>
@@ -27,8 +35,21 @@ export default async function TermsPage() {
         <ul>
           <li>You own the content you upload and the designs you create. You give Kalavix permission to store, process and display them only so we can provide the service to you.</li>
           <li>Only upload logos, photos and text you have the right to use.</li>
-          <li>Don’t use Kalavix to create anything illegal, misleading, hateful, sexually explicit, or that infringes someone else’s rights or trademarks.</li>
         </ul>
+      </section>
+
+      <section>
+        <h2>What is not allowed</h2>
+        <p>Don’t use Kalavix to make, upload or share anything that:</p>
+        <ul>
+          <li>breaks the law, or harms the unity, security or public order of India;</li>
+          <li>is obscene or sexually explicit, or harms children;</li>
+          <li>spreads hate, threatens, harasses or insults people for their religion, caste, gender or any other reason;</li>
+          <li>belongs to someone else, or breaks a copyright, trademark or privacy right;</li>
+          <li>deceives people: fake offers, false news, pretending to be another person or business, or pictures changed to mislead;</li>
+          <li>contains a virus, or tries to break into, overload or copy the website with scripts.</li>
+        </ul>
+        <p className="mt-3">We may remove such content, stop its link and close the account. We may also inform the authorities where the law requires it.</p>
       </section>
 
       <section>
@@ -39,8 +60,8 @@ export default async function TermsPage() {
       <section>
         <h2>Plans and payments</h2>
         <ul>
-          <li>Kalavix has a free plan and paid plans. Prices and limits are shown on the <Link href="/pricing">Pricing</Link> page and include applicable taxes unless stated.</li>
-          <li>Payments are processed by Razorpay. A paid plan runs for the period you bought (monthly or yearly).</li>
+          <li>Kalavix has a free plan and paid plans. Prices and limits are shown on the <Link href="/pricing">Pricing</Link> page in Indian rupees and include GST. You get a tax invoice for each payment.</li>
+          <li>Payments are processed by Razorpay. A paid plan runs for the period you bought (monthly or yearly). It does not renew by itself, and nothing is charged automatically.</li>
           <li>Refunds and cancellations follow our <Link href="/refund-policy">Refund & Cancellation Policy</Link>. For a payment problem, contact us at <Contact />.</li>
           <li>Credits are used for downloads, have no cash value and can’t be transferred. The free welcome credits are given once per person: another address of the same mailbox, such as name+shop@gmail.com, doesn’t get them again.</li>
           <li>We may change prices in future; changes won’t affect a period you have already paid for.</li>
@@ -68,18 +89,35 @@ export default async function TermsPage() {
       </section>
 
       <section>
+        <h2>Our name and website</h2>
+        <p>The Kalavix name, logo, website and software belong to {COMPANY.name}. Using Kalavix doesn’t give you rights to them, apart from using the website under these terms.</p>
+      </section>
+
+      <section>
         <h2>Limitation of liability</h2>
-        <p>To the extent allowed by law, Kalavix is not liable for indirect or consequential losses, and our total liability is limited to the amount you paid us in the 12 months before the claim.</p>
+        <p>To the extent allowed by law, Kalavix is not liable for indirect or consequential losses, and our total liability is limited to the amount you paid us in the 12 months before the claim. Nothing in these terms takes away rights that can’t be limited by law, such as your rights under the Consumer Protection Act, 2019.</p>
+        <p className="mt-3">If someone makes a claim against us because your content or your use of Kalavix broke the law or these terms, you agree to cover the reasonable costs that causes us.</p>
       </section>
 
       <section>
         <h2>Ending your use</h2>
-        <p>You can stop using Kalavix at any time and ask us to delete your account. We may end or suspend access for serious or repeated breaches of these terms.</p>
+        <p>You can stop using Kalavix at any time and delete your account in <Link href="/dashboard/settings">Settings</Link>. We may end or suspend access for serious or repeated breaches of these terms.</p>
+      </section>
+
+      <section id="complaints">
+        <h2>Complaints and copyright</h2>
+        <p>If content on Kalavix breaks the law or your rights, or you have a complaint about our service, write to our Grievance Officer with the link, what is wrong and how to reach you. We confirm complaints about content within 24 hours and other complaints within 48 hours, and deal with them within the time the law sets, at most one month.</p>
+        <OfficerCard />
       </section>
 
       <section>
-        <h2>Law and contact</h2>
-        <p>These terms are governed by the laws of India. We may update them and will change the date above when we do. Questions: <Contact />.</p>
+        <h2>Law and courts</h2>
+        <p>These terms are governed by the laws of India. Please write to us first, so we can try to solve a problem together. If that fails, the courts in Patna, Bihar decide. As a consumer you can also go to the consumer commission where you live.</p>
+      </section>
+
+      <section>
+        <h2>Changes and contact</h2>
+        <p>We may update these terms and will change the date above when we do. If a change is important, we will tell you on the website or by email before it applies. If one part of these terms turns out not to be valid, the rest still applies. Questions: <Contact />.</p>
       </section>
     </LegalPage>
   );

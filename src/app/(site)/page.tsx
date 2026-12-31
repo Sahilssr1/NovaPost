@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Wand2, MousePointerClick, Download, Quote } from "lucide-react";
 import { prisma } from "@/lib/db";
@@ -7,6 +8,8 @@ import { getCurrentUser } from "@/lib/auth";
 import { templatesFor } from "@/lib/templates";
 import { dbText } from "@/lib/i18n-account";
 import { newestNow, searchHint, seasonName, trendingNow } from "@/lib/seasonal";
+import { appSchema, faqSchema, pageMeta } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
 import { getTestimonials } from "@/lib/settings";
 import { formatINR } from "@/lib/plans";
 import { ButtonLink } from "@/components/ui/Button";
@@ -17,9 +20,15 @@ import { StoryLanding } from "@/components/marketing/story/StoryLanding";
 import { landingDesign } from "@/lib/landing";
 import { Reveal } from "@/components/marketing/Reveal";
 import { SignedInHome } from "@/components/home/SignedInHome";
-import { BusinessGrid, FAQ, FestivalCard, QuickCreate, QUICK_FORMATS, SectionHead, TemplateRow } from "@/components/marketing/Sections";
+import { BusinessGrid, FAQ, faqsFor, FestivalCard, QuickCreate, QUICK_FORMATS, SectionHead, TemplateRow } from "@/components/marketing/Sections";
 
 export const dynamic = "force-dynamic";
+export const metadata: Metadata = pageMeta({
+  title: "Kalavix: Festival Poster & Business Post Maker, Hindi & English",
+  fullTitle: true,
+  description: "Make festival wishes, shop offers, invitations and WhatsApp status in minutes. Ready templates in Hindi and English. Add your logo and number, then download. Free to start.",
+  path: "/",
+});
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ design?: string }> }) {
   const { locale, t } = await getT();
@@ -80,6 +89,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <>
+      <JsonLd data={appSchema(plans.map((p) => ({ name: p.name, pricePaise: p.priceMonthlyPaise })))} />
+      <JsonLd data={faqSchema(faqsFor(locale))} />
       {design === "classic" ? (
         <ClassicHero t={t} locale={locale} showcase={showcase} startHref={startHref} searchText={searchText} />
       ) : (

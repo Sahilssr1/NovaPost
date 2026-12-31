@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { pageMeta } from "@/lib/seo";
 import Link from "next/link";
 import { BadgeIndianRupee, PenTool, ShieldCheck, Wallet } from "lucide-react";
 import { getCurrentUser } from "@/lib/auth";
@@ -10,10 +11,7 @@ import { TIERS, TIER_INFO } from "@/lib/tiers";
 import { ButtonLink } from "@/components/ui/Button";
 import { Rich } from "@/components/ui/Rich";
 
-export const metadata: Metadata = {
-  title: "Become a creator",
-  description: "Design templates for Indian businesses and festivals on Kalavix and earn when paying customers download them. Paid monthly by UPI.",
-};
+export const metadata: Metadata = pageMeta({ title: "Become a creator and earn from your designs", description: "Design templates for Indian businesses and festivals on Kalavix and earn when paying customers download them. Paid monthly by UPI.", path: "/creators" });
 export const dynamic = "force-dynamic";
 
 const STEPS = [

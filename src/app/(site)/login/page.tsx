@@ -8,7 +8,7 @@ import { headers } from "next/headers";
 import { isAdminHost } from "@/lib/admin-host";
 import { safeNext } from "@/lib/safe-next";
 
-export const metadata = { title: "Log in" };
+export const metadata = { title: "Log in", robots: { index: false } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
   const h = await headers();

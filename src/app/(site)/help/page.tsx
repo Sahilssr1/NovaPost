@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
+import { faqSchema, pageMeta } from "@/lib/seo";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { isValidElement } from "react";
 import Link from "next/link";
 import { CreditCard, Download, LifeBuoy, Palette, PenTool, Rocket, UserCog } from "lucide-react";
 import { FAQS } from "@/components/marketing/Sections";
 import { supportEmail } from "@/components/legal/LegalPage";
 
-export const metadata: Metadata = {
-  title: "Help & FAQ",
-  description: "Answers about templates, editing, Hindi typing, downloads, credits, payments, plans and your Kalavix account.",
-};
+export const metadata: Metadata = pageMeta({ title: "Help & FAQ", description: "Answers about templates, editing, Hindi typing, downloads, credits, payments, plans, privacy and your Kalavix account.", path: "/help" });
 
 type QA = { q: string; a: React.ReactNode };
 
@@ -81,15 +81,24 @@ const GROUPS: { id: string; icon: typeof Rocket; title: string; items: QA[] }[] 
       { q: "I forgot my password.", a: <>Use <Link href="/forgot-password">Forgot password</Link> on the login page and we&apos;ll email you a link to set a new one.</> },
       { q: "Why do I need a code to sign up?", a: "We email a 6-digit code to check the email address is really yours. It keeps fake accounts out and makes sure password reset emails reach you." },
       { q: "How do I delete my account?", a: <>Go to <Link href="/dashboard/settings">Settings</Link> and scroll to <b>Delete my account</b>. Your designs, uploads and brand kits are removed. Payment records are kept without your name, as Indian tax law requires.</> },
-      { q: "What do you do with my data?", a: <>Read our <Link href="/privacy">Privacy Policy</Link>. We don&apos;t sell your data.</> },
+      { q: "What do you do with my data?", a: <>We use it to run your account and never sell it. The <Link href="/privacy">Privacy Policy</Link> lists each kind of data, why we need it and how long we keep it.</> },
+      { q: "How do I download or correct my data?", a: <>Go to <Link href="/dashboard/settings#privacy">Settings → Your privacy</Link>. You can download everything in one file, or send us a request. We answer within 30 days.</> },
     ],
   },
 ];
+
+/** The words of an answer, without its links and bold type (for the structured data). */
+function plain(n: React.ReactNode): string {
+  if (typeof n === "string" || typeof n === "number") return String(n);
+  if (Array.isArray(n)) return n.map(plain).join("");
+  return isValidElement<{ children?: React.ReactNode }>(n) ? plain(n.props.children) : "";
+}
 
 export default function HelpPage() {
   const email = supportEmail();
   return (
     <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6">
+      <JsonLd data={faqSchema(GROUPS.flatMap((g) => g.items.map((f) => ({ q: f.q, a: plain(f.a) }))))} />
       <p className="text-sm font-bold uppercase tracking-[0.18em] text-coral">Help centre</p>
       <h1 className="mt-2 font-display text-4xl font-extrabold tracking-tight sm:text-5xl">How can we help?</h1>
       <p className="mt-3 text-lg text-muted">Quick answers about designing, downloading, payments and your account.</p>
