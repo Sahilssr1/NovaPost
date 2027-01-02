@@ -110,6 +110,7 @@ const stillLoading = () => editorRuntime.stage?.find(".loading") ?? [];
  */
 export async function captureThumbnail(maxWidth = 480): Promise<string | null> {
   const id = useEditor.getState().docId;
+  await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 8000))]);
   for (let i = 0; i < 32 && stillLoading().length; i++) await new Promise((r) => setTimeout(r, 250));
   const s = useEditor.getState();
   if (!editorRuntime.stage || s.docId !== id || s.playTime != null) return null;

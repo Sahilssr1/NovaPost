@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getEntitlements } from "@/lib/plans";
 import { designDocSchema } from "@/lib/design/types";
+import { isOldThumb } from "@/lib/thumbs";
 import { EditorLoader } from "@/components/editor/EditorLoader";
 
 export const metadata = { title: "Editor", robots: { index: false } };
@@ -24,6 +25,7 @@ export default async function EditorPage({ params }: { params: Promise<{ id: str
       format={design.format}
       doc={parsed.data}
       updatedAt={design.updatedAt.getTime()}
+      oldThumb={isOldThumb(design.thumbnailUrl)}
       isPremium={!!design.template?.isPremium}
       plan={{ name: ent.planName, maxExportScale: L.maxExportScale, pdfExport: !!L.pdfExport, videoExport: !!L.videoExport, premiumTemplates: !!L.premiumTemplates }}
       backHref="/dashboard"

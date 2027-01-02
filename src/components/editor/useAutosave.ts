@@ -39,7 +39,7 @@ type Job = { dirty: number; keepalive: boolean; big: boolean; ctrl: AbortControl
  * - a failed save is tried again, also when the internet comes back
  * - leaving in any way (Back, closing the tab, the browser's own back button) sends what isn't saved yet
  */
-export function useAutosave(id: string, mode: "design" | "template") {
+export function useAutosave(id: string, mode: "design" | "template", oldThumb = false) {
   const toast = useRef(useToast());
   const [state, setState] = useState<SaveState>("saved");
   const dirty = useEditor((s) => s.dirty);
@@ -67,6 +67,13 @@ export function useAutosave(id: string, mode: "design" | "template") {
     if (dataUrl) await api(`/api/${mode === "design" ? "designs" : "admin/templates"}/${id}/thumbnail`, { method: "POST", json: { dataUrl } }).catch(() => undefined);
   }, [id, mode]);
   const open = useRef(true);
+
+  // an old picture is made again once after opening, also when nothing is changed
+  useEffect(() => {
+    if (!oldThumb) return;
+    const t = setTimeout(() => void sendThumb(), THUMB_WAIT_MS);
+    return () => clearTimeout(t);
+  }, [oldThumb, sendThumb]);
 
   const start = useCallback(
     (leaving = false): Promise<void> => {

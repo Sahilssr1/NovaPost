@@ -39,6 +39,8 @@ export type EditorProps = {
   doc: DesignDoc;
   /** when this doc was last saved (ms) */
   updatedAt: number;
+  /** its picture in My designs is from before pictures waited for loading photos: make it again */
+  oldThumb?: boolean;
   isPremium: boolean;
   plan: { name: string; maxExportScale: number; pdfExport: boolean; videoExport: boolean; premiumTemplates: boolean };
   backHref: string;
@@ -125,7 +127,7 @@ export function Editor(props: EditorProps) {
     [photoQuery, props.id, props.mode, title, kits, activeKit, reloadKits, ai, tab, replaceTarget],
   );
 
-  const { state: save, saveNow, saveAll, unsaved, busy } = useAutosave(props.id, props.mode);
+  const { state: save, saveNow, saveAll, unsaved, busy } = useAutosave(props.id, props.mode, props.oldThumb);
 
   const renameTitle = async (t: string) => {
     const clean = t.trim().slice(0, 120);
