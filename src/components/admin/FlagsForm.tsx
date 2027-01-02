@@ -11,7 +11,7 @@ const ITEMS: { key: keyof Flags; label: string; hint: string; ai?: boolean }[] =
   { key: "aiText", label: "AI writer", hint: "Rewrite or translate text in the editor.", ai: true },
   { key: "aiCaptions", label: "AI captions", hint: "Social media captions and hashtags.", ai: true },
   { key: "aiPoster", label: "AI poster", hint: "Make a full design from a short description.", ai: true },
-  { key: "aiBackgroundRemoval", label: "Background remover", hint: "Needs a remove.bg key." },
+  { key: "aiBackgroundRemoval", label: "Background remover", hint: "The Remove BG button in the editor. Runs on our own server, no outside service." },
 ];
 
 export function FlagsForm({ initial, aiReady }: { initial: Flags; aiReady: boolean }) {

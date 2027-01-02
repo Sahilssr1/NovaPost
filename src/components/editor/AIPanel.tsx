@@ -170,12 +170,12 @@ export function AIPanel() {
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">Image tools</h3>
         {!ai.features.backgroundRemoval ? (
-          <NotConnected what="Background removal" env="REMOVE_BG_API_KEY" />
+          <NotConnected what="Background removal" env="REMOVER_URL" />
         ) : !img ? (
           <p className="text-xs text-muted">Select an image you uploaded to remove its background.</p>
         ) : (
           <button type="button" disabled={busy === "bg" || !img.src.startsWith("/uploads/users/")} onClick={removeBg} className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-semibold ring-1 ring-line hover:ring-brand disabled:opacity-50">
-            {busy === "bg" ? <Loader2 className="size-4 animate-spin" /> : <Eraser className="size-4" />} Remove background
+            {busy === "bg" ? <Loader2 className="size-4 animate-spin" /> : <Eraser className="size-4" />} Remove background{ai.removeBgCost ? ` · ${ai.removeBgCost} credit${ai.removeBgCost === 1 ? "" : "s"}` : ""}
           </button>
         )}
         <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("np:resize"))} className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-semibold ring-1 ring-line hover:ring-brand">

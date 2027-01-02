@@ -4,7 +4,7 @@ import { api } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { Input } from "@/components/ui/Field";
 
-type Config = { signupBonus: number; standard: number; hd: number; premium: number; exclusive: number; corporate: number; transparent: number; video: number; freeRedownloadHours: number };
+type Config = { signupBonus: number; standard: number; hd: number; premium: number; exclusive: number; corporate: number; transparent: number; video: number; removeBg: number; freeRedownloadHours: number };
 
 const ROWS: { key: keyof Config; label: string; hint: string }[] = [
   { key: "signupBonus", label: "Welcome bonus", hint: "Credits every new account gets once" },
@@ -15,6 +15,7 @@ const ROWS: { key: keyof Config; label: string; hint: string }[] = [
   { key: "corporate", label: "Corporate template", hint: "Free for plans that include Corporate" },
   { key: "transparent", label: "Transparent PNG", hint: "PNG without background" },
   { key: "video", label: "Video download", hint: "Animated WebM" },
+  { key: "removeBg", label: "Remove a background", hint: "For each photo in the editor, taken only when it works" },
   { key: "freeRedownloadHours", label: "Free re-download window (hours)", hint: "Same unchanged design, format and size again is free. 0 = off" },
 ];
 

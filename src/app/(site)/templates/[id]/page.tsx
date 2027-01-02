@@ -58,8 +58,8 @@ export default async function TemplatePreviewPage({ params }: Props) {
   const topic = t.festival ? { name: t.festival.name, path: festivalPath(t.festival.slug) } : t.industry ? { name: t.industry.name, path: industryPath(t.industry.slug) } : t.category ? { name: hi && t.category.nameHi ? t.category.nameHi : t.category.name, path: categoryPath(t.category.slug) } : null;
   const parent = [{ name: hi ? "टेम्पलेट" : "Templates", path: "/templates" }, ...(topic ? [topic] : [])];
   const points = hi
-    ? ["टेक्स्ट, रंग और फ़ोटो सब बदल सकते हैं", "डिज़ाइन बनाना मुफ़्त है, क्रेडिट सिर्फ़ डाउनलोड पर लगते हैं", "डाउनलोड पर कोई वॉटरमार्क नहीं", `${prices.freeRedownloadHours} घंटे में बिना बदले वही डाउनलोड दोबारा मुफ़्त`]
-    : ["Change all the text, colours and photos", "Editing is free: credits are used only when you download", "No watermark on downloads", `The same download again within ${prices.freeRedownloadHours} hours is free, if nothing was changed`];
+    ? ["टेक्स्ट, रंग और फ़ोटो सब बदल सकते हैं", "डिज़ाइन बनाना मुफ़्त है, क्रेडिट सिर्फ़ डाउनलोड या फ़ोटो का बैकग्राउंड हटाने पर लगते हैं", "डाउनलोड पर कोई वॉटरमार्क नहीं", `${prices.freeRedownloadHours} घंटे में बिना बदले वही डाउनलोड दोबारा मुफ़्त`]
+    : ["Change all the text, colours and photos", "Editing is free: credits are used only when you download or remove a photo's background", "No watermark on downloads", `The same download again within ${prices.freeRedownloadHours} hours is free, if nothing was changed`];
   return (
     <div className="mx-auto max-w-[1320px] px-4 pb-16 pt-8 sm:px-6">
       <Breadcrumbs locale={locale} crumbs={[...parent, { name: t.title, path: `/templates/${t.id}` }]} />

@@ -5,12 +5,13 @@ import * as z from "zod/v4";
 import { LAYOUTS, PALETTES } from "./design/generator";
 import { MOTIF_KEYS } from "./design/motifs";
 import { HttpError } from "./http";
+import { removerConfigured } from "./remover";
 
 /**
  * AI design module. Every feature is real or disabled — nothing is faked.
  *  - Text features (poster copy, captions, rewrites) use Claude via the
  *    Anthropic SDK with structured JSON outputs. Enabled when ANTHROPIC_API_KEY is set.
- *  - Background removal uses remove.bg. Enabled when REMOVE_BG_API_KEY is set.
+ *  - Background removal runs on our own server (src/lib/remover.ts). Enabled when REMOVER_URL is set.
  * Admins can additionally switch features off in Admin → Settings.
  */
 
@@ -19,7 +20,7 @@ export const AI_MODEL = process.env.AI_MODEL || "claude-opus-5-5";
 export function aiConfigured() {
   return {
     text: !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN),
-    backgroundRemoval: !!process.env.REMOVE_BG_API_KEY,
+    backgroundRemoval: removerConfigured(),
   };
 }
 
@@ -157,16 +158,4 @@ ${texts.map((t, i) => `${i + 1}. ${JSON.stringify(t)}`).join("\n")}`,
   );
   if (out.translations.length !== texts.length) throw new HttpError(502, "The AI returned a different number of lines. Please try again.");
   return Object.fromEntries(texts.map((t, i) => [t, out.translations[i].trim() || t]));
-}
-
-// ── Background removal (remove.bg) ─────────────────────────────────────────
-export async function removeBackground(image: Buffer): Promise<Buffer> {
-  if (!aiConfigured().backgroundRemoval) throw new HttpError(503, "Background removal isn't configured. Add REMOVE_BG_API_KEY to .env to enable it.", "AI_DISABLED");
-  const form = new FormData();
-  form.append("image_file", new Blob([new Uint8Array(image)]), "image");
-  form.append("size", "auto");
-  const res = await fetch("https://api.remove.bg/v1.0/removebg", { method: "POST", headers: { "X-Api-Key": process.env.REMOVE_BG_API_KEY! }, body: form, signal: AbortSignal.timeout(60000) });
-  if (res.status === 402) throw new HttpError(402, "The remove.bg account is out of credits.");
-  if (!res.ok) throw new HttpError(502, `Background removal failed (${res.status}).`);
-  return Buffer.from(await res.arrayBuffer());
 }

@@ -1,11 +1,11 @@
 "use client";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
 import { FRAMES } from "@/lib/design/frames";
 import { HindiSuggestions, HindiToggle, useHindiTyping } from "./hindi";
 import { isMulticolorIcon } from "@/lib/icon-sets";
 import {
   AlignCenter, AlignLeft, AlignRight, ArrowDownToLine, ArrowUpToLine, Bold, Copy, FlipHorizontal2, FlipVertical2, Group as GroupIcon, Italic, Lock,
-  Trash2, Underline, Ungroup, Unlock, CaseUpper, AlignCenterHorizontal, Replace, Eraser, Sparkles, Maximize2, History,
+  Trash2, Underline, Ungroup, Unlock, CaseUpper, AlignCenterHorizontal, Replace, Sparkles, Maximize2, History,
 } from "lucide-react";
 import type { DesignElement, ImageElement, ShapeElement, TextElement, IconElement, Animation } from "@/lib/design/types";
 import { BRAND_ROLES } from "@/lib/design/types";
@@ -26,8 +26,8 @@ import { LOTTIE_PACK } from "@/lib/design/lottie-pack";
 import { cropFor, filterImage, flatColor, imageSize, useImage, withTextBox, type DrawableImage } from "./render-utils";
 import { QrProps } from "./QrPanel";
 import type { QrSpec } from "@/lib/design/qr";
-import { api, cn } from "@/lib/client";
-import { useToast } from "@/components/ui/Toast";
+import { cn } from "@/lib/client";
+import { RemoveBgButton } from "./RemoveBg";
 
 const ROLE_LABEL: Record<string, string> = {
   "brand.name": "Business name", "brand.tagline": "Tagline", "brand.phone": "Phone", "brand.whatsapp": "WhatsApp", "brand.website": "Website",
@@ -341,8 +341,6 @@ function LottieProps({ el, brandColors }: { el: ImageElement; brandColors: strin
 function ImageProps({ el, brandColors }: { el: ImageElement; brandColors: string[] }) {
   const u = useUpdate([el.id]);
   const { openTab, setReplaceTarget, ai } = useEditorCtx();
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
   const img = useImage(el.src);
   const crop = el.crop ?? null;
   const zoom = crop ? 1 / crop.width : 1;
@@ -369,19 +367,6 @@ function ImageProps({ el, brandColors }: { el: ImageElement; brandColors: string
   const fx = crop ? crop.x + crop.width / 2 : 0.5;
   const fy = crop ? crop.y + crop.height / 2 : 0.5;
 
-  const removeBg = async () => {
-    setBusy(true);
-    try {
-      const r = await api<{ upload: { url: string } }>("/api/ai/remove-bg", { method: "POST", json: { src: el.src } });
-      u.set({ src: r.upload.url });
-      toast.success("Background removed");
-    } catch (e) {
-      toast.error(e);
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <>
       {(flat || el.tint) && (
@@ -394,15 +379,7 @@ function ImageProps({ el, brandColors }: { el: ImageElement; brandColors: string
           <button type="button" onClick={() => { setReplaceTarget(el.id); openTab("uploads"); }} className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand">
             <Replace className="size-3.5" /> Replace
           </button>
-          {ai?.features.backgroundRemoval && <button
-            type="button"
-            disabled={busy || !el.src.startsWith("/uploads/users/")}
-            title={!ai?.features.backgroundRemoval ? "Add REMOVE_BG_API_KEY to .env to enable" : !el.src.startsWith("/uploads/users/") ? "Works on images you uploaded" : "Remove background"}
-            onClick={removeBg}
-            className="flex items-center justify-center gap-1.5 rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand disabled:opacity-40"
-          >
-            <Eraser className="size-3.5" /> {busy ? "Working…" : "Remove BG"}
-          </button>}
+          <RemoveBgButton el={el} className="flex items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-line py-2 text-xs font-semibold hover:border-brand disabled:opacity-40" />
         </div>
         {el.placeholder && <p className="rounded-lg bg-sun/30 px-2.5 py-2 text-xs">{el.frame ? "Empty frame — tap Replace and pick a photo, or select the frame and click any photo." : "This is a placeholder — replace it with your own photo or logo."}</p>}
         {!el.frame && <Row label="Corner radius"><NumberInput label="Corner radius" value={el.cornerRadius ?? 0} min={0} max={2000} onChange={(v) => u.set({ cornerRadius: v })} /></Row>}

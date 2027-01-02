@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
-import { ArrowDownToLine, Building2, Clapperboard, Coins, Crown, Gem, Gift, Hourglass, Image as ImageIcon, Layers, RefreshCw, ShieldCheck, Sparkles, Trophy, Undo2, Wand2 } from "lucide-react";
+import { ArrowDownToLine, Building2, Clapperboard, Coins, Crown, Eraser, Gem, Gift, Hourglass, Image as ImageIcon, Layers, RefreshCw, ShieldCheck, Sparkles, Trophy, Undo2, Wand2 } from "lucide-react";
 import { prisma } from "@/lib/db";
 import { requireUser } from "@/lib/auth";
 import { getCreditConfig, getWallet } from "@/lib/credits";
 import { getEntitlements } from "@/lib/plans";
+import { removerConfigured } from "@/lib/remover";
+import { getFlags } from "@/lib/settings";
 import { razorpayConfigured } from "@/lib/razorpay";
 import { includedTier, tierRank } from "@/lib/tiers";
 import { formatIndia, indiaDaysUntil, indiaMonthStart } from "@/lib/india-time";
@@ -21,6 +23,7 @@ export const dynamic = "force-dynamic";
 const REASON: Record<string, { label: AccountKey; icon: typeof Coins; tone: string }> = {
   SIGNUP_BONUS: { label: "reason.bonus", icon: Gift, tone: "bg-mint-soft text-[#0F6B4F]" },
   DOWNLOAD: { label: "reason.download", icon: ArrowDownToLine, tone: "bg-coral-soft text-[#C2392F]" },
+  REMOVE_BG: { label: "reason.removeBg", icon: Eraser, tone: "bg-coral-soft text-[#C2392F]" },
   MONTHLY: { label: "reason.monthly", icon: RefreshCw, tone: "bg-brand-soft text-brand-deep" },
   RECHARGE: { label: "reason.recharge", icon: Coins, tone: "bg-sun-soft text-[#8A5A00]" },
   REFUND: { label: "reason.refund", icon: Undo2, tone: "bg-paper text-muted" },
@@ -44,12 +47,14 @@ export default async function CreditsPage() {
     return days === 0 ? t("cr.today") : days === -1 ? t("cr.yesterday") : date(d, { day: "numeric", month: "long", year: "numeric" });
   };
   const wallet = await getWallet(user.id); // first: it may add this month's entry to the history
-  const [prices, history, packs, ent] = await Promise.all([
+  const [prices, history, packs, ent, flags] = await Promise.all([
     getCreditConfig(),
     prisma.creditTxn.findMany({ where: { userId: user.id }, orderBy: { createdAt: "desc" }, take: 500 }),
     prisma.creditPack.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     getEntitlements(user.id),
+    getFlags(),
   ]);
+  const removeBgOn = removerConfigured() && flags.aiBackgroundRemoval;
 
   const upTo = tierRank(includedTier(ent.limits));
   const hdIncluded = Number(ent.limits.maxExportScale) >= 2;
@@ -62,6 +67,7 @@ export default async function CreditsPage() {
     { label: t("tile.corporate"), sub: t("tile.corporateSub"), cost: costOf(prices.corporate, upTo >= 3), included: upTo >= 3, icon: Building2, tone: "from-[#EEF0F4] to-white text-ink" },
     { label: t("tile.transparent"), sub: t("tile.transparentSub"), cost: prices.transparent, icon: Layers, tone: "from-[#FFE6DF] to-white text-[#C2392F]" },
     { label: t("tile.video"), sub: t("cost.videoSub"), cost: prices.video, icon: Clapperboard, tone: "from-[#FFE3EE] to-white text-[#B4235C]" },
+    ...(removeBgOn ? [{ label: t("cost.removeBg"), sub: t("cost.removeBgSub"), cost: prices.removeBg, icon: Eraser, tone: "from-[#E6F1FE] to-white text-[#1F5FA8]" }] : []),
   ];
 
   // this month at a glance
@@ -175,7 +181,7 @@ export default async function CreditsPage() {
           <h2 className="flex items-center gap-2 font-display text-lg font-bold"><Wand2 className="size-4 text-brand" aria-hidden /> {t("cost.title")}</h2>
           <p className="text-xs text-muted">{t("cr.costNote", { h: prices.freeRedownloadHours })}</p>
         </div>
-        <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 xl:grid-cols-7">
+        <ul className={`mt-4 grid grid-cols-2 gap-2.5 sm:grid-cols-4 ${removeBgOn ? "xl:grid-cols-8" : "xl:grid-cols-7"}`}>
           {priceTiles.map((p) => (
             <li key={p.label} className={`flex flex-col rounded-2xl bg-gradient-to-br p-3.5 ring-1 ring-line ${p.tone}`}>
               <p.icon className="size-5" aria-hidden />

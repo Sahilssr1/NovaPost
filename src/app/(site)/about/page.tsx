@@ -9,7 +9,7 @@ const POINTS = [
   { icon: Sparkles, title: "Ready in minutes", body: "Pick a template, change the words and photo, add your logo and number in one click, and download." },
   { icon: Languages, title: "Hindi and English", body: "Hindi templates, Devanagari fonts and Hindi typing: type “diwali” and get दिवाली." },
   { icon: Palette, title: "Made for Indian occasions", body: "Diwali, Holi, Eid, Raksha Bandhan, weddings, shop openings, admissions and every daily wish." },
-  { icon: IndianRupee, title: "Fair, simple prices", body: "Designing and saving are free. You pay only when you download, from ₹19, by UPI, card or netbanking." },
+  { icon: IndianRupee, title: "Fair, simple prices", body: "Designing and saving are free. You pay when you download or remove a photo's background, from ₹19, by UPI, card or netbanking." },
   { icon: ShieldCheck, title: "Safe to use", body: "Original Kalavix templates, and photos filtered to licences that allow business use." },
   { icon: Globe2, title: "Share anywhere", body: "Download for WhatsApp, Instagram, Facebook and print, or share a link straight from the editor." },
 ];

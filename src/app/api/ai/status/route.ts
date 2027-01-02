@@ -3,6 +3,7 @@ import { handler, ok } from "@/lib/http";
 import { aiConfigured, AI_MODEL } from "@/lib/ai";
 import { getFlags } from "@/lib/settings";
 import { aiCreditsUsedThisMonth, getEntitlements } from "@/lib/plans";
+import { getCreditConfig } from "@/lib/credits";
 
 export const GET = handler(async () => {
   const user = await getCurrentUser();
@@ -25,5 +26,6 @@ export const GET = handler(async () => {
     },
     configured: cfg,
     credits,
+    removeBgCost: (await getCreditConfig()).removeBg, // download credits, not AI credits
   });
 });

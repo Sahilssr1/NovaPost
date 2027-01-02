@@ -52,6 +52,8 @@ const en = {
   "cost.transparentSub": "No background",
   "cost.video": "Video download",
   "cost.videoSub": "Animated reels",
+  "cost.removeBg": "Remove a background",
+  "cost.removeBgSub": "For each photo",
   "tile.standard": "Standard",
   "tile.hdSub": "2× and bigger",
   "tile.premium": "Premium",
@@ -109,7 +111,7 @@ const en = {
 
   // Credits page
   "cr.title": "Credits",
-  "cr.sub": "Browsing, editing and saving are always free. Credits are used only when you download.",
+  "cr.sub": "Browsing, editing and saving are always free. Credits are used only when you download or remove a photo's background.",
   "cr.plan": "{name} plan",
   "cr.balance": "Your balance",
   "cr.approx": "≈ {a} standard downloads or {b} videos",
@@ -136,6 +138,7 @@ const en = {
   "cr.balanceAfter": "Balance {n}",
   "reason.bonus": "Welcome bonus",
   "reason.download": "Download",
+  "reason.removeBg": "Background remover",
   "reason.monthly": "Monthly plan credits",
   "reason.recharge": "Recharge",
   "reason.refund": "Refund",
@@ -331,6 +334,8 @@ const hi: Record<AccountKey, string> = {
   "cost.transparentSub": "बिना बैकग्राउंड",
   "cost.video": "वीडियो डाउनलोड",
   "cost.videoSub": "एनिमेटेड रील",
+  "cost.removeBg": "बैकग्राउंड हटाना",
+  "cost.removeBgSub": "हर फ़ोटो के लिए",
   "tile.standard": "स्टैंडर्ड",
   "tile.hdSub": "2× या बड़ा",
   "tile.premium": "प्रीमियम",
@@ -385,7 +390,7 @@ const hi: Record<AccountKey, string> = {
   "pack.soon": "जल्द आ रहा है",
 
   "cr.title": "क्रेडिट",
-  "cr.sub": "टेम्पलेट देखना, एडिट करना और सेव करना हमेशा फ़्री है। क्रेडिट सिर्फ़ डाउनलोड करने पर लगते हैं।",
+  "cr.sub": "टेम्पलेट देखना, एडिट करना और सेव करना हमेशा फ़्री है। क्रेडिट सिर्फ़ डाउनलोड करने या फ़ोटो का बैकग्राउंड हटाने पर लगते हैं।",
   "cr.plan": "{name} प्लान",
   "cr.balance": "आपका बैलेंस",
   "cr.approx": "≈ {a} स्टैंडर्ड डाउनलोड या {b} वीडियो",
@@ -412,6 +417,7 @@ const hi: Record<AccountKey, string> = {
   "cr.balanceAfter": "बैलेंस {n}",
   "reason.bonus": "वेलकम बोनस",
   "reason.download": "डाउनलोड",
+  "reason.removeBg": "बैकग्राउंड रिमूवर",
   "reason.monthly": "प्लान के मंथली क्रेडिट",
   "reason.recharge": "रिचार्ज",
   "reason.refund": "रिफ़ंड",
@@ -589,6 +595,7 @@ const DOWNLOAD_LABELS: Record<string, AccountKey> = {
   "Corporate template": "cost.corporate",
   "Transparent PNG": "cost.transparent",
   "Video download": "cost.video",
+  "Background removed": "reason.removeBg",
 };
 
 const HI_EXACT: Record<string, string> = {

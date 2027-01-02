@@ -19,7 +19,7 @@ export default function RefundPolicyPage() {
         <h2>Credit recharges</h2>
         <ul>
           <li>Credit packs are a one-time payment. The credits are added to your account straight after payment and never expire.</li>
-          <li>Credits are used only for downloads, have no cash value, and can’t be transferred to another account.</li>
+          <li>Credits are used only for downloads and for removing photo backgrounds, have no cash value, and can’t be transferred to another account.</li>
           <li>Unused credits from a recharge can be refunded if you ask within 7 days of buying them. Credits that have already been used are not refundable.</li>
         </ul>
       </section>

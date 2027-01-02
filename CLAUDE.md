@@ -29,6 +29,9 @@ Next.js 15 (App Router) · React 19 · TypeScript · Tailwind v4 · Prisma 6 + *
 ## Key product rules
 - **Credits:** browsing/editing/saving is free; downloads cost credits. Users have bought/bonus credits
   (never expire) + monthly plan credits (used first, reset monthly). Prices are editable in Admin → Settings.
+- **Background remover:** our own container (`remover/`, service `remover` in compose.yml; IS-Net model, one photo at a time, queue of 4, model
+  leaves the memory after 5 idle minutes). `src/lib/remover.ts` calls it at `REMOVER_URL`; empty = button hidden. `chargeCredits` takes the
+  price (`removeBg`, Admin → Settings) only when the result is saved. Turning it on doesn't show the AI tab.
 - **Template tiers:** ESSENTIALS 1 · PREMIUM 3 · EXCLUSIVE 5 · CORPORATE 8 credits. A plan includes tiers up to
   `limits.includedTier` (Free/Lite: Essentials, Plus: Premium, Pro: Exclusive, Premium plan: Corporate);
   included tiers cost the standard 1 credit. `isPremium` is kept in step with `tier` for old code.
@@ -206,6 +209,7 @@ docker compose --profile tools run --rm tools npx prisma db push --skip-generate
 chown -R 1001:1001 /opt/kalavix/data/db
 ```
 One-time scripts: `docker compose --profile tools run --rm tools npx tsx prisma/<script>.ts`.
+When `remover/` changed: `docker compose build remover`, then `docker compose up -d remover`.
 Env-only change: just `docker compose up -d app`.
 
 ### Server safety rules (other production apps share this VPS)

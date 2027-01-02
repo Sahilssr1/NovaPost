@@ -18,6 +18,7 @@ import { flatColor, useImage } from "./render-utils";
 import { recolourSticker } from "./lottie";
 import { useEditor } from "./store";
 import { useEditorCtx } from "./context";
+import { RemoveBgButton } from "./RemoveBg";
 import { isBold, setFont, setSize, setText, shownSize, sizeStep, toggleBold } from "./text-actions";
 
 const st = useEditor.getState;
@@ -229,6 +230,8 @@ function PhotoTools({ el, big }: { el: ImageElement; big?: string }) {
         {el.placeholder ? <><ImagePlus className="size-4" /> Add photo</> : <><Replace className="size-4" /> Replace</>}
       </button>
       {!el.placeholder && <IconBtn className={cn("shrink-0", big)} label="Crop: move and zoom the photo in its box" onClick={() => st().setAdjustingImage(el.id)}><Crop className="size-4" /></IconBtn>}
+      {/* computers have it in the side panel */}
+      {!el.placeholder && el.src.startsWith("/uploads/users/") && <RemoveBgButton el={el} className={cn(word, "disabled:opacity-40 lg:hidden")} />}
     </>
   );
 }

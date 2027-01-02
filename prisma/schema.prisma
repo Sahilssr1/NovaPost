@@ -360,7 +360,7 @@ model CreditTxn {
   userId     String
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   delta      Int // + added, - spent
-  reason     String // SIGNUP_BONUS | DOWNLOAD | ADMIN | RECHARGE | MONTHLY | REFUND | REFERRAL | MILESTONE | REVERSAL | EXPIRED | PASS | CLOSED
+  reason     String // SIGNUP_BONUS | DOWNLOAD | REMOVE_BG | ADMIN | RECHARGE | MONTHLY | REFUND | REFERRAL | MILESTONE | REVERSAL | EXPIRED | PASS | CLOSED
   note       String?
   downloadId String?
   balance    Int // total (credits + planCredits) after this entry

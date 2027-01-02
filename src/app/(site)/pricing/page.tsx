@@ -4,6 +4,8 @@ import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/auth";
 import { getEntitlements } from "@/lib/plans";
 import { getCreditConfig } from "@/lib/credits";
+import { removerConfigured } from "@/lib/remover";
+import { getFlags } from "@/lib/settings";
 import { razorpayConfigured } from "@/lib/razorpay";
 import { CreditPacks, PricingTable } from "@/components/billing/PricingTable";
 import { FAQ } from "@/components/marketing/Sections";
@@ -22,11 +24,12 @@ export default async function PricingPage() {
   const user = await getCurrentUser();
   const locale = await getLocale();
   const t = accountText(locale);
-  const [plans, packs, prices, ent] = await Promise.all([
+  const [plans, packs, prices, ent, flags] = await Promise.all([
     prisma.plan.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     prisma.creditPack.findMany({ where: { active: true }, orderBy: { sortOrder: "asc" } }),
     getCreditConfig(),
     user ? getEntitlements(user.id) : null,
+    getFlags(),
   ]);
   const paymentsEnabled = razorpayConfigured();
   const priceList = [
@@ -37,6 +40,7 @@ export default async function PricingPage() {
     { label: t("cost.corporate"), sub: t("cost.corporateSub"), cost: prices.corporate },
     { label: t("cost.transparent"), sub: t("cost.transparentSub"), cost: prices.transparent },
     { label: t("cost.video"), sub: t("cost.videoSub"), cost: prices.video },
+    ...(removerConfigured() && flags.aiBackgroundRemoval ? [{ label: t("cost.removeBg"), sub: t("cost.removeBgSub"), cost: prices.removeBg }] : []),
   ];
   return (
     <div className="mx-auto max-w-[1320px] px-4 pb-10 pt-10 sm:px-6">

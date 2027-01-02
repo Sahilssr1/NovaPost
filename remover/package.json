@@ -1,0 +1,12 @@
+{
+  "name": "kalavix-remover",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cuts the background out of photos for the Kalavix editor. Runs in its own container (see compose.yml).",
+  "scripts": { "start": "node server.mjs" },
+  "dependencies": {
+    "onnxruntime-node": "1.31.1",
+    "sharp": "0.35.6"
+  }
+}

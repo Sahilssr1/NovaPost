@@ -29,7 +29,7 @@ export async function sendWelcomeEmail({ email, name, credits }: { email: string
   </table>
   <div style="margin:10px 0 0">${emailButton("Start designing", `${site}/templates`)}</div>
   <p style="margin:22px 0 0;font-size:14px;line-height:1.6;color:#344054"><a href="${site}/dashboard/brand" style="color:#5B3BD6;font-weight:bold;text-decoration:none">Set up your brand kit</a> &nbsp;·&nbsp; <a href="${site}/help" style="color:#5B3BD6;font-weight:bold;text-decoration:none">Help &amp; FAQ</a></p>
-  <p style="margin:22px 0 0;font-size:14px;line-height:1.6;color:#667085">Designing, editing and saving are always free. Credits are used only when you download.</p>
+  <p style="margin:22px 0 0;font-size:14px;line-height:1.6;color:#667085">Designing, editing and saving are always free. Credits are used only when you download or remove a photo's background.</p>
   <p style="margin:18px 0 0;font-size:15px;line-height:1.6">Need help? Just reply to this email or write to <a href="mailto:${escapeHtml(support)}" style="color:#5B3BD6">${escapeHtml(support)}</a>.</p>
   <p style="margin:18px 0 0;font-size:15px;line-height:1.6">Happy designing,<br><b style="color:#101828">Team Kalavix</b></p>`,
     });
@@ -37,7 +37,7 @@ export async function sendWelcomeEmail({ email, name, credits }: { email: string
     await sendMail({
       to: email,
       subject: credits > 0 ? `Welcome to Kalavix, ${first}! Your ${credits} free credits are ready` : `Welcome to Kalavix, ${first}!`,
-      text: `Welcome to Kalavix, ${first}!\n\nYour account is ready.${credits > 0 ? ` You have ${credits} free credits to download your first designs.` : ""}\n\nMake your first post in 3 easy steps:\n1. Pick a template: festival wishes, shop offers, invites and WhatsApp status, in Hindi and English.\n2. Add your logo and number: set up your brand kit once and add it to any design in one click.\n3. Download and share on WhatsApp, Instagram or Facebook.\n\nStart designing: ${site}/templates\nBrand kit: ${site}/dashboard/brand\nHelp & FAQ: ${site}/help\n\nDesigning, editing and saving are always free. Credits are used only when you download.\n\nNeed help? Reply to this email or write to ${support}.\n\nHappy designing,\nTeam Kalavix`,
+      text: `Welcome to Kalavix, ${first}!\n\nYour account is ready.${credits > 0 ? ` You have ${credits} free credits to download your first designs.` : ""}\n\nMake your first post in 3 easy steps:\n1. Pick a template: festival wishes, shop offers, invites and WhatsApp status, in Hindi and English.\n2. Add your logo and number: set up your brand kit once and add it to any design in one click.\n3. Download and share on WhatsApp, Instagram or Facebook.\n\nStart designing: ${site}/templates\nBrand kit: ${site}/dashboard/brand\nHelp & FAQ: ${site}/help\n\nDesigning, editing and saving are always free. Credits are used only when you download or remove a photo's background.\n\nNeed help? Reply to this email or write to ${support}.\n\nHappy designing,\nTeam Kalavix`,
       html,
     });
   } catch (e) {

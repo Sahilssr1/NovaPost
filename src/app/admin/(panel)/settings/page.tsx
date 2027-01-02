@@ -4,6 +4,7 @@ import { requireFullAdmin } from "@/lib/auth";
 import { getFlags } from "@/lib/settings";
 import { aiConfigured } from "@/lib/ai";
 import { razorpayConfigured } from "@/lib/razorpay";
+import { removerConfigured, removerUp } from "@/lib/remover";
 import { providerStatus } from "@/lib/assets/providers";
 import { PageHead, Panel } from "@/components/admin/ui";
 import { FlagsForm } from "@/components/admin/FlagsForm";
@@ -29,7 +30,7 @@ function Row({ name, ok, okText = "Connected", offText, where }: { name: string;
 
 export default async function AdminSettingsPage() {
   await requireFullAdmin();
-  const [flags, creditCfg, uploads, assets] = await Promise.all([getFlags(), getCreditConfig(), prisma.upload.aggregate({ _sum: { size: true }, _count: true }), prisma.asset.count()]);
+  const [flags, creditCfg, uploads, assets, remover] = await Promise.all([getFlags(), getCreditConfig(), prisma.upload.aggregate({ _sum: { size: true }, _count: true }), prisma.asset.count(), removerUp()]);
   const providers = providerStatus();
   const mb = ((uploads._sum.size ?? 0) / 1024 / 1024).toFixed(1);
   return (
@@ -51,7 +52,7 @@ export default async function AdminSettingsPage() {
               <Row name="Razorpay payments" ok={razorpayConfigured()} offText="Paid plans can't be bought yet" where="RAZORPAY_KEY_ID / _SECRET" />
               <Row name="Razorpay webhook" ok={!!process.env.RAZORPAY_WEBHOOK_SECRET} offText="Payments still work; webhook adds a safety check" where="RAZORPAY_WEBHOOK_SECRET" />
               <Row name="AI (Claude)" ok={aiConfigured().text} offText="AI writer and AI poster are hidden" where="ANTHROPIC_API_KEY" />
-              <Row name="Background remover" ok={aiConfigured().backgroundRemoval} offText="Remove-background button is hidden" where="REMOVE_BG_API_KEY" />
+              <Row name="Background remover" ok={remover} okText="Running" offText={removerConfigured() ? "Not answering. On the server: docker compose up -d remover" : "Remove-background button is hidden"} where={removerConfigured() ? undefined : "REMOVER_URL"} />
               {providers.map((p) => (
                 <Row key={p.id} name={`${p.name} photos`} ok={p.enabled} okText={p.needsKey ? "Connected" : "Free · no key"} offText="Not shown in the Photos tab" where={p.needsKey ? KEY_NAMES[p.id] ?? `${p.id.toUpperCase()}_API_KEY` : undefined} />
               ))}

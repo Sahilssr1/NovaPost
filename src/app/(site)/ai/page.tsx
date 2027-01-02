@@ -19,7 +19,7 @@ export default async function AIPage() {
     { icon: <Sparkles />, title: "Poster from a prompt", body: "Describe it in English or Hindi; get three editable layouts.", on: cfg.text },
     { icon: <Captions />, title: "Captions & hashtags", body: "Ready-to-post captions for Instagram, WhatsApp and more — inside the editor.", on: cfg.text },
     { icon: <Languages />, title: "Rewrite & translate", body: "Make text shorter, punchier, festive, or switch between Hindi and English.", on: cfg.text },
-    { icon: <Eraser />, title: "Background removal", body: "Cut out products and people in one click (remove.bg).", on: cfg.backgroundRemoval },
+    { icon: <Eraser />, title: "Background removal", body: "Cut out products and people in one click.", on: cfg.backgroundRemoval },
     { icon: <Maximize2 />, title: "Magic resize", body: "Turn a post into a story, banner or thumbnail — layout adapts automatically.", on: true },
     { icon: <Layers />, title: "Image enhance", body: "Brightness, contrast, blur and black & white adjustments for photos.", on: true },
   ];

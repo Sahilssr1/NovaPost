@@ -81,7 +81,6 @@ RAZORPAY_KEY_SECRET=""
 RAZORPAY_WEBHOOK_SECRET=""
 ANTHROPIC_API_KEY=""
 AI_MODEL="claude-opus-5-5"
-REMOVE_BG_API_KEY=""
 PIXABAY_API_KEY=""
 UNSPLASH_ACCESS_KEY=""
 PEXELS_API_KEY=""
@@ -325,7 +324,7 @@ Edit `/opt/kalavix/source/.env`, then `cd /opt/kalavix/source && docker compose 
 |---|---|---|
 | Payments | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` | Razorpay Dashboard → API Keys. Webhook URL `https://kalavix.in/api/payments/webhook`, events `payment.captured`, `payment.failed`. |
 | AI writer & AI poster | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys |
-| Background remover | `REMOVE_BG_API_KEY` | remove.bg → API |
+| Background remover | none | Our own: `docker compose build remover`, then `docker compose up -d remover app`. Price and on/off switch in Admin → Settings. |
 | More stock photos | `PIXABAY_API_KEY`, `UNSPLASH_ACCESS_KEY` | pixabay.com/api/docs, unsplash.com/developers |
 
 ## Taking Kalavix off the server (if ever needed)

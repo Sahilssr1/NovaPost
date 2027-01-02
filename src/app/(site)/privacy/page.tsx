@@ -80,7 +80,7 @@ export default async function PrivacyPage() {
             ["Razorpay", "Takes payments and makes refunds"],
             ["Google", "Google sign-in, if you use it. Google Analytics, if you allow it. Google Fonts in the editor, which shows Google your internet address. Google Input Tools for Hindi typing, which gets the words you type while it is on, without your name"],
             ["Photo libraries (Openverse, Wikimedia Commons, Pixabay, Pexels, Unsplash)", "Get the search words. Their small preview pictures load straight from them, so they can see your internet address"],
-            ["AI and background removal services", "Only when such a feature is offered and you use it: the text or picture you choose"],
+            ["AI services", "Only when such a feature is offered and you use it: the text you choose. Photo backgrounds are removed on our own server"],
             ["Our bank or UPI app, accountant and the tax department", "Payouts and tax, for creators, affiliate partners and ambassadors who are paid"],
             ["Courts, police and other authorities", "Only when the law requires it"],
           ]}

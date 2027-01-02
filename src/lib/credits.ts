@@ -28,10 +28,11 @@ export type CreditConfig = {
   corporate: number; // Corporate template
   transparent: number; // PNG with transparent background
   video: number;
+  removeBg: number; // cutting the background out of a photo
   freeRedownloadHours: number; // same design + format + size again within this window is free
 };
 
-export const DEFAULT_CREDIT_CONFIG: CreditConfig = { signupBonus: 20, standard: 1, hd: 2, premium: 3, exclusive: 5, corporate: 8, transparent: 3, video: 5, freeRedownloadHours: 24 };
+export const DEFAULT_CREDIT_CONFIG: CreditConfig = { signupBonus: 20, standard: 1, hd: 2, premium: 3, exclusive: 5, corporate: 8, transparent: 3, video: 5, removeBg: 2, freeRedownloadHours: 24 };
 
 /** Credit price of a template tier (Essentials = the standard price). */
 export const tierCost = (cfg: CreditConfig, t: Tier) => ({ ESSENTIALS: cfg.standard, PREMIUM: cfg.premium, EXCLUSIVE: cfg.exclusive, CORPORATE: cfg.corporate })[t];
@@ -104,19 +105,24 @@ export async function getWallet(userId: string): Promise<Wallet> {
 }
 
 /**
- * Charges `cost` credits for a download (plan credits first) and records it.
- * Throws 402 NO_CREDITS when the balance is too low; nothing is charged then.
+ * Charges `cost` credits (plan credits first) together with what they pay for: `record` saves that in the same transaction.
+ * Throws 402 NO_CREDITS when the balance is too low; nothing is charged or saved then.
  */
-export async function chargeDownload(userId: string, cost: number, label: string, record: (tx: Prisma.TransactionClient) => Promise<{ id: string }>) {
+export async function chargeCredits<T extends { ref?: string; downloadId?: string }>(
+  userId: string,
+  cost: number,
+  why: { what: string; reason: "DOWNLOAD" | "REMOVE_BG"; note: string },
+  record: (tx: Prisma.TransactionClient) => Promise<T>,
+) {
   await getWallet(userId);
   return prisma.$transaction(async (tx) => {
     const u = await tx.user.findUniqueOrThrow({ where: { id: userId }, select: { credits: true, planCredits: true } });
     if (u.credits + u.planCredits < cost) {
-      throw new HttpError(402, `This download needs ${cost} credit${cost === 1 ? "" : "s"} and you have ${u.credits + u.planCredits}.`, "NO_CREDITS");
+      throw new HttpError(402, `${why.what} needs ${cost} credit${cost === 1 ? "" : "s"} and you have ${u.credits + u.planCredits}.`, "NO_CREDITS");
     }
     const fromPlan = Math.min(u.planCredits, cost);
     const fromWallet = cost - fromPlan;
-    // the balance conditions guard against two downloads spending the same credits
+    // the balance conditions guard against two requests spending the same credits
     const r = await tx.user.updateMany({
       where: { id: userId, planCredits: { gte: fromPlan }, credits: { gte: fromWallet } },
       data: { planCredits: { decrement: fromPlan }, credits: { decrement: fromWallet } },
@@ -124,10 +130,15 @@ export async function chargeDownload(userId: string, cost: number, label: string
     if (!r.count) throw new HttpError(409, "Your balance just changed. Please try again.", "CREDITS_CHANGED");
     await spendLots(tx, userId, fromWallet);
     const d = await record(tx);
-    if (cost > 0) await tx.creditTxn.create({ data: { userId, delta: -cost, reason: "DOWNLOAD", note: label, downloadId: d.id, balance: u.credits + u.planCredits - cost } });
-    return { downloadId: d.id, balance: u.credits + u.planCredits - cost, fromPlan, fromWallet };
+    const balance = u.credits + u.planCredits - cost;
+    if (cost > 0) await tx.creditTxn.create({ data: { userId, delta: -cost, reason: why.reason, note: why.note, downloadId: d.downloadId, ref: d.ref, balance } });
+    return { ...d, balance, fromPlan, fromWallet };
   });
 }
+
+/** Charges a download and records it. */
+export const chargeDownload = (userId: string, cost: number, label: string, record: (tx: Prisma.TransactionClient) => Promise<{ id: string }>) =>
+  chargeCredits(userId, cost, { what: "This download", reason: "DOWNLOAD", note: label }, async (tx) => ({ downloadId: (await record(tx)).id }));
 
 /** Admin adjustment (+ or -). Removing never takes the bonus/purchased balance below zero. */
 export async function adjustCredits(userId: string, delta: number, note: string, actorId: string) {

@@ -59,7 +59,7 @@ export async function refundInfo(paymentId: string) {
   const { payment: p, refunded } = await load(paymentId);
   const paidAt = p.paidAt ?? p.createdAt;
   const [used, taken] = await Promise.all([
-    prisma.creditTxn.aggregate({ where: { userId: p.userId, reason: "DOWNLOAD", createdAt: { gte: paidAt } }, _sum: { delta: true } }),
+    prisma.creditTxn.aggregate({ where: { userId: p.userId, reason: { in: ["DOWNLOAD", "REMOVE_BG"] }, createdAt: { gte: paidAt } }, _sum: { delta: true } }),
     creditsAlreadyTaken(prisma, p.id),
   ]);
   return {
