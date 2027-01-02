@@ -103,7 +103,7 @@ export function ListView<T extends { id: string }>({ view, fixed = {}, start = {
         <Downloads body={{ ...all, q: s.query, what: "list" }} />
       </div>
       <ScrollBox label={title} resetKey={s.resetKey} className="border-t border-line">
-        <table className={cn("w-full text-left text-sm [&_td]:px-3 [&_td]:py-3 [&_td]:align-top [&_td:first-child]:pl-5 [&_th]:px-3 [&_th]:py-3 [&_th:first-child]:pl-5", !heads.at(-1) && "[&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:bg-white [&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:bg-paper")} style={{ minWidth }}>
+        <table className={cn("w-full text-left text-sm [&_td]:px-3 [&_td]:py-3 [&_td]:align-top [&_td:first-child]:pl-5 [&_th]:px-3 [&_th]:py-3 [&_th:first-child]:pl-5", !heads.at(-1) && "[&_td:last-child]:sticky [&_td:last-child]:right-0 [&_td:last-child]:bg-white dark:[&_td:last-child]:bg-[var(--surface)] [&_th:last-child]:sticky [&_th:last-child]:right-0 [&_th:last-child]:bg-paper")} style={{ minWidth }}>
           <thead className={STICKY_HEAD}><tr>{heads.map((h, i) => <th key={i} className={right.includes(i) ? "text-right" : ""}>{h}</th>)}</tr></thead>
           <tbody className="divide-y divide-line">
             {!s.items && !s.failed && Array.from({ length: 5 }).map((_, i) => <tr key={i}><td colSpan={heads.length}><div className="h-4 w-2/3 animate-pulse rounded bg-ink/5" /></td></tr>)}
