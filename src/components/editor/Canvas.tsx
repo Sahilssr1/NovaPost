@@ -7,6 +7,7 @@ import { nanoid } from "nanoid";
 import { useEditor, type Guide } from "./store";
 import { useEditorCtx } from "./context";
 import { ContextMenu, ElementToolbar } from "./ElementToolbar";
+import { RemovingOverlay } from "./RemoveBg";
 import { useTyping } from "./text-actions";
 import { dropAt } from "./place";
 import { editorRuntime } from "./runtime";
@@ -178,6 +179,7 @@ export function Canvas() {
     >
       <div ref={wrapRef} className="relative size-full touch-none overflow-auto bg-[#eceaf3]" data-editor-canvas>
         {page && <StageView page={page} width={stageW} height={stageH} ox={ox} oy={oy} zoom={zoom} docW={doc.width} docH={doc.height} wrapRef={wrapRef} stopGesture={stopGesture} />}
+        <RemovingOverlay ox={ox} oy={oy} zoom={zoom} />
       </div>
       <ElementToolbar wrapRef={wrapRef} ox={ox} oy={oy} zoom={zoom} box={box} />
     </div>

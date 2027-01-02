@@ -76,7 +76,7 @@ export function setImageCap(docLongSide: number) {
 }
 
 const shrunk = new Map<string, Promise<DrawableImage>>();
-function loadDrawable(src: string): Promise<DrawableImage> {
+export function loadDrawable(src: string): Promise<DrawableImage> {
   const key = `${capPx}|${src}`;
   let p = shrunk.get(key);
   if (!p) {

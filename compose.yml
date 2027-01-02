@@ -41,6 +41,8 @@ services:
         MODEL_URL: https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx
         MODEL_SHA256: 60920e99c45464f2ba57bee2ad08c919a52bbf852739e96947fbb4358c0d964a
     restart: unless-stopped
+    environment:
+      ORT_DISABLE_TELEMETRY: "1" # no usage data to Microsoft (it has no internet access either)
     networks: [remover]
     cpus: 1.0
     cpu_shares: 128

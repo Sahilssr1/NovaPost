@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { Copy, Loader2, Sparkles, KeyRound, Maximize2, Eraser } from "lucide-react";
+import { Copy, Loader2, Sparkles, KeyRound, Maximize2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useToast } from "@/components/ui/Toast";
 import { useEditor } from "./store";
 import { useEditorCtx } from "./context";
+import { RemoveBgButton } from "./RemoveBg";
 
 const GOALS = [
   { id: "punchier", label: "Punchier" },
@@ -74,20 +75,6 @@ export function AIPanel() {
     try {
       const r = await api<{ captions: { text: string; hashtags: string[] }[] }>("/api/ai/captions", { method: "POST", json: { context, platform, tone, lang } });
       setCaptions(r.captions);
-    } catch (e) {
-      toast.error(e);
-    } finally {
-      setBusy(null);
-    }
-  };
-
-  const removeBg = async () => {
-    if (!img) return;
-    setBusy("bg");
-    try {
-      const r = await api<{ upload: { url: string } }>("/api/ai/remove-bg", { method: "POST", json: { src: img.src } });
-      useEditor.getState().updateElements([img.id], { src: r.upload.url });
-      toast.success("Background removed");
     } catch (e) {
       toast.error(e);
     } finally {
@@ -174,9 +161,7 @@ export function AIPanel() {
         ) : !img ? (
           <p className="text-xs text-muted">Select an image you uploaded to remove its background.</p>
         ) : (
-          <button type="button" disabled={busy === "bg" || !img.src.startsWith("/uploads/users/")} onClick={removeBg} className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-semibold ring-1 ring-line hover:ring-brand disabled:opacity-50">
-            {busy === "bg" ? <Loader2 className="size-4 animate-spin" /> : <Eraser className="size-4" />} Remove background{ai.removeBgCost ? ` · ${ai.removeBgCost} credit${ai.removeBgCost === 1 ? "" : "s"}` : ""}
-          </button>
+          <RemoveBgButton el={img} className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-semibold ring-1 ring-line hover:ring-brand disabled:opacity-50" />
         )}
         <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("np:resize"))} className="flex w-full items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-semibold ring-1 ring-line hover:ring-brand">
           <Maximize2 className="size-4" /> Magic resize (no AI needed)
